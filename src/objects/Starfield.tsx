@@ -1,0 +1,129 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { starfieldFragmentShader, starfieldVertexShader } from '@/src/shaders/spaceShaders';
+
+interface StarfieldProps {
+  count?: number;
+  spread?: number;
+  galacticBand?: boolean;
+}
+
+// Natural stellar spectral tint palette (O/B blue-white, A white, F/G cream, K/M soft amber)
+const SPECTRAL_COLORS = [
+  new THREE.Color('#BFD9FF'),
+  new THREE.Color('#DCEBFF'),
+  new THREE.Color('#EAF3FF'),
+  new THREE.Color('#FFF6E8'),
+  new THREE.Color('#FFD9B3'),
+  new THREE.Color('#9CC4FF'),
+];
+
+function seededRandom(seed: number) {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+export function Starfield({ count = 5200, spread = 240, galacticBand = true }: StarfieldProps) {
+  const pointsRef = useRef<THREE.Points>(null);
+  const { gl } = useThree();
+
+  const { geometry, material } = useMemo(() => {
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const phases = new Float32Array(count);
+    const speeds = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const r1 = seededRandom(i * 1.13 + 1);
+      const r2 = seededRandom(i * 2.37 + 3);
+      const r3 = seededRandom(i * 3.91 + 7);
+      const r4 = seededRandom(i * 5.17 + 11);
+      const r5 = seededRandom(i * 7.29 + 13);
+
+      // 38% clustered softly toward a tilted galactic band for authentic sky structure
+      const inBand = galacticBand && r4 < 0.38;
+      const radius = spread * (0.28 + Math.pow(r3, 0.55) * 0.72);
+      const theta = r1 * Math.PI * 2;
+      let phi = Math.acos(2 * r2 - 1);
+
+      if (inBand) {
+        const bandSpread = (r2 - 0.5) * 0.42;
+        phi = Math.PI * 0.5 + bandSpread;
+      }
+
+      let x = radius * Math.sin(phi) * Math.cos(theta);
+      let y = radius * Math.cos(phi);
+      let z = radius * Math.sin(phi) * Math.sin(theta);
+
+      if (inBand) {
+        // Tilt galactic plane ~28 deg for dramatic diagonal composition
+        const tilt = 0.48;
+        const ny = y * Math.cos(tilt) - z * Math.sin(tilt);
+        const nz = y * Math.sin(tilt) + z * Math.cos(tilt);
+        y = ny;
+        z = nz;
+      }
+
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
+
+      const colorIdx = Math.floor(r5 * SPECTRAL_COLORS.length);
+      const col = SPECTRAL_COLORS[colorIdx];
+      const brightness = inBand ? 0.65 + r3 * 0.35 : 0.45 + Math.pow(r3, 0.8) * 0.55;
+
+      colors[i * 3] = col.r * brightness;
+      colors[i * 3 + 1] = col.g * brightness;
+      colors[i * 3 + 2] = col.b * brightness;
+
+      // Occasional crisp bright hero stars, mostly delicate pinpoint stars
+      const isHero = r4 > 0.965;
+      sizes[i] = isHero ? 3.4 + r5 * 2.4 : 0.85 + Math.pow(r5, 2.2) * 2.2;
+      phases[i] = r1 * Math.PI * 2;
+      speeds[i] = 0.45 + r2 * 1.15;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: starfieldVertexShader,
+      fragmentShader: starfieldFragmentShader,
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: gl.getPixelRatio() },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    return { geometry: geo, material: mat };
+  }, [count, spread, galacticBand, gl]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  useFrame((state) => {
+    material.uniforms.uTime.value = state.clock.elapsedTime;
+    const dpr = gl.getPixelRatio();
+    if (material.uniforms.uPixelRatio.value !== dpr) {
+      material.uniforms.uPixelRatio.value = dpr;
+    }
+    if (pointsRef.current) {
+      pointsRef.current.rotation.y = state.clock.elapsedTime * 0.002;
+    }
+  });
+
+  return <points ref={pointsRef} geometry={geometry} material={material} frustumCulled={false} />;
+}

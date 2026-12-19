@@ -1,0 +1,6 @@
+{
+  "name": "ORBITAL — Beyond the Known",
+  "description": "An immersive, cinematic, interactive 3D space exploration experience featuring photorealistic procedural planets, volumetric-style nebulae, and deep-space environments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
