@@ -319,7 +319,15 @@ export const SolarBody = memo(function SolarBody({
         <lineLoop ref={orbitRingRef} raycast={noopRaycast}>
           <primitive object={orbitGeo} attach="geometry" />
           <lineBasicMaterial
-            color={isSelected || isHovered ? data.accentColor : data.category === 'comet' ? '#5CC4FF' : '#7695C2'}
+            color={
+              isSelected || isHovered
+                ? data.accentColor
+                : data.category === 'comet'
+                  ? '#39CFFF'
+                  : data.category === 'planet'
+                    ? data.accentColor
+                    : '#7695C2'
+            }
             transparent
             opacity={orbitOpacity}
             depthWrite={false}
@@ -479,9 +487,9 @@ export const SolarBody = memo(function SolarBody({
             <div
               className="whitespace-nowrap px-1.5 py-0.5 text-[10px] font-medium tracking-[0.06em] uppercase"
               style={{
-                color: isSelected ? '#55C7FF' : 'rgba(234, 243, 255, 0.78)',
-                backgroundColor: 'rgba(3, 4, 10, 0.55)',
-                border: isSelected ? '1px solid rgba(85,199,255,0.5)' : '1px solid rgba(234,243,255,0.1)',
+                color: isSelected ? data.accentColor : 'rgba(234, 242, 255, 0.84)',
+                backgroundColor: 'rgba(3, 4, 11, 0.72)',
+                border: isSelected ? `1px solid ${data.accentColor}` : '1px solid rgba(168, 198, 255, 0.16)',
               }}
             >
               {data.name}

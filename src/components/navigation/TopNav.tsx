@@ -107,8 +107,11 @@ export function TopNav() {
 
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-30 border-b border-[#EAF3FF]/10"
-      style={{ backgroundColor: 'rgba(3, 4, 10, 0.82)' }}
+      className="fixed top-0 left-0 right-0 z-30 border-b border-[#8057FF]/22"
+      style={{
+        background:
+          'linear-gradient(180deg, rgba(16, 43, 85, 0.30) 0%, rgba(5, 8, 22, 0.88) 100%)',
+      }}
     >
       <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <button
@@ -118,9 +121,17 @@ export function TopNav() {
             setMode('solar-system');
             selectBody(null);
           }}
-          className="text-base sm:text-lg font-medium tracking-[0.26em] text-[#EAF3FF] hover:text-[#55C7FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 text-base sm:text-lg font-medium tracking-[0.26em] text-[#EAF2FF] hover:text-[#39CFFF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           style={{ fontFamily: 'var(--font-display)' }}
         >
+          <span
+            className="h-1.5 w-1.5 rounded-full shrink-0"
+            style={{
+              background: 'linear-gradient(135deg, #39CFFF, #8057FF 55%, #EC4899)',
+              boxShadow: '0 0 8px rgba(57, 207, 255, 0.55)',
+            }}
+            aria-hidden="true"
+          />
           ORBITAL
         </button>
 
@@ -130,13 +141,21 @@ export function TopNav() {
               key={item.label}
               type="button"
               onClick={item.action}
-              className={`relative py-1 text-[11px] font-medium tracking-[0.08em] uppercase transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                item.active ? 'text-[#55C7FF]' : 'text-[#EAF3FF]/72 hover:text-[#EAF3FF]'
+              className={`relative py-1 text-[11px] font-medium tracking-[0.08em] uppercase transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
+                item.active
+                  ? 'text-[#39CFFF]'
+                  : 'text-[#EAF2FF]/76 hover:text-[#C4B5FD]'
               }`}
             >
               {item.label}
               {item.active && (
-                <span className="absolute -bottom-[17px] left-0 right-0 h-[1.5px] bg-[#55C7FF]" />
+                <span
+                  className="absolute -bottom-[17px] left-0 right-0 h-[2px]"
+                  style={{
+                    background: 'linear-gradient(90deg, #39CFFF 0%, #8057FF 75%, #EC4899 100%)',
+                    boxShadow: '0 0 10px rgba(57, 207, 255, 0.48)',
+                  }}
+                />
               )}
             </button>
           ))}
@@ -147,10 +166,10 @@ export function TopNav() {
             type="button"
             onClick={toggleAudio}
             aria-label={soundOn ? 'Disable ambient audio' : 'Enable ambient audio'}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium tracking-[0.06em] border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium tracking-[0.06em] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer border ${
               soundOn
-                ? 'border-[#55C7FF]/55 text-[#55C7FF] bg-[#55C7FF]/10'
-                : 'border-[#EAF3FF]/16 text-[#EAF3FF]/75 hover:border-[#EAF3FF]/35 hover:text-[#EAF3FF]'
+                ? 'border-[#38D9C8]/65 text-[#38D9C8] bg-[#38D9C8]/12'
+                : 'orbital-btn text-[#EAF2FF]/80'
             }`}
           >
             {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
@@ -161,25 +180,28 @@ export function TopNav() {
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex lg:hidden items-center justify-center h-8 w-8 border border-[#EAF3FF]/16 text-[#EAF3FF]/80 cursor-pointer"
+            className="inline-flex lg:hidden items-center justify-center h-8 w-8 orbital-btn text-[#EAF2FF]/85 cursor-pointer"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
+      <div className="h-[1px] w-full orbital-panel-accent-line opacity-65 pointer-events-none" />
 
       {mobileMenuOpen && (
         <nav
-          className="lg:hidden border-t border-[#EAF3FF]/10 px-4 py-2 grid grid-cols-2 gap-1"
-          style={{ backgroundColor: 'rgba(8, 13, 32, 0.96)' }}
+          className="lg:hidden border-t border-[#8057FF]/22 px-4 py-2 grid grid-cols-2 gap-1.5"
+          style={{ backgroundColor: 'rgba(7, 11, 28, 0.96)' }}
         >
           {navItems.map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={item.action}
-              className={`py-2.5 px-3 text-left text-xs font-medium tracking-[0.06em] uppercase border border-[#EAF3FF]/8 ${
-                item.active ? 'text-[#55C7FF] border-[#55C7FF]/45 bg-[#55C7FF]/10' : 'text-[#EAF3FF]/80'
+              className={`py-2.5 px-3 text-left text-xs font-medium tracking-[0.06em] uppercase border transition-colors ${
+                item.active
+                  ? 'text-[#39CFFF] border-[#39CFFF]/55 bg-[#8057FF]/16'
+                  : 'text-[#EAF2FF]/82 border-[#EAF2FF]/10 hover:border-[#8057FF]/45 hover:text-[#C4B5FD]'
               }`}
             >
               {item.label}

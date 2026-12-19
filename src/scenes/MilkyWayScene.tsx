@@ -143,15 +143,15 @@ export function MilkyWayScene({ qualityProfile }: MilkyWaySceneProps) {
     const aPopKind = new Float32Array(count);
     const aColor = new Float32Array(count * 3);
 
-    const coreHot = new THREE.Color('#FFF2DA');
-    const barGold = new THREE.Color('#F2BA78');
-    const giantOrange = new THREE.Color('#D98F54');
-    const obBlue = new THREE.Color('#9ED2FF');
-    const youngWhite = new THREE.Color('#EAF4FF');
-    const midWarm = new THREE.Color('#FFE6C4');
-    const armViolet = new THREE.Color('#7B6EC4');
-    const outerCool = new THREE.Color('#5E7FC9');
-    const haloPale = new THREE.Color('#D8C7AE');
+    const coreHot = new THREE.Color('#FFF4D6');
+    const barGold = new THREE.Color('#FFD166');
+    const giantOrange = new THREE.Color('#FFB347');
+    const obBlue = new THREE.Color('#7BD8FF');
+    const youngWhite = new THREE.Color('#EAF2FF');
+    const midWarm = new THREE.Color('#FFE8BA');
+    const armViolet = new THREE.Color('#A855F7');
+    const outerCool = new THREE.Color('#4E86FF');
+    const haloPale = new THREE.Color('#DFCEB8');
     const tmp = new THREE.Color();
 
     const barCount = Math.floor(count * 0.16);
@@ -355,9 +355,9 @@ export function MilkyWayScene({ qualityProfile }: MilkyWaySceneProps) {
     const hPop = new Float32Array(hiiCount);
     const hCol = new Float32Array(hiiCount * 3);
 
-    const hRose = new THREE.Color('#EB5E97');
-    const hCyan = new THREE.Color('#5AC8FF');
-    const hGold = new THREE.Color('#F7A46C');
+    const hRose = new THREE.Color('#EC4899');
+    const hCyan = new THREE.Color('#39CFFF');
+    const hGold = new THREE.Color('#FFB347');
 
     for (let i = 0; i < hiiCount; i++) {
       const a1 = seeded(i * 4.3 + 77);
@@ -708,21 +708,22 @@ export function MilkyWayScene({ qualityProfile }: MilkyWaySceneProps) {
             <div
               className="whitespace-nowrap px-2.5 py-1.5 text-left"
               style={{
-                backgroundColor: 'rgba(3, 4, 10, 0.88)',
-                border: `1px solid ${isSgrActive || isSgrHovered ? 'rgba(255, 184, 107, 0.72)' : 'rgba(255, 184, 107, 0.34)'}`,
+                backgroundColor: 'rgba(6, 7, 22, 0.90)',
+                border: `1px solid ${isSgrActive || isSgrHovered ? 'rgba(255, 179, 71, 0.78)' : 'rgba(128, 87, 255, 0.45)'}`,
+                boxShadow: 'inset 0 1px 0 rgba(128, 87, 255, 0.35)',
               }}
             >
-              <div className="text-[11px] font-semibold tracking-[0.12em] text-[#FFB86B]">
+              <div className="text-[11px] font-semibold tracking-[0.12em] text-[#FFB347]">
                 SAGITTARIUS A*
               </div>
-              <div className="mt-0.5 text-[9px] tracking-[0.09em] text-[#EAF3FF]/88">
+              <div className="mt-0.5 text-[9px] tracking-[0.09em] text-[#A855F7]">
                 SUPERMASSIVE BLACK HOLE
               </div>
-              <div className="text-[9px] tracking-[0.09em] text-[#EAF3FF]/70">
+              <div className="text-[9px] tracking-[0.09em] text-[#EAF2FF]/76">
                 GALACTIC CENTRE
               </div>
               {(isSgrActive || isSgrHovered) && (
-                <div className="mt-1 border-t border-[#EAF3FF]/14 pt-1 font-mono text-[9px] leading-snug tracking-[0.04em] text-[#EAF3FF]/78">
+                <div className="mt-1 border-t border-[#8057FF]/30 pt-1 font-mono text-[9px] leading-snug tracking-[0.04em] text-[#EAF2FF]/82">
                   <div>DISTANCE FROM EARTH: APPROXIMATELY 26,700 LIGHT-YEARS</div>
                   <div>MASS: APPROXIMATELY 4.3 MILLION SOLAR MASSES</div>
                 </div>

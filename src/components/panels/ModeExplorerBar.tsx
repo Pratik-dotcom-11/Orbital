@@ -51,39 +51,56 @@ export function ModeExplorerBar() {
         </div>
       )}
       <aside
-      className={`fixed top-[68px] left-4 sm:left-6 z-20 w-[calc(100vw-2rem)] sm:w-[264px] ${
-        mode === 'nebulas' && nebulaInfoVisible
-          ? 'max-h-[42vh] sm:max-h-[calc(100vh-11.5rem)]'
-          : 'max-h-[calc(100vh-11.5rem)]'
-      } overflow-y-auto orbital-scroll border border-[#EAF3FF]/14 p-3 space-y-3`}
-      style={{ backgroundColor: 'rgba(8, 13, 32, 0.88)' }}
-    >
+        className={`fixed top-[68px] left-4 sm:left-6 z-20 w-[calc(100vw-2rem)] sm:w-[264px] ${
+          mode === 'nebulas' && nebulaInfoVisible
+            ? 'max-h-[42vh] sm:max-h-[calc(100vh-11.5rem)]'
+            : 'max-h-[calc(100vh-11.5rem)]'
+        } overflow-y-auto orbital-scroll orbital-panel`}
+      >
+        <div className="sticky top-0 z-10 h-[1.5px] w-full orbital-panel-accent-line opacity-75" />
+        <div className="p-3 space-y-3">
       {mode === 'nebulas' && (
         <>
-          <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#55C7FF]">
+          <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#EC4899]">
             Nebula Catalog (8 Objects)
           </div>
           <div className="space-y-1">
-            {NEBULA_CATALOG.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => {
-                  playSubtleTone(520, 0.06);
-                  setActiveNebula(n.id);
-                }}
-                className={`w-full text-left px-2.5 py-2 border transition-colors cursor-pointer ${
-                  activeNebulaId === n.id
-                    ? 'border-[#55C7FF]/60 bg-[#55C7FF]/12 text-[#EAF3FF]'
-                    : 'border-transparent hover:bg-[#EAF3FF]/5 text-[#EAF3FF]/72'
-                }`}
-              >
-                <div className="text-xs font-medium">{n.name}</div>
-                <div className="text-[10px] text-[#EAF3FF]/48">
-                  {n.designation} · {n.distanceLy}
-                </div>
-              </button>
-            ))}
+            {NEBULA_CATALOG.map((n) => {
+              const active = activeNebulaId === n.id;
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => {
+                    playSubtleTone(520, 0.06);
+                    setActiveNebula(n.id);
+                  }}
+                  className="w-full text-left px-2.5 py-2 border transition-all duration-200 cursor-pointer flex items-center gap-2.5"
+                  style={{
+                    borderColor: active ? `${n.accentColor}99` : 'transparent',
+                    background: active
+                      ? `linear-gradient(90deg, ${n.primaryColor}38 0%, rgba(16,43,85,0.22) 100%)`
+                      : 'transparent',
+                    color: active ? '#EAF2FF' : 'rgba(234,242,255,0.74)',
+                  }}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{
+                      background: `linear-gradient(135deg, ${n.accentColor}, ${n.secondaryColor})`,
+                      boxShadow: active ? `0 0 8px ${n.accentColor}` : 'none',
+                    }}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium truncate">{n.name}</div>
+                    <div className="text-[10px] text-[#EAF2FF]/50 truncate">
+                      {n.designation} · {n.distanceLy}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           <div className="border-t border-[#EAF3FF]/10 pt-2.5 space-y-1.5">
@@ -97,10 +114,10 @@ export function ModeExplorerBar() {
                   type="button"
                   onClick={() => setNebulaFilter(f.id)}
                   title={f.hint}
-                  className={`px-2 py-1 text-[10px] border cursor-pointer ${
+                  className={`px-2 py-1 text-[10px] border cursor-pointer transition-colors ${
                     nebulaFilter === f.id
-                      ? 'border-[#55C7FF]/60 bg-[#55C7FF]/16 text-[#EAF3FF]'
-                      : 'border-[#EAF3FF]/12 text-[#EAF3FF]/62 hover:text-[#EAF3FF]'
+                      ? 'border-[#A855F7]/70 bg-[#8057FF]/22 text-[#EAF2FF]'
+                      : 'border-[#EAF2FF]/12 text-[#EAF2FF]/66 hover:border-[#8057FF]/45 hover:text-[#C4B5FD]'
                   }`}
                 >
                   {f.label}
@@ -204,30 +221,46 @@ export function ModeExplorerBar() {
 
       {mode === 'milky-way' && (
         <>
-          <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#55C7FF]">
+          <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#39CFFF]">
             Milky Way Structure
           </div>
           <div className="space-y-1">
-            {MILKY_WAY_REGIONS.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => {
-                  playSubtleTone(480, 0.06);
-                  setActiveMw(r.id);
-                }}
-                className={`w-full text-left px-2.5 py-2 border transition-colors cursor-pointer ${
-                  activeMwId === r.id
-                    ? 'border-[#55C7FF]/60 bg-[#55C7FF]/12 text-[#EAF3FF]'
-                    : 'border-transparent hover:bg-[#EAF3FF]/5 text-[#EAF3FF]/72'
-                }`}
-              >
-                <div className="text-xs font-medium">{r.name}</div>
-                <div className="text-[10px] text-[#EAF3FF]/48">{r.distanceFromCenterLy}</div>
-              </button>
-            ))}
+            {MILKY_WAY_REGIONS.map((r) => {
+              const active = activeMwId === r.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    playSubtleTone(480, 0.06);
+                    setActiveMw(r.id);
+                  }}
+                  className="w-full text-left px-2.5 py-2 border transition-all duration-200 cursor-pointer flex items-center gap-2.5"
+                  style={{
+                    borderColor: active ? `${r.accentColor}99` : 'transparent',
+                    background: active
+                      ? `linear-gradient(90deg, ${r.accentColor}26 0%, rgba(16,43,85,0.22) 100%)`
+                      : 'transparent',
+                    color: active ? '#EAF2FF' : 'rgba(234,242,255,0.74)',
+                  }}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: r.accentColor,
+                      boxShadow: active ? `0 0 8px ${r.accentColor}` : 'none',
+                    }}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium truncate">{r.name}</div>
+                    <div className="text-[10px] text-[#EAF2FF]/50 truncate">{r.distanceFromCenterLy}</div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-          <div className="border-t border-[#EAF3FF]/10 pt-2 text-[10px] leading-snug text-[#EAF3FF]/46">
+          <div className="border-t border-[#8057FF]/18 pt-2 text-[10px] leading-snug text-[#EAF2FF]/50">
             Scientific 3D reconstruction — our galaxy cannot be photographed directly from outside.
           </div>
         </>
@@ -235,33 +268,50 @@ export function ModeExplorerBar() {
 
       {mode === 'deep-space' && (
         <>
-          <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#55C7FF]">
+          <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#A855F7]">
             Deep Space Environments
           </div>
           <div className="space-y-1">
-            {DEEP_SPACE_REGIONS.map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => {
-                  playSubtleTone(420, 0.07);
-                  setActiveDs(d.id);
-                }}
-                className={`w-full text-left px-2.5 py-2 border transition-colors cursor-pointer ${
-                  activeDsId === d.id
-                    ? 'border-[#55C7FF]/60 bg-[#55C7FF]/12 text-[#EAF3FF]'
-                    : 'border-transparent hover:bg-[#EAF3FF]/5 text-[#EAF3FF]/72'
-                }`}
-              >
-                <div className="text-xs font-medium">{d.name}</div>
-                <div className="text-[10px] text-[#EAF3FF]/48">
-                  {d.category} · {d.distance}
-                </div>
-              </button>
-            ))}
+            {DEEP_SPACE_REGIONS.map((d) => {
+              const active = activeDsId === d.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => {
+                    playSubtleTone(420, 0.07);
+                    setActiveDs(d.id);
+                  }}
+                  className="w-full text-left px-2.5 py-2 border transition-all duration-200 cursor-pointer flex items-center gap-2.5"
+                  style={{
+                    borderColor: active ? `${d.accentColor}99` : 'transparent',
+                    background: active
+                      ? `linear-gradient(90deg, ${d.accentColor}26 0%, rgba(128,87,255,0.16) 100%)`
+                      : 'transparent',
+                    color: active ? '#EAF2FF' : 'rgba(234,242,255,0.74)',
+                  }}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: d.accentColor,
+                      boxShadow: active ? `0 0 8px ${d.accentColor}` : 'none',
+                    }}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium truncate">{d.name}</div>
+                    <div className="text-[10px] text-[#EAF2FF]/50 truncate">
+                      {d.category} · {d.distance}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </>
       )}
+        </div>
     </aside>
     </>
   );

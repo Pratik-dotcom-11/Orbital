@@ -40,20 +40,21 @@ export function EarthControlPanel() {
   return (
     <>
       {/* Left: Earth Layer & Quick Location Selector */}
-      <aside
-        className="fixed top-[68px] left-4 sm:left-6 z-20 w-[calc(100vw-2rem)] sm:w-[272px] max-h-[calc(100vh-11rem)] overflow-y-auto orbital-scroll border border-[#EAF3FF]/14"
-        style={{ backgroundColor: 'rgba(8, 13, 32, 0.90)' }}
-      >
-        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#EAF3FF]/10">
-          <div className="flex items-center gap-2 text-xs font-medium tracking-[0.08em] uppercase text-[#EAF3FF]">
-            <Layers className="h-3.5 w-3.5 text-[#55C7FF]" />
+      <aside className="fixed top-[68px] left-4 sm:left-6 z-20 w-[calc(100vw-2rem)] sm:w-[272px] max-h-[calc(100vh-11rem)] overflow-y-auto orbital-scroll orbital-panel">
+        <div
+          className="sticky top-0 z-10 h-[1.5px] w-full"
+          style={{ background: 'linear-gradient(90deg, #38D9C8 0%, #39CFFF 60%, #8057FF 100%)' }}
+        />
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#38D9C8]/20">
+          <div className="flex items-center gap-2 text-xs font-medium tracking-[0.08em] uppercase text-[#38D9C8]">
+            <Layers className="h-3.5 w-3.5 text-[#39CFFF]" />
             <span>Earth Explorer</span>
           </div>
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-label={collapsed ? 'Expand Earth panel' : 'Collapse Earth panel'}
-            className="text-[#EAF3FF]/60 hover:text-[#EAF3FF] cursor-pointer"
+            className="text-[#EAF2FF]/65 hover:text-[#39CFFF] cursor-pointer"
           >
             {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
           </button>
@@ -65,7 +66,7 @@ export function EarthControlPanel() {
               {LAYER_ITEMS.map((item) => (
                 <label
                   key={item.key}
-                  className="flex items-center justify-between gap-2 text-xs text-[#EAF3FF]/82 cursor-pointer"
+                  className="flex items-center justify-between gap-2 text-xs text-[#EAF2FF]/85 cursor-pointer"
                 >
                   <span>{item.label}</span>
                   <input
@@ -75,14 +76,14 @@ export function EarthControlPanel() {
                       playSubtleTone(520, 0.04);
                       toggleEarthLayer(item.key);
                     }}
-                    className="h-3.5 w-3.5 accent-[#55C7FF] cursor-pointer"
+                    className="h-3.5 w-3.5 accent-[#38D9C8] cursor-pointer"
                   />
                 </label>
               ))}
             </div>
 
-            <div className="border-t border-[#EAF3FF]/10 pt-3">
-              <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#EAF3FF]/50 mb-2">
+            <div className="border-t border-[#38D9C8]/20 pt-3">
+              <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#39CFFF]/80 mb-2">
                 Geographic Locations
               </div>
               <div className="grid grid-cols-2 gap-1">
@@ -95,7 +96,7 @@ export function EarthControlPanel() {
                       setSelectedGeoPoint(identifyGeoPoint(loc.lat, loc.lon));
                       triggerCamera({ type: 'focus-earth-point', lat: loc.lat, lon: loc.lon });
                     }}
-                    className="px-2 py-1.5 text-left text-[11px] text-[#EAF3FF]/78 border border-[#EAF3FF]/10 hover:border-[#55C7FF]/50 hover:text-[#55C7FF] truncate cursor-pointer"
+                    className="px-2 py-1.5 text-left text-[11px] text-[#EAF2FF]/82 orbital-btn hover:text-[#38D9C8] truncate cursor-pointer"
                   >
                     {loc.name.replace(' & Tibetan Plateau', '')}
                   </button>
@@ -103,7 +104,7 @@ export function EarthControlPanel() {
               </div>
             </div>
 
-            <div className="border-t border-[#EAF3FF]/10 pt-2.5 text-[10px] leading-relaxed text-[#EAF3FF]/48">
+            <div className="border-t border-[#38D9C8]/18 pt-2.5 text-[10px] leading-relaxed text-[#EAF2FF]/54">
               Click anywhere on the globe to inspect coordinates. Coastlines &amp; country borders sourced from Natural Earth 1:110m (public domain).
             </div>
           </div>
@@ -113,18 +114,22 @@ export function EarthControlPanel() {
       {/* Right: Selected Coordinate Inspector Card */}
       {selectedGeoPoint && (
         <aside
-          className="fixed bottom-20 left-4 right-4 sm:bottom-auto sm:left-auto sm:top-[68px] sm:right-6 z-20 sm:w-[310px] border border-[#EAF3FF]/14 p-4"
-          style={{ backgroundColor: 'rgba(8, 13, 32, 0.92)' }}
+          className="fixed bottom-20 left-4 right-4 sm:bottom-auto sm:left-auto sm:top-[68px] sm:right-6 z-20 sm:w-[310px] orbital-panel overflow-hidden"
           aria-label="Selected geographic location"
         >
+          <div
+            className="h-[1.5px] w-full"
+            style={{ background: 'linear-gradient(90deg, #38D9C8 0%, #39CFFF 65%, #8057FF 100%)' }}
+          />
+          <div className="p-4">
           <div className="flex items-start gap-2">
-            <MapPin className="h-4 w-4 text-[#55C7FF] shrink-0 mt-0.5" />
+            <MapPin className="h-4 w-4 text-[#38D9C8] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]/85">
+              <div className="text-[10px] uppercase tracking-[0.08em] text-[#39CFFF]">
                 {selectedGeoPoint.category} · {selectedGeoPoint.region}
               </div>
               <h3
-                className="text-lg font-medium text-[#EAF3FF]"
+                className="text-lg font-medium text-[#EAF2FF]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {selectedGeoPoint.name}
@@ -132,24 +137,25 @@ export function EarthControlPanel() {
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#EAF3FF]/10 pt-3">
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#38D9C8]/20 pt-3">
             <div>
-              <div className="text-[10px] text-[#EAF3FF]/48">Coordinates</div>
-              <div className="text-[11px] font-mono tabular-nums text-[#EAF3FF]">
+              <div className="text-[10px] text-[#EAF2FF]/50">Coordinates</div>
+              <div className="text-[11px] font-mono tabular-nums text-[#38D9C8]">
                 {formatLatLon(selectedGeoPoint.lat, selectedGeoPoint.lon)}
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#EAF3FF]/48">Elevation / Depth</div>
-              <div className="text-[11px] font-mono tabular-nums text-[#EAF3FF]">
+              <div className="text-[10px] text-[#EAF2FF]/50">Elevation / Depth</div>
+              <div className="text-[11px] font-mono tabular-nums text-[#FFD166]">
                 {selectedGeoPoint.elevationLabel}
               </div>
             </div>
           </div>
 
-          <p className="mt-3 text-xs leading-relaxed text-[#EAF3FF]/72">
+          <p className="mt-3 text-xs leading-relaxed text-[#EAF2FF]/76">
             {selectedGeoPoint.description}
           </p>
+          </div>
         </aside>
       )}
     </>

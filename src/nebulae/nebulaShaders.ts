@@ -483,12 +483,14 @@ export const NEBULA_VOLUME_FRAGMENT = /* glsl */ `
     float alpha = clamp((1.0 - transmittance) * 1.15, 0.0, 1.0) * uOpacity;
     if (alpha < 0.003) discard;
 
-    // Restrained cinematic exposure + soft shoulder roll-off (zero white/neon blowout!)
-    vec3 finalColor = accumColor * uBrightness * 1.48;
-    finalColor = finalColor / (1.0 + finalColor * 0.48);
+    // Restrained cinematic exposure + soft shoulder roll-off (rich multi-color depth, zero blowout)
+    vec3 finalColor = accumColor * uBrightness * 1.56;
+    finalColor = finalColor / (1.0 + finalColor * 0.46);
+    float lum = dot(finalColor, vec3(0.299, 0.587, 0.114));
+    finalColor = mix(vec3(lum), finalColor, 1.14);
     // Gentle gamma refinement for deep space richness
-    finalColor = pow(max(finalColor, vec3(0.0)), vec3(0.94));
+    finalColor = pow(max(finalColor, vec3(0.0)), vec3(0.93));
 
-    gl_FragColor = vec4(finalColor, alpha);
+    gl_FragColor = vec4(clamp(finalColor, 0.0, 1.0), alpha);
   }
 `;

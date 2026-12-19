@@ -9,14 +9,16 @@ interface StarfieldProps {
   galacticBand?: boolean;
 }
 
-// Natural stellar spectral tint palette (O/B blue-white, A white, F/G cream, K/M soft amber)
+// Enriched stellar spectral tint palette (O/B blue-white, electric cyan, violet, soft white, solar gold, pale rose, amber)
 const SPECTRAL_COLORS = [
-  new THREE.Color('#BFD9FF'),
-  new THREE.Color('#DCEBFF'),
-  new THREE.Color('#EAF3FF'),
-  new THREE.Color('#FFF6E8'),
-  new THREE.Color('#FFD9B3'),
-  new THREE.Color('#9CC4FF'),
+  new THREE.Color('#BFE4FF'),
+  new THREE.Color('#8EE6FF'),
+  new THREE.Color('#EAF2FF'),
+  new THREE.Color('#DFD2FF'),
+  new THREE.Color('#FFF4DA'),
+  new THREE.Color('#FFD166'),
+  new THREE.Color('#FFB347'),
+  new THREE.Color('#FFD0E6'),
 ];
 
 function seededRandom(seed: number) {

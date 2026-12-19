@@ -219,19 +219,19 @@ export const GALAXY_CLOUD_FRAGMENT = /* glsl */ `
         // Diffuse galactic background haze (warm core -> sapphire/violet arms)
         float hazeD = (barMask * 0.75 + exp(-r * r * 0.0032) * 0.24) * vertMask * (0.4 + 0.6 * n1);
 
-        // Restrained translucent colors — complements stars instead of obscuring them!
-        vec3 colDust = vec3(0.035, 0.024, 0.032);
-        vec3 colH2 = vec3(0.84, 0.24, 0.46);
-        vec3 colBlue = vec3(0.24, 0.48, 0.92);
-        vec3 colWarm = vec3(0.95, 0.72, 0.45);
-        vec3 colViolet = vec3(0.34, 0.24, 0.62);
+        // Balanced astronomical emission & dust palette — complements stars cleanly
+        vec3 colDust = vec3(0.032, 0.022, 0.036);
+        vec3 colH2 = vec3(0.92, 0.22, 0.48);
+        vec3 colBlue = vec3(0.18, 0.52, 0.98);
+        vec3 colWarm = vec3(1.0, 0.78, 0.42);
+        vec3 colViolet = vec3(0.48, 0.28, 0.88);
 
         vec3 coreTint = mix(colWarm, colViolet, smoothstep(6.0, 26.0, r));
         vec3 emit =
           colDust * dustD * 0.25 +
-          colH2 * h2D * 1.15 +
-          colBlue * blueD * 0.58 +
-          coreTint * hazeD * 0.62;
+          colH2 * h2D * 1.28 +
+          colBlue * blueD * 0.64 +
+          coreTint * hazeD * 0.68;
 
         float ext = dustD * 0.68 + h2D * 0.14 + blueD * 0.09 + hazeD * 0.08;
         float stepTau = ext * dt * 0.42;
@@ -330,9 +330,10 @@ export const SGR_A_FRAGMENT = /* glsl */ `
       mix(warmCol, hotCol, 0.55) * lensedArch * (0.48 + 0.32 * swirl) * doppler +
       hotCol * photonRing * 1.15;
 
-    // Soft outer corona fading seamlessly into galactic core
-    float halo = exp(-r * r * 8.5) * 0.28;
-    col += warmCol * halo * shadowMask;
+    // Soft outer amber-violet corona fading seamlessly into galactic core
+    float halo = exp(-r * r * 8.5) * 0.30;
+    vec3 coronaTint = mix(warmCol, vec3(0.50, 0.34, 1.0), smoothstep(0.32, 0.88, r) * 0.42);
+    col += coronaTint * halo * shadowMask;
 
     // Inside the dark shadow, emit exact black & solid alpha to cleanly occlude behind!
     float alpha = clamp(max(1.0 - shadowMask, length(col) * 1.05) * (1.0 - smoothstep(0.75, 1.0, r)), 0.0, 1.0);

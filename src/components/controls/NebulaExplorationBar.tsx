@@ -150,10 +150,9 @@ export function NebulaExplorationBar() {
   return (
     <div
       data-nebula-ui="true"
-      className={`fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-2rem)] sm:w-auto sm:min-w-[520px] max-w-[680px] border border-[#EAF3FF]/14 px-3 py-2 transition-all ${
+      className={`fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-2rem)] sm:w-auto sm:min-w-[520px] max-w-[680px] orbital-panel px-3 py-2 transition-all ${
         dockCollapsed ? 'bottom-14' : 'bottom-[96px]'
       }`}
-      style={{ backgroundColor: 'rgba(8, 13, 32, 0.90)' }}
       aria-label="Nebula exploration controls"
     >
       {/* Top row: Mode toggle, Stage label, quick actions */}
@@ -307,11 +306,14 @@ export function NebulaExplorationBar() {
           className="relative flex-1 h-4 flex items-center cursor-pointer select-none touch-none"
         >
           {/* Base rail */}
-          <div className="relative w-full h-[2px] bg-[#EAF3FF]/18">
+          <div className="relative w-full h-[2px] bg-[#EAF2FF]/16">
             <div
               ref={fillRef}
-              className="absolute inset-y-0 left-0 bg-[#55C7FF]"
-              style={{ width: `${Math.round(scrollProgress * 1000) / 10}%` }}
+              className="absolute inset-y-0 left-0"
+              style={{
+                width: `${Math.round(scrollProgress * 1000) / 10}%`,
+                background: 'linear-gradient(90deg, #EC4899 0%, #8057FF 52%, #39CFFF 100%)',
+              }}
             />
             {/* Stage ticks 1..6 */}
             {nebula.explorationStages.map((st, idx) => {
@@ -324,8 +326,8 @@ export function NebulaExplorationBar() {
                   className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[5px] h-[5px] border transition-colors"
                   style={{
                     left: `${pct}%`,
-                    backgroundColor: passed ? '#55C7FF' : '#080D20',
-                    borderColor: passed ? '#55C7FF' : 'rgba(234, 243, 255, 0.35)',
+                    backgroundColor: passed ? nebula.accentColor : '#080D20',
+                    borderColor: passed ? nebula.accentColor : 'rgba(234, 242, 255, 0.35)',
                   }}
                 />
               );
@@ -333,8 +335,12 @@ export function NebulaExplorationBar() {
             {/* Active thumb */}
             <span
               ref={thumbRef}
-              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[9px] h-[9px] border border-[#EAF3FF] bg-[#55C7FF]"
-              style={{ left: `${scrollProgress * 100}%` }}
+              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[9px] h-[9px] border border-[#EAF2FF]"
+              style={{
+                left: `${scrollProgress * 100}%`,
+                backgroundColor: nebula.accentColor,
+                boxShadow: `0 0 8px ${nebula.accentColor}`,
+              }}
             />
           </div>
         </div>

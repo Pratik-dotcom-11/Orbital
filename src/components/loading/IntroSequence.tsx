@@ -82,8 +82,8 @@ export function IntroSequence() {
           }`}
           style={{
             background: fading
-              ? 'radial-gradient(circle at 50% 50%, rgba(3,4,10,0.06) 0%, rgba(3,4,10,0.68) 100%)'
-              : 'radial-gradient(circle at 50% 48%, rgba(23,59,117,0.22) 0%, rgba(3,4,10,0.94) 62%, #03040A 100%)',
+              ? 'radial-gradient(circle at 50% 50%, rgba(3,4,11,0.06) 0%, rgba(3,4,11,0.68) 100%)'
+              : 'radial-gradient(ellipse 65% 55% at 24% 30%, rgba(16,43,85,0.46) 0%, transparent 62%), radial-gradient(ellipse 52% 48% at 76% 32%, rgba(128,87,255,0.28) 0%, transparent 58%), radial-gradient(ellipse 48% 42% at 62% 76%, rgba(236,72,153,0.18) 0%, transparent 58%), radial-gradient(ellipse 42% 38% at 34% 72%, rgba(255,179,71,0.10) 0%, transparent 56%), #03040B',
           }}
         >
           <motion.div
@@ -93,25 +93,32 @@ export function IntroSequence() {
             className="flex flex-col items-center text-center"
           >
             <h1
-              className="text-4xl sm:text-5xl md:text-6xl font-light tracking-[0.34em] text-[#EAF3FF] pl-[0.34em]"
-              style={{ fontFamily: 'var(--font-display)' }}
+              className="text-4xl sm:text-5xl md:text-6xl font-light tracking-[0.34em] text-[#EAF2FF] pl-[0.34em]"
+              style={{
+                fontFamily: 'var(--font-display)',
+                textShadow: '0 0 36px rgba(57, 207, 255, 0.28)',
+              }}
             >
               ORBITAL
             </h1>
-            <p className="mt-3 text-xs sm:text-sm tracking-[0.26em] text-[#EAF3FF]/60 pl-[0.26em]">
+            <p className="mt-3 text-xs sm:text-sm tracking-[0.26em] text-[#C4B5FD]/82 pl-[0.26em]">
               Beyond the Known
             </p>
 
             <div className="mt-10 w-52 sm:w-64">
-              <div className="h-[1px] w-full bg-[#EAF3FF]/15 overflow-hidden">
+              <div className="h-[2px] w-full bg-[#EAF2FF]/14 overflow-hidden">
                 <div
-                  className="h-full bg-[#55C7FF] transition-[width] duration-150 ease-out"
-                  style={{ width: `${progress}%` }}
+                  className="h-full transition-[width] duration-150 ease-out"
+                  style={{
+                    width: `${progress}%`,
+                    background: 'linear-gradient(90deg, #39CFFF 0%, #8057FF 55%, #EC4899 100%)',
+                    boxShadow: '0 0 12px rgba(57, 207, 255, 0.55)',
+                  }}
                 />
               </div>
-              <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#EAF3FF]/45 font-mono tabular-nums">
+              <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#EAF2FF]/58 font-mono tabular-nums">
                 <span>{progress < 100 ? 'Preparing starfield' : 'Entering orbit'}</span>
-                <span>{progress}%</span>
+                <span className="text-[#39CFFF]">{progress}%</span>
               </div>
             </div>
           </motion.div>
@@ -122,8 +129,7 @@ export function IntroSequence() {
               clearTimers();
               dismissIntro();
             }}
-            className="mt-14 px-5 py-2 text-xs font-medium tracking-[0.12em] text-[#EAF3FF]/78 hover:text-[#EAF3FF] border border-[#EAF3FF]/20 hover:border-[#55C7FF]/55 transition-colors cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: 'rgba(8, 13, 32, 0.72)' }}
+            className="mt-14 px-5 py-2 text-xs font-medium tracking-[0.12em] text-[#EAF2FF]/86 hover:text-[#39CFFF] orbital-btn cursor-pointer whitespace-nowrap"
           >
             Skip Intro
           </button>

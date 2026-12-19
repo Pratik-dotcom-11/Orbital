@@ -79,105 +79,106 @@ export function BottomDock() {
         type="button"
         onClick={() => setDockCollapsed(!dockCollapsed)}
         aria-label={dockCollapsed ? 'Show controls' : 'Hide controls'}
-        className="mb-1 inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-medium tracking-[0.06em] text-[#EAF3FF]/65 hover:text-[#EAF3FF] border border-[#EAF3FF]/12 cursor-pointer whitespace-nowrap"
-        style={{ backgroundColor: 'rgba(8, 13, 32, 0.78)' }}
+        className="mb-1 inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-medium tracking-[0.06em] text-[#EAF2FF]/72 hover:text-[#39CFFF] orbital-panel cursor-pointer whitespace-nowrap transition-colors"
       >
         {dockCollapsed ? (
           <>
-            <ChevronUp className="h-3 w-3" />
+            <ChevronUp className="h-3 w-3 text-[#39CFFF]" />
             <span>Controls</span>
           </>
         ) : (
           <>
-            <ChevronDown className="h-3 w-3" />
+            <ChevronDown className="h-3 w-3 text-[#A855F7]" />
             <span className="hidden sm:inline">{locationLabel}</span>
           </>
         )}
       </button>
 
       {!dockCollapsed && (
-        <div
-          className="flex items-center gap-1 sm:gap-1.5 p-1.5 border border-[#EAF3FF]/14"
-          style={{ backgroundColor: 'rgba(8, 13, 32, 0.88)' }}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              playSubtleTone(480, 0.06);
-              setMode(mode === 'earth' ? 'solar-system' : 'earth');
-            }}
-            className="inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium text-[#EAF3FF]/88 hover:text-[#55C7FF] hover:bg-[#EAF3FF]/6 cursor-pointer whitespace-nowrap shrink-0"
-            title={mode === 'earth' ? 'Return to Solar System' : 'Open Interactive Earth Globe'}
-          >
-            {mode === 'earth' ? (
-              <>
-                <Orbit className="h-3.5 w-3.5 text-[#55C7FF]" />
-                <span className="hidden sm:inline">Solar System</span>
-              </>
-            ) : (
-              <>
-                <Globe2 className="h-3.5 w-3.5 text-[#55C7FF]" />
-                <span className="hidden sm:inline">Earth Globe</span>
-              </>
-            )}
-          </button>
+        <div className="orbital-panel overflow-hidden">
+          <div className="h-[1px] w-full orbital-panel-accent-line opacity-70" />
+          <div className="flex items-center gap-1 sm:gap-1.5 p-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                playSubtleTone(480, 0.06);
+                setMode(mode === 'earth' ? 'solar-system' : 'earth');
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium text-[#EAF2FF]/90 hover:text-[#38D9C8] hover:bg-[#38D9C8]/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title={mode === 'earth' ? 'Return to Solar System' : 'Open Interactive Earth Globe'}
+            >
+              {mode === 'earth' ? (
+                <>
+                  <Orbit className="h-3.5 w-3.5 text-[#FFD166]" />
+                  <span className="hidden sm:inline">Solar System</span>
+                </>
+              ) : (
+                <>
+                  <Globe2 className="h-3.5 w-3.5 text-[#38D9C8]" />
+                  <span className="hidden sm:inline">Earth Globe</span>
+                </>
+              )}
+            </button>
 
-          <div className="h-5 w-px bg-[#EAF3FF]/12" />
+            <div className="h-5 w-px bg-[#8057FF]/28" />
 
-          <button
-            type="button"
-            onClick={() => triggerCamera({ type: 'zoom-in' })}
-            aria-label="Zoom in"
-            title="Zoom in"
-            className="inline-flex h-8 w-8 items-center justify-center text-[#EAF3FF]/78 hover:text-[#EAF3FF] hover:bg-[#EAF3FF]/8 cursor-pointer shrink-0"
-          >
-            <ZoomIn className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerCamera({ type: 'zoom-out' })}
-            aria-label="Zoom out"
-            title="Zoom out"
-            className="inline-flex h-8 w-8 items-center justify-center text-[#EAF3FF]/78 hover:text-[#EAF3FF] hover:bg-[#EAF3FF]/8 cursor-pointer shrink-0"
-          >
-            <ZoomOut className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            aria-label="Reset camera"
-            title="Reset camera"
-            className="inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium text-[#EAF3FF]/78 hover:text-[#EAF3FF] hover:bg-[#EAF3FF]/8 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Reset</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => triggerCamera({ type: 'zoom-in' })}
+              aria-label="Zoom in"
+              title="Zoom in"
+              className="inline-flex h-8 w-8 items-center justify-center text-[#EAF2FF]/80 hover:text-[#39CFFF] hover:bg-[#39CFFF]/10 transition-colors cursor-pointer shrink-0"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerCamera({ type: 'zoom-out' })}
+              aria-label="Zoom out"
+              title="Zoom out"
+              className="inline-flex h-8 w-8 items-center justify-center text-[#EAF2FF]/80 hover:text-[#39CFFF] hover:bg-[#39CFFF]/10 transition-colors cursor-pointer shrink-0"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              aria-label="Reset camera"
+              title="Reset camera"
+              className="inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium text-[#EAF2FF]/80 hover:text-[#C4B5FD] hover:bg-[#8057FF]/14 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Reset</span>
+            </button>
 
-          <div className="h-5 w-px bg-[#EAF3FF]/12" />
+            <div className="h-5 w-px bg-[#8057FF]/28" />
 
-          <button
-            type="button"
-            onClick={() => {
-              playSubtleTone(500, 0.06);
-              toggleCinematicMode();
-            }}
-            aria-label={cinematicMode ? 'Pause cinematic orbit' : 'Start cinematic orbit'}
-            className={`inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 ${
-              cinematicMode ? 'bg-[#55C7FF]/18 text-[#55C7FF]' : 'text-[#EAF3FF]/78 hover:text-[#EAF3FF] hover:bg-[#EAF3FF]/8'
-            }`}
-          >
-            {cinematicMode ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">Cinematic</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSubtleTone(500, 0.06);
+                toggleCinematicMode();
+              }}
+              aria-label={cinematicMode ? 'Pause cinematic orbit' : 'Start cinematic orbit'}
+              className={`inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium cursor-pointer transition-all whitespace-nowrap shrink-0 ${
+                cinematicMode
+                  ? 'orbital-btn-active text-[#39CFFF]'
+                  : 'text-[#EAF2FF]/80 hover:text-[#EC4899] hover:bg-[#EC4899]/10'
+              }`}
+            >
+              {cinematicMode ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">Cinematic</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleFullscreen}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            className="inline-flex h-8 w-8 items-center justify-center text-[#EAF3FF]/78 hover:text-[#EAF3FF] hover:bg-[#EAF3FF]/8 cursor-pointer shrink-0"
-          >
-            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-          </button>
+            <button
+              type="button"
+              onClick={handleFullscreen}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              className="inline-flex h-8 w-8 items-center justify-center text-[#EAF2FF]/80 hover:text-[#39CFFF] hover:bg-[#39CFFF]/10 transition-colors cursor-pointer shrink-0"
+            >
+              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            </button>
+          </div>
         </div>
       )}
     </div>

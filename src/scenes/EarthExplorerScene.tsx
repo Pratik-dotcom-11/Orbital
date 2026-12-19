@@ -73,10 +73,10 @@ export function EarthExplorerScene({ qualityProfile }: EarthExplorerSceneProps) 
       vertexShader: atmosphereVertexShader,
       fragmentShader: atmosphereFragmentShader,
       uniforms: {
-        uColor: { value: new THREE.Color('#55C7FF') },
+        uColor: { value: new THREE.Color('#39CFFF') },
         uSunDirection: { value: SUN_DIR.clone() },
-        uIntensity: { value: 0.96 },
-        uPower: { value: 3.2 },
+        uIntensity: { value: 1.02 },
+        uPower: { value: 3.1 },
       },
       transparent: true,
       depthWrite: false,
@@ -87,9 +87,9 @@ export function EarthExplorerScene({ qualityProfile }: EarthExplorerSceneProps) 
       vertexShader: outerGlowVertexShader,
       fragmentShader: outerGlowFragmentShader,
       uniforms: {
-        uColor: { value: new THREE.Color('#55C7FF') },
+        uColor: { value: new THREE.Color('#38D9C8') },
         uSunDirection: { value: SUN_DIR.clone() },
-        uIntensity: { value: 0.88 },
+        uIntensity: { value: 0.92 },
       },
       transparent: true,
       depthWrite: false,
@@ -162,9 +162,9 @@ export function EarthExplorerScene({ qualityProfile }: EarthExplorerSceneProps) 
     <group>
       <DeepSpaceSky />
       <Starfield count={Math.min(4800, qualityProfile.starCount)} spread={220} galacticBand />
-      <directionalLight position={[14, 5, 10]} intensity={3.0} color="#FFF4E4" />
-      <hemisphereLight args={['#3862B0', '#0A1026', 0.34]} />
-      <directionalLight position={[-12, -4, -10]} intensity={0.45} color="#6E5AB8" />
+      <directionalLight position={[14, 5, 10]} intensity={3.15} color="#FFF2DC" />
+      <hemisphereLight args={['#38A8E0', '#161230', 0.38]} />
+      <directionalLight position={[-12, -4, -10]} intensity={0.55} color="#8057FF" />
 
       {/* Authentic 23.44° axial tilt group */}
       <group rotation={[0, 0, THREE.MathUtils.degToRad(23.439)]}>
@@ -230,7 +230,7 @@ export function EarthExplorerScene({ qualityProfile }: EarthExplorerSceneProps) 
           {markerLocalPos && (
             <mesh position={markerLocalPos} renderOrder={6} raycast={noopRaycast}>
               <sphereGeometry args={[0.075, 16, 16]} />
-              <meshBasicMaterial color="#55C7FF" />
+              <meshBasicMaterial color="#39CFFF" />
             </mesh>
           )}
         </mesh>

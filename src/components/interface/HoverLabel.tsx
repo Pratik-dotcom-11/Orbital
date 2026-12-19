@@ -30,13 +30,18 @@ export function HoverLabel() {
     >
       {body && (
         <div
-          className="border border-[#EAF3FF]/18 px-2.5 py-1.5"
-          style={{ backgroundColor: 'rgba(8, 13, 32, 0.90)' }}
+          className="orbital-panel px-2.5 py-1.5"
+          style={{
+            borderColor: `${body.accentColor}88`,
+            boxShadow: `inset 2px 0 0 ${body.accentColor}, 0 8px 24px rgba(2,3,12,0.55)`,
+          }}
         >
-          <div className="text-xs font-medium text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
+          <div className="text-xs font-medium text-[#EAF2FF]" style={{ fontFamily: 'var(--font-display)' }}>
             {body.name}
           </div>
-          <div className="text-[10px] text-[#EAF3FF]/58">{body.classification}</div>
+          <div className="text-[10px]" style={{ color: body.accentColor }}>
+            {body.classification}
+          </div>
         </div>
       )}
     </div>

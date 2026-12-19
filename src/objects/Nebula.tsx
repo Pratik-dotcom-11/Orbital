@@ -36,19 +36,19 @@ interface NebulaProps {
 // Organic galactic-plane coordinates aligned with the 0.48 rad tilt of DeepSpaceSky & Starfield.
 // Strictly camera-facing sprites eliminate ALL diagonal plane edges & intersecting polygons.
 const GALACTIC_CLOUDS: NebulaSpriteConfig[] = [
-  { position: [-145, 42, -195], scale: [145, 118, 1], color: '#264E94', opacity: 0.14, texIndex: 0, rotation: 0.4 },
-  { position: [120, -34, -205], scale: [158, 124, 1], color: '#4E317D', opacity: 0.13, texIndex: 1, rotation: 1.9 },
-  { position: [-40, -18, -225], scale: [130, 108, 1], color: '#1F6A98', opacity: 0.09, texIndex: 2, rotation: 3.1 },
-  { position: [168, 52, -145], scale: [135, 112, 1], color: '#392B68', opacity: 0.11, texIndex: 0, rotation: 2.3 },
-  { position: [-182, -26, -85], scale: [140, 115, 1], color: '#1B386B', opacity: 0.12, texIndex: 1, rotation: 0.8 },
-  { position: [38, 66, -210], scale: [148, 120, 1], color: '#4A387A', opacity: 0.1, texIndex: 2, rotation: 4.5 },
-  { position: [-96, 28, 185], scale: [155, 122, 1], color: '#1D3E75', opacity: 0.12, texIndex: 0, rotation: 1.1 },
-  { position: [138, -46, 175], scale: [142, 118, 1], color: '#4F307A', opacity: 0.11, texIndex: 1, rotation: 3.7 },
-  { position: [195, 14, 28], scale: [132, 106, 1], color: '#1F5382', opacity: 0.1, texIndex: 2, rotation: 5.0 },
-  { position: [-202, 34, 48], scale: [144, 114, 1], color: '#3C2763', opacity: 0.11, texIndex: 0, rotation: 2.8 },
+  { position: [-145, 42, -195], scale: [148, 120, 1], color: '#1F5CB8', opacity: 0.16, texIndex: 0, rotation: 0.4 },
+  { position: [120, -34, -205], scale: [162, 126, 1], color: '#8057FF', opacity: 0.14, texIndex: 1, rotation: 1.9 },
+  { position: [-40, -18, -225], scale: [134, 110, 1], color: '#2FAFD9', opacity: 0.11, texIndex: 2, rotation: 3.1 },
+  { position: [168, 52, -145], scale: [138, 114, 1], color: '#A855F7', opacity: 0.11, texIndex: 0, rotation: 2.3 },
+  { position: [-182, -26, -85], scale: [142, 116, 1], color: '#102B55', opacity: 0.14, texIndex: 1, rotation: 0.8 },
+  { position: [38, 66, -210], scale: [152, 122, 1], color: '#EC4899', opacity: 0.09, texIndex: 2, rotation: 4.5 },
+  { position: [-96, 28, 185], scale: [158, 124, 1], color: '#38D9C8', opacity: 0.10, texIndex: 0, rotation: 1.1 },
+  { position: [138, -46, 175], scale: [146, 120, 1], color: '#8057FF', opacity: 0.12, texIndex: 1, rotation: 3.7 },
+  { position: [195, 14, 28], scale: [134, 108, 1], color: '#39CFFF', opacity: 0.10, texIndex: 2, rotation: 5.0 },
+  { position: [-202, 34, 48], scale: [146, 116, 1], color: '#D946EF', opacity: 0.09, texIndex: 0, rotation: 2.8 },
   // Subtle dark molecular dust lanes layered near emission wisps for natural contrast
-  { position: [-110, 26, -182], scale: [110, 92, 1], color: '#03050C', opacity: 0.34, texIndex: 0, rotation: 0.9, isDarkDust: true },
-  { position: [92, -24, -190], scale: [108, 88, 1], color: '#02040A', opacity: 0.3, texIndex: 1, rotation: 2.1, isDarkDust: true },
+  { position: [-110, 26, -182], scale: [110, 92, 1], color: '#03040B', opacity: 0.34, texIndex: 0, rotation: 0.9, isDarkDust: true },
+  { position: [92, -24, -190], scale: [108, 88, 1], color: '#03040B', opacity: 0.30, texIndex: 1, rotation: 2.1, isDarkDust: true },
 ];
 
 const DISTANT_GALAXIES: DistantGalaxyConfig[] = [
@@ -61,9 +61,9 @@ const DISTANT_GALAXIES: DistantGalaxyConfig[] = [
 ];
 
 const PALETTE_KEYS: Array<[string, string, number]> = [
-  ['#122854', '#4B3A8A', 2.4],
-  ['#0E2046', '#2C6CA0', 5.7],
-  ['#2A1C54', '#4D8EC4', 8.9],
+  ['#102B55', '#8057FF', 2.4],
+  ['#0B244B', '#39CFFF', 5.7],
+  ['#3B195C', '#EC4899', 8.9],
 ];
 
 const noopRaycast = () => null;
@@ -149,11 +149,12 @@ export function Nebula({
   // Two-layer soft circular cosmic dust (foreground parallax + mid-distance galactic mist)
   const { nearGeo, nearMat, midGeo, midMat } = useMemo(() => {
     const palette = [
-      new THREE.Color('#6BAEFF'),
-      new THREE.Color('#9578D9'),
-      new THREE.Color('#4A75BA'),
-      new THREE.Color('#D4E6FF'),
-      new THREE.Color('#F2DCC4'),
+      new THREE.Color('#39CFFF'),
+      new THREE.Color('#8057FF'),
+      new THREE.Color('#EC4899'),
+      new THREE.Color('#38D9C8'),
+      new THREE.Color('#EAF2FF'),
+      new THREE.Color('#FFD166'),
     ];
 
     const buildDustLayer = (

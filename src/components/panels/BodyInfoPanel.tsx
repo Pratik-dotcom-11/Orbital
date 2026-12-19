@@ -68,6 +68,13 @@ export function BodyInfoPanel() {
       ? computeHeliocentricDistanceAU(body.orbit, daysSinceJ2000(simDateMs))
       : null;
 
+  const panelAccent =
+    body?.accentColor ??
+    nebula?.accentColor ??
+    mwRegion?.accentColor ??
+    dsRegion?.accentColor ??
+    '#39CFFF';
+
   return (
     <AnimatePresence>
       {showPanel && (
@@ -77,24 +84,33 @@ export function BodyInfoPanel() {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 24 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className={`fixed right-4 sm:right-6 z-20 w-[calc(100vw-2rem)] sm:w-[356px] overflow-y-auto orbital-scroll border border-[#EAF3FF]/14 p-4 sm:p-5 ${
+          className={`fixed right-4 sm:right-6 z-20 w-[calc(100vw-2rem)] sm:w-[356px] overflow-y-auto orbital-scroll orbital-panel ${
             mode === 'nebulas'
               ? 'bottom-[176px] sm:bottom-auto sm:top-[68px] max-h-[30vh] sm:max-h-[calc(100vh-11.5rem)]'
               : 'top-[68px] max-h-[calc(100vh-11.5rem)]'
           }`}
-          style={{ backgroundColor: 'rgba(8, 13, 32, 0.92)' }}
+          style={{
+            borderColor: `${panelAccent}44`,
+          }}
           aria-label="Astronomical object information"
         >
+          <div
+            className="sticky top-0 z-10 h-[2px] w-full"
+            style={{
+              background: `linear-gradient(90deg, ${panelAccent} 0%, #8057FF 62%, transparent 100%)`,
+            }}
+          />
+          <div className="p-4 sm:p-5">
           {/* ================= SOLAR SYSTEM BODY ================= */}
           {body && (
             <>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]/85">
+                  <div className="text-[10px] uppercase tracking-[0.08em]" style={{ color: body.accentColor }}>
                     {body.classification} · {body.designation}
                   </div>
                   <h2
-                    className="mt-1 text-2xl font-medium tracking-[0.02em] text-[#EAF3FF]"
+                    className="mt-1 text-2xl font-medium tracking-[0.02em] text-[#EAF2FF]"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {body.name}
@@ -140,17 +156,17 @@ export function BodyInfoPanel() {
               )}
 
               {/* Tab Navigation */}
-              <div className="mt-4 flex border-b border-[#EAF3FF]/12 gap-1 overflow-x-auto">
+              <div className="mt-4 flex border-b border-[#8057FF]/22 gap-1 overflow-x-auto">
                 {(['overview', 'physical', 'orbital', 'science', 'sources'] as InfoTab[]).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setTab(t)}
-                    className={`px-2 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] whitespace-nowrap cursor-pointer border-b-2 transition-colors ${
-                      tab === t
-                        ? 'border-[#55C7FF] text-[#55C7FF]'
-                        : 'border-transparent text-[#EAF3FF]/52 hover:text-[#EAF3FF]'
-                    }`}
+                    className="px-2 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] whitespace-nowrap cursor-pointer border-b-2 transition-colors"
+                    style={{
+                      borderBottomColor: tab === t ? body.accentColor : 'transparent',
+                      color: tab === t ? body.accentColor : 'rgba(234,242,255,0.56)',
+                    }}
                   >
                     {t}
                   </button>
@@ -555,8 +571,13 @@ export function BodyInfoPanel() {
           {/* ================= MILKY WAY ================= */}
           {mwRegion && (
             <>
-              <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]">{mwRegion.category}</div>
-              <h2 className="mt-1 text-2xl font-medium text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
+              <div
+                className="text-[10px] uppercase tracking-[0.08em]"
+                style={{ color: mwRegion.id === 'sgr-a-star' ? '#FFB347' : mwRegion.accentColor }}
+              >
+                {mwRegion.category}
+              </div>
+              <h2 className="mt-1 text-2xl font-medium text-[#EAF2FF]" style={{ fontFamily: 'var(--font-display)' }}>
                 {mwRegion.name}
               </h2>
               <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">{mwRegion.description}</p>
@@ -596,36 +617,40 @@ export function BodyInfoPanel() {
           {/* ================= DEEP SPACE ================= */}
           {dsRegion && (
             <>
-              <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]">
+              <div
+                className="text-[10px] uppercase tracking-[0.08em]"
+                style={{ color: dsRegion.id === 'black-hole' ? '#FFB347' : dsRegion.accentColor }}
+              >
                 {dsRegion.category} · {dsRegion.catalog}
               </div>
-              <h2 className="mt-1 text-2xl font-medium text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
+              <h2 className="mt-1 text-2xl font-medium text-[#EAF2FF]" style={{ fontFamily: 'var(--font-display)' }}>
                 {dsRegion.name}
               </h2>
-              <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">{dsRegion.description}</p>
-              <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[#EAF3FF]/10 pt-3 text-xs">
+              <p className="mt-3 text-[13px] leading-relaxed text-[#EAF2FF]/80">{dsRegion.description}</p>
+              <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[#8057FF]/22 pt-3 text-xs">
                 <div>
-                  <span className="text-[#EAF3FF]/48">Distance: </span>
-                  <span className="font-mono text-[#EAF3FF]">{dsRegion.distance}</span>
+                  <span className="text-[#EAF2FF]/50">Distance: </span>
+                  <span className="font-mono text-[#EAF2FF]">{dsRegion.distance}</span>
                 </div>
                 <div>
-                  <span className="text-[#EAF3FF]/48">Scale: </span>
-                  <span className="font-mono text-[#EAF3FF]">{dsRegion.scale}</span>
+                  <span className="text-[#EAF2FF]/50">Scale: </span>
+                  <span className="font-mono text-[#EAF2FF]">{dsRegion.scale}</span>
                 </div>
                 <div>
-                  <span className="text-[#EAF3FF]/48">Coordinates: </span>
-                  <span className="font-mono text-[#EAF3FF]/82">{dsRegion.coordinates}</span>
+                  <span className="text-[#EAF2FF]/50">Coordinates: </span>
+                  <span className="font-mono text-[#EAF2FF]/84">{dsRegion.coordinates}</span>
                 </div>
                 <div>
-                  <span className="text-[#EAF3FF]/48">Composition: </span>
-                  <span className="text-[#EAF3FF]/76">{dsRegion.composition}</span>
+                  <span className="text-[#EAF2FF]/50">Composition: </span>
+                  <span className="text-[#EAF2FF]/78">{dsRegion.composition}</span>
                 </div>
               </div>
-              <div className="mt-3 border-t border-[#EAF3FF]/10 pt-2.5 text-[11px] text-[#55C7FF]/80">
+              <div className="mt-3 border-t border-[#8057FF]/22 pt-2.5 text-[11px]" style={{ color: dsRegion.accentColor }}>
                 {dsRegion.referenceNote}
               </div>
             </>
           )}
+          </div>
         </motion.aside>
       )}
     </AnimatePresence>

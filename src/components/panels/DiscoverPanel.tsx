@@ -103,16 +103,17 @@ export function DiscoverPanel() {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -20 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed top-[68px] left-4 sm:left-6 z-30 w-[calc(100vw-2rem)] sm:w-[376px] max-h-[calc(100vh-9rem)] flex flex-col border border-[#EAF3FF]/14 p-4 sm:p-5"
-          style={{ backgroundColor: 'rgba(8, 13, 32, 0.94)' }}
+          className="fixed top-[68px] left-4 sm:left-6 z-30 w-[calc(100vw-2rem)] sm:w-[376px] max-h-[calc(100vh-9rem)] flex flex-col orbital-panel overflow-hidden"
           aria-label="Astronomical catalog"
         >
+          <div className="h-[1.5px] w-full orbital-panel-accent-line opacity-80 shrink-0" />
+          <div className="p-4 sm:p-5 flex flex-col min-h-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-medium tracking-[0.04em] text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
+              <h2 className="text-lg font-medium tracking-[0.04em] text-[#EAF2FF]" style={{ fontFamily: 'var(--font-display)' }}>
                 Astronomical Catalog
               </h2>
-              <p className="mt-0.5 text-xs text-[#EAF3FF]/56">
+              <p className="mt-0.5 text-xs text-[#C4B5FD]/68">
                 Jump directly to any world, moon, nebula, or deep-space destination.
               </p>
             </div>
@@ -120,76 +121,84 @@ export function DiscoverPanel() {
               type="button"
               onClick={() => setActivePanel('none')}
               aria-label="Close catalog"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[#EAF3FF]/60 hover:text-[#EAF3FF] hover:bg-[#EAF3FF]/8 cursor-pointer"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[#EAF2FF]/65 hover:text-[#39CFFF] hover:bg-[#39CFFF]/10 transition-colors cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="mt-3 flex items-center gap-2 border border-[#EAF3FF]/14 bg-[#03040A]/75 px-2.5 h-9">
-            <Search className="h-3.5 w-3.5 text-[#EAF3FF]/45 shrink-0" />
+          <div className="mt-3 flex items-center gap-2 border border-[#8057FF]/28 bg-[#03040B]/75 px-2.5 h-9">
+            <Search className="h-3.5 w-3.5 text-[#39CFFF]/70 shrink-0" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search planets, moons, nebulae..."
-              className="w-full bg-transparent text-xs text-[#EAF3FF] placeholder:text-[#EAF3FF]/40 focus:outline-none"
+              className="w-full bg-transparent text-xs text-[#EAF2FF] placeholder:text-[#EAF2FF]/40 focus:outline-none"
             />
           </div>
 
           <div className="mt-2.5 flex flex-wrap gap-1">
             {([
-              ['all', 'All'],
-              ['planet', 'Planets'],
-              ['dwarf', 'Dwarfs'],
-              ['moon', 'Moons'],
-              ['nebula', 'Nebulas'],
-              ['deep-space', 'Deep Space'],
-            ] as Array<[FilterCat, string]>).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setFilter(id)}
-                className={`px-2 py-1 text-[10px] uppercase tracking-[0.06em] border cursor-pointer ${
-                  filter === id
-                    ? 'border-[#55C7FF]/60 bg-[#55C7FF]/15 text-[#55C7FF]'
-                    : 'border-[#EAF3FF]/12 text-[#EAF3FF]/60 hover:text-[#EAF3FF]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+              ['all', 'All', '#39CFFF'],
+              ['planet', 'Planets', '#FFD166'],
+              ['dwarf', 'Dwarfs', '#38D9C8'],
+              ['moon', 'Moons', '#9EC5FF'],
+              ['nebula', 'Nebulas', '#EC4899'],
+              ['deep-space', 'Deep Space', '#A855F7'],
+            ] as Array<[FilterCat, string, string]>).map(([id, label, color]) => {
+              const active = filter === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setFilter(id)}
+                  className="px-2 py-1 text-[10px] uppercase tracking-[0.06em] border cursor-pointer transition-all"
+                  style={{
+                    borderColor: active ? color : 'rgba(234,242,255,0.14)',
+                    backgroundColor: active ? `${color}22` : 'transparent',
+                    color: active ? color : 'rgba(234,242,255,0.68)',
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="mt-3 overflow-y-auto orbital-scroll divide-y divide-[#EAF3FF]/8 border-t border-[#EAF3FF]/10">
+          <div className="mt-3 overflow-y-auto orbital-scroll divide-y divide-[#8057FF]/12 border-t border-[#8057FF]/20">
             {filtered.map((it) => (
               <button
                 key={it.key}
                 type="button"
                 onClick={it.action}
-                className="flex w-full items-center justify-between gap-3 py-3 px-2 text-left hover:bg-[#EAF3FF]/5 cursor-pointer"
+                className="flex w-full items-center justify-between gap-3 py-3 px-2 text-left hover:bg-[#8057FF]/10 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: it.color }}
+                    style={{
+                      backgroundColor: it.color,
+                      boxShadow: `0 0 8px ${it.color}88`,
+                    }}
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-[#EAF3FF] truncate" style={{ fontFamily: 'var(--font-display)' }}>
+                    <div className="text-sm font-medium text-[#EAF2FF] truncate" style={{ fontFamily: 'var(--font-display)' }}>
                       {it.name}
                     </div>
-                    <div className="text-[11px] text-[#EAF3FF]/52 truncate">{it.subtitle}</div>
+                    <div className="text-[11px] text-[#EAF2FF]/54 truncate">{it.subtitle}</div>
                   </div>
                 </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-[#EAF3FF]/40" />
+                <ArrowUpRight className="h-4 w-4 shrink-0" style={{ color: `${it.color}B0` }} />
               </button>
             ))}
             {filtered.length === 0 && (
-              <div className="py-8 text-center text-xs text-[#EAF3FF]/48">
+              <div className="py-8 text-center text-xs text-[#EAF2FF]/50">
                 No objects match “{query}”.
               </div>
             )}
+          </div>
           </div>
         </motion.aside>
       )}

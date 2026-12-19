@@ -765,33 +765,39 @@ export function getDeepSpaceSkyTexture(anisotropy = 4): THREE.CanvasTexture {
         Math.exp(-(latDist * latDist) / 0.012) *
         0.72;
 
-      // Base deep-space obsidian background with whisper-soft midnight gradient
-      let r = 2.0 + cloudMacro * 2.6;
-      let g = 3.2 + cloudMacro * 4.2;
-      let b = 8.0 + cloudMacro * 9.5;
+      // Base deep-space midnight obsidian background with subtle cosmic navy depth
+      let r = 2.5 + cloudMacro * 3.8;
+      let g = 3.8 + cloudMacro * 5.2;
+      let b = 10.0 + cloudMacro * 14.0;
 
-      // Add Milky Way navy/indigo unresolved starlight
-      const armStrength = bandWide * (0.38 + cloudMacro * 0.85) * (0.65 + cloudFine * 0.55);
-      r += armStrength * (11.0 + cloudFine * 8.0);
-      g += armStrength * (19.0 + cloudFine * 14.0);
-      b += armStrength * (42.0 + cloudFine * 24.0);
+      // Add Milky Way cosmic blue / indigo unresolved starlight
+      const armStrength = bandWide * (0.42 + cloudMacro * 0.90) * (0.68 + cloudFine * 0.55);
+      r += armStrength * (12.0 + cloudFine * 9.0);
+      g += armStrength * (23.0 + cloudFine * 16.0);
+      b += armStrength * (54.0 + cloudFine * 30.0);
 
-      // Inner luminous galactic core haze (warm cream-gold tint)
-      const coreGlow = (bandCore * cloudFine * 0.55 + bulge * 1.15);
-      r += coreGlow * 34.0;
-      g += coreGlow * 28.0;
-      b += coreGlow * 22.0;
+      // Inner luminous galactic core haze (warm solar-gold & amber tint)
+      const coreGlow = (bandCore * cloudFine * 0.62 + bulge * 1.25);
+      r += coreGlow * 44.0;
+      g += coreGlow * 33.0;
+      b += coreGlow * 20.0;
 
-      // Whisper-soft distant violet & cyan emission wisps strictly along the galactic plane
-      const violetWisp = smoothstep(0.56, 0.84, h2Raw) * bandWide * 0.52;
-      r += violetWisp * 26.0;
-      g += violetWisp * 13.0;
-      b += violetWisp * 38.0;
+      // Subtle distant violet & magenta emission wisps along the galactic plane
+      const violetWisp = smoothstep(0.50, 0.82, h2Raw) * bandWide * 0.68;
+      r += violetWisp * 36.0;
+      g += violetWisp * 14.0;
+      b += violetWisp * 58.0;
 
-      const cyanWisp = smoothstep(0.62, 0.88, cloudFine) * bandCore * (1 - bulgeDot * 0.55) * 0.42;
-      r += cyanWisp * 9.0;
-      g += cyanWisp * 26.0;
-      b += cyanWisp * 38.0;
+      const magentaWisp = smoothstep(0.62, 0.88, h2Raw) * bandCore * (0.45 + cloudMacro * 0.55) * 0.52;
+      r += magentaWisp * 46.0;
+      g += magentaWisp * 12.0;
+      b += magentaWisp * 34.0;
+
+      // Whisper-soft cyan & aurora teal interstellar glow opposite the core bulge
+      const cyanWisp = smoothstep(0.56, 0.86, cloudFine) * bandCore * (1 - bulgeDot * 0.45) * 0.56;
+      r += cyanWisp * 10.0;
+      g += cyanWisp * 38.0;
+      b += cyanWisp * 52.0;
 
       // Apply organic Great Rift dark dust extinction
       const extinction = 1.0 - rift;

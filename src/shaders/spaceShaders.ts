@@ -42,15 +42,15 @@ export const atmosphereFragmentShader = /* glsl */ `
 
     float ndotl = dot(normal, sunDir);
     float sunFactor = smoothstep(-0.32, 0.58, ndotl);
-    // Warm amber-rose twilight band right across the solar terminator
-    float twilight = smoothstep(-0.32, 0.04, ndotl) * (1.0 - smoothstep(0.04, 0.38, ndotl));
+    // Rich sunrise/sunset twilight band across the solar terminator
+    float twilight = smoothstep(-0.34, 0.04, ndotl) * (1.0 - smoothstep(0.04, 0.40, ndotl));
     // Subtle backlit forward scattering when looking toward the sun past the limb
-    float forwardScatter = pow(max(dot(-viewDir, sunDir), 0.0), 4.0) * 0.35;
+    float forwardScatter = pow(max(dot(-viewDir, sunDir), 0.0), 4.0) * 0.38;
 
-    vec3 sunsetTint = mix(uColor, vec3(0.98, 0.56, 0.38), twilight * 0.32);
-    float alpha = fresnel * (0.09 + 0.91 * sunFactor + forwardScatter) * uIntensity;
+    vec3 sunsetTint = mix(uColor, vec3(1.0, 0.62, 0.36), twilight * 0.46);
+    float alpha = fresnel * (0.11 + 0.89 * sunFactor + forwardScatter) * uIntensity;
 
-    gl_FragColor = vec4(sunsetTint * (0.85 + 0.72 * sunFactor), clamp(alpha, 0.0, 0.92));
+    gl_FragColor = vec4(sunsetTint * (0.90 + 0.76 * sunFactor), clamp(alpha, 0.0, 0.94));
   }
 `;
 
@@ -115,7 +115,7 @@ export const nightLightsFragmentShader = /* glsl */ `
     float nightMask = smoothstep(0.12, -0.24, dot(normalize(vWorldNormal), sunDir));
     vec3 city = texture2D(uLightsMap, vUv).rgb;
     float lum = max(city.r, max(city.g, city.b));
-    vec3 col = city * vec3(1.18, 0.9, 0.6) * 1.55;
+    vec3 col = city * vec3(1.26, 0.88, 0.52) * 1.72;
     gl_FragColor = vec4(col, lum * nightMask * uOpacity);
   }
 `;
