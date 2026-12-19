@@ -613,15 +613,17 @@ function createSaturnRingTexture(anisotropy: number): THREE.CanvasTexture {
 }
 
 /**
- * Baked volumetric-style nebula cloud CanvasTexture.
- * Eliminates expensive per-pixel multi-octave fBM fragment shaders that crippled GPU FPS.
+ * Baked organic volumetric-style nebula puff texture with guaranteed zero-alpha border.
+ * Uses multi-stage Gaussian + smoothstep circular masking so overlapping camera-facing
+ * sprites never expose rectangular edges, diagonal planes, or polygonal artifacts.
  */
 export function getNebulaCloudTexture(
   colorA: string,
   colorB: string,
   seed: number,
+  darkDust = false,
 ): THREE.CanvasTexture {
-  const key = `${colorA}_${colorB}_${seed}`;
+  const key = `${colorA}_${colorB}_${seed}_${darkDust ? 'd' : 'e'}`;
   const cached = nebulaTextureCache.get(key);
   if (cached) return cached;
 
@@ -635,45 +637,251 @@ export function getNebulaCloudTexture(
 
   const cA = new THREE.Color(colorA);
   const cB = new THREE.Color(colorB);
-  const sInt = Math.floor(seed * 17) & 255;
+  const sInt = Math.floor(Math.abs(seed) * 19 + 11) & 255;
 
   for (let y = 0; y < size; y++) {
     const ny = (y / (size - 1)) * 2 - 1;
     for (let x = 0; x < size; x++) {
       const nx = (x / (size - 1)) * 2 - 1;
-      const dist = Math.sqrt(nx * nx + ny * ny);
-      const radial = smoothstep(1.0, 0.08, dist);
+      const r2 = nx * nx + ny * ny;
       const idx = (y * size + x) * 4;
-      if (radial <= 0.002) {
+      // Strict early zero well inside the unit circle (dist >= 0.88) so mipmaps never bleed edge pixels
+      if (r2 >= 0.7744) {
         data[idx] = data[idx + 1] = data[idx + 2] = data[idx + 3] = 0;
         continue;
       }
 
-      const px = nx * 2.15 + seed * 1.9;
-      const py = ny * 2.15 - seed * 1.3;
-      const q = fbm3(px, py, 0.35, sInt, 3);
-      const r = fbm3(px + q * 1.4, py - q * 0.9, 1.1, (sInt + 53) & 255, 4);
+      const dist = Math.sqrt(r2);
+      const radial = smoothstep(0.88, 0.04, dist);
+      const gauss = Math.exp(-r2 * 4.1);
+      const envelope = radial * radial * (0.45 + 0.55 * gauss);
 
-      const cloud = smoothstep(0.28, 0.82, r) * radial * radial;
-      const ridge = Math.pow(Math.max(r - 0.5, 0), 2.1) * 0.9;
+      const px = nx * 2.05 + seed * 1.9;
+      const py = ny * 2.05 - seed * 1.3;
+      const w = fbm3(px * 0.85, py * 0.85, 0.7, (sInt + 17) & 255, 2) * 0.65;
+      const q = fbm3(px + w, py - w * 0.7, 0.35, sInt, 3);
+      const n = fbm3(px + q * 1.35, py - q * 0.85, 1.15, (sInt + 53) & 255, 4);
 
-      const mixT = smoothstep(0.22, 0.78, q);
-      const red = (lerp(cA.r, cB.r, mixT) + ridge * (cB.r * 0.65 + 0.3)) * 255;
-      const grn = (lerp(cA.g, cB.g, mixT) + ridge * (cB.g * 0.65 + 0.35)) * 255;
-      const blu = (lerp(cA.b, cB.b, mixT) + ridge * (cB.b * 0.65 + 0.42)) * 255;
+      if (darkDust) {
+        const dustAlpha = smoothstep(0.32, 0.76, n) * envelope;
+        data[idx] = Math.round(cA.r * 255);
+        data[idx + 1] = Math.round(cA.g * 255);
+        data[idx + 2] = Math.round(cA.b * 255);
+        data[idx + 3] = Math.min(255, (dustAlpha * 235) | 0);
+      } else {
+        // Carve natural wispy filaments rather than solid round discs
+        const filament = smoothstep(0.33, 0.82, n);
+        const cloud = filament * envelope;
+        const ridge = Math.pow(Math.max(n - 0.52, 0), 2.0) * 0.95 * envelope;
 
-      data[idx] = red > 255 ? 255 : red | 0;
-      data[idx + 1] = grn > 255 ? 255 : grn | 0;
-      data[idx + 2] = blu > 255 ? 255 : blu | 0;
-      data[idx + 3] = Math.min(255, (cloud * 255) | 0);
+        const mixT = smoothstep(0.24, 0.78, q);
+        const red = (lerp(cA.r, cB.r, mixT) * (0.75 + 0.25 * n) + ridge * (cB.r * 0.55 + 0.26)) * 255;
+        const grn = (lerp(cA.g, cB.g, mixT) * (0.75 + 0.25 * n) + ridge * (cB.g * 0.55 + 0.3)) * 255;
+        const blu = (lerp(cA.b, cB.b, mixT) * (0.75 + 0.25 * n) + ridge * (cB.b * 0.55 + 0.38)) * 255;
+
+        data[idx] = red > 255 ? 255 : red < 0 ? 0 : red | 0;
+        data[idx + 1] = grn > 255 ? 255 : grn < 0 ? 0 : grn | 0;
+        data[idx + 2] = blu > 255 ? 255 : blu < 0 ? 0 : blu | 0;
+        data[idx + 3] = Math.min(255, (cloud * 240) | 0);
+      }
     }
   }
 
   ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   nebulaTextureCache.set(key, tex);
+  return tex;
+}
+
+let cachedSkyTex: THREE.CanvasTexture | null = null;
+
+/**
+ * Seamless 360-degree equirectangular deep-space sky dome texture baked ONCE via 3D unit-sphere noise.
+ * Eliminates seams, tilted cloud planes, rectangular texture boundaries, and per-frame fragment shader lag.
+ * Aligned to the exact 0.48 rad (~27.5 deg) galactic tilt used by Starfield.tsx.
+ */
+export function getDeepSpaceSkyTexture(anisotropy = 4): THREE.CanvasTexture {
+  if (cachedSkyTex) return cachedSkyTex;
+
+  const width = 1024;
+  const height = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(width, height);
+  const data = img.data;
+
+  // Match Starfield.tsx galactic plane tilt (rotation around X by +0.48 rad)
+  const cosT = Math.cos(-0.48);
+  const sinT = Math.sin(-0.48);
+
+  for (let py = 0; py < height; py++) {
+    const v = py / (height - 1);
+    const phi = v * Math.PI;
+    const sinPhi = Math.sin(phi);
+    const cosPhi = Math.cos(phi);
+
+    for (let px = 0; px < width; px++) {
+      const u = px / width;
+      const theta = u * Math.PI * 2;
+      const sx = sinPhi * Math.cos(theta);
+      const sy = cosPhi;
+      const sz = sinPhi * Math.sin(theta);
+
+      // Rotate into galactic coordinates
+      const gy = sy * cosT - sz * sinT;
+      const gz = sy * sinT + sz * cosT;
+      const gx = sx;
+
+      // Subtle broad domain warp so the Milky Way plane undulates organically
+      const warp = fbm3(gx * 2.1, gy * 2.1, gz * 2.1, 13, 3) - 0.5;
+      const latDist = Math.abs(gy + warp * 0.14);
+
+      // Galactic plane glow envelope (predominantly dark obsidian away from plane)
+      const bandWide = Math.exp(-(latDist * latDist) / 0.085);
+      const bandCore = Math.exp(-(latDist * latDist) / 0.022);
+
+      // Multi-scale cosmic dust & cloud structure
+      const cloudMacro = fbm3(gx * 3.1 + 1.7, gy * 3.1, gz * 3.1 - 0.9, 37, 4);
+      const cloudFine = fbm3(gx * 7.8, gy * 7.8 + warp, gz * 7.8, 89, 3);
+      const h2Raw = fbm3(gx * 5.2 + 2.3, gy * 5.2 - 1.1, gz * 5.2, 173, 3);
+
+      // Galactic bulge direction toward (+gx * 0.65 - gz * 0.76)
+      const bulgeDot = Math.max(0, gx * 0.62 - gz * 0.78);
+      const bulge = Math.pow(bulgeDot, 3.0) * Math.exp(-(latDist * latDist) / 0.048);
+
+      // Dark Great Rift molecular dust lanes carving natural contrast across the band
+      const riftNoise = fbm3(gx * 6.4 - 0.8, gy * 9.2, gz * 6.4 + 1.2, 127, 3);
+      const rift =
+        smoothstep(0.45, 0.72, riftNoise) *
+        Math.exp(-(latDist * latDist) / 0.012) *
+        0.72;
+
+      // Base deep-space obsidian background with whisper-soft midnight gradient
+      let r = 2.0 + cloudMacro * 2.6;
+      let g = 3.2 + cloudMacro * 4.2;
+      let b = 8.0 + cloudMacro * 9.5;
+
+      // Add Milky Way navy/indigo unresolved starlight
+      const armStrength = bandWide * (0.38 + cloudMacro * 0.85) * (0.65 + cloudFine * 0.55);
+      r += armStrength * (11.0 + cloudFine * 8.0);
+      g += armStrength * (19.0 + cloudFine * 14.0);
+      b += armStrength * (42.0 + cloudFine * 24.0);
+
+      // Inner luminous galactic core haze (warm cream-gold tint)
+      const coreGlow = (bandCore * cloudFine * 0.55 + bulge * 1.15);
+      r += coreGlow * 34.0;
+      g += coreGlow * 28.0;
+      b += coreGlow * 22.0;
+
+      // Whisper-soft distant violet & cyan emission wisps strictly along the galactic plane
+      const violetWisp = smoothstep(0.56, 0.84, h2Raw) * bandWide * 0.52;
+      r += violetWisp * 26.0;
+      g += violetWisp * 13.0;
+      b += violetWisp * 38.0;
+
+      const cyanWisp = smoothstep(0.62, 0.88, cloudFine) * bandCore * (1 - bulgeDot * 0.55) * 0.42;
+      r += cyanWisp * 9.0;
+      g += cyanWisp * 26.0;
+      b += cyanWisp * 38.0;
+
+      // Apply organic Great Rift dark dust extinction
+      const extinction = 1.0 - rift;
+      r *= extinction;
+      g *= extinction;
+      b *= extinction;
+
+      // Subtle unresolved faint background dust stars directly on the dome
+      const h = fastHash2(px * 3 + 7, py * 5 + 13);
+      if (h > 0.9965) {
+        const spark = (h - 0.9965) / 0.0035;
+        const boost = spark * (18 + bandWide * 36) * extinction;
+        r += boost * 0.92;
+        g += boost * 0.96;
+        b += boost * 1.05;
+      }
+
+      const idx = (py * width + px) * 4;
+      data[idx] = r > 255 ? 255 : r < 0 ? 0 : r | 0;
+      data[idx + 1] = g > 255 ? 255 : g < 0 ? 0 : g | 0;
+      data[idx + 2] = b > 255 ? 255 : b < 0 ? 0 : b | 0;
+      data[idx + 3] = 255;
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.mapping = THREE.UVMapping;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = anisotropy;
+  tex.needsUpdate = true;
+  cachedSkyTex = tex;
+  return tex;
+}
+
+let cachedGalaxyTex: THREE.CanvasTexture | null = null;
+
+/**
+ * Soft feathered spiral-galaxy sprite texture with guaranteed zero-alpha border
+ * for ultra-distant background galaxies.
+ */
+export function getDistantGalaxyTexture(): THREE.CanvasTexture {
+  if (cachedGalaxyTex) return cachedGalaxyTex;
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+
+  for (let y = 0; y < size; y++) {
+    const ny = (y / (size - 1)) * 2 - 1;
+    for (let x = 0; x < size; x++) {
+      const nx = (x / (size - 1)) * 2 - 1;
+      const ex = nx;
+      const ey = ny * 2.15;
+      const r2 = ex * ex + ey * ey;
+      const idx = (y * size + x) * 4;
+      if (r2 >= 0.85) {
+        data[idx] = data[idx + 1] = data[idx + 2] = data[idx + 3] = 0;
+        continue;
+      }
+      const r = Math.sqrt(r2);
+      const ang = Math.atan2(ey, ex);
+      const spiral = 0.72 + 0.28 * Math.sin(ang * 2.0 + r * 9.5);
+      const core = Math.exp(-r2 * 12.0);
+      const disk = Math.exp(-r2 * 3.8) * spiral * smoothstep(0.92, 0.25, r);
+      const alpha = Math.min(1, core * 0.95 + disk * 0.62);
+
+      const rr = lerp(150, 255, core) * (0.85 + 0.15 * spiral);
+      const gg = lerp(175, 240, core) * (0.85 + 0.15 * spiral);
+      const bb = lerp(235, 215, core);
+
+      data[idx] = rr > 255 ? 255 : rr | 0;
+      data[idx + 1] = gg > 255 ? 255 : gg | 0;
+      data[idx + 2] = bb > 255 ? 255 : bb | 0;
+      data[idx + 3] = (alpha * 255) | 0;
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  cachedGalaxyTex = tex;
   return tex;
 }
 
@@ -689,11 +897,14 @@ export function getSoftGlowTexture(): THREE.CanvasTexture {
   grad.addColorStop(0, 'rgba(255,255,255,1)');
   grad.addColorStop(0.2, 'rgba(235,244,255,0.68)');
   grad.addColorStop(0.48, 'rgba(130,180,255,0.18)');
+  grad.addColorStop(0.92, 'rgba(0,0,0,0)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.needsUpdate = true;
   cachedGlowTex = tex;
   return tex;
@@ -711,6 +922,14 @@ export function disposePlanetTextures(): void {
   textureCache.clear();
   nebulaTextureCache.forEach((t) => t.dispose());
   nebulaTextureCache.clear();
+  if (cachedSkyTex) {
+    cachedSkyTex.dispose();
+    cachedSkyTex = null;
+  }
+  if (cachedGalaxyTex) {
+    cachedGalaxyTex.dispose();
+    cachedGalaxyTex = null;
+  }
   if (cachedGlowTex) {
     cachedGlowTex.dispose();
     cachedGlowTex = null;

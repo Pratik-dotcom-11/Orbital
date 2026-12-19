@@ -112,7 +112,7 @@ export function OrbitalCanvas() {
             antialias: !isSoftwareGl,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.08,
+            toneMappingExposure: 1.12,
             outputColorSpace: THREE.SRGBColorSpace,
           }}
           onPointerMissed={() => {

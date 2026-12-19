@@ -89,14 +89,15 @@ export function SolarSystemScene({ qualityProfile }: SolarSystemSceneProps) {
 
   return (
     <group>
-      <ambientLight intensity={0.14} color="#6E8BC4" />
-      <hemisphereLight args={['#466DB5', '#0B1024', 0.28]} />
+      <ambientLight intensity={0.12} color="#5D7EB8" />
+      <hemisphereLight args={['#3F69B5', '#080C1E', 0.26]} />
 
-      <Starfield count={qualityProfile.starCount} spread={trueScaleDistances ? 1800 : 420} galacticBand />
+      <Starfield count={qualityProfile.starCount} spread={trueScaleDistances ? 1900 : 440} galacticBand />
       <Nebula
-        layers={Math.min(8, qualityProfile.nebulaLayers)}
-        dustCount={Math.floor(qualityProfile.dustCount * 0.55)}
+        layers={Math.min(12, qualityProfile.nebulaLayers)}
+        dustCount={Math.floor(qualityProfile.dustCount * 0.65)}
         variant="universe"
+        skyRadius={trueScaleDistances ? 3.2 : 1}
       />
       <ShootingStars enabled={qualityProfile.shootingStarsEnabled && !trueScaleDistances} count={3} />
 

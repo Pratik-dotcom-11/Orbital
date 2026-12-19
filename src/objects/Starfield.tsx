@@ -36,6 +36,7 @@ export function Starfield({ count = 5200, spread = 240, galacticBand = true }: S
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
     const speeds = new Float32Array(count);
+    const heroes = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
       const r1 = seededRandom(i * 1.13 + 1);
@@ -44,14 +45,14 @@ export function Starfield({ count = 5200, spread = 240, galacticBand = true }: S
       const r4 = seededRandom(i * 5.17 + 11);
       const r5 = seededRandom(i * 7.29 + 13);
 
-      // 38% clustered softly toward a tilted galactic band for authentic sky structure
-      const inBand = galacticBand && r4 < 0.38;
-      const radius = spread * (0.28 + Math.pow(r3, 0.55) * 0.72);
+      // 42% clustered softly toward the tilted galactic band for authentic sky structure
+      const inBand = galacticBand && r4 < 0.42;
+      const radius = spread * (0.34 + Math.pow(r3, 0.55) * 0.66);
       const theta = r1 * Math.PI * 2;
       let phi = Math.acos(2 * r2 - 1);
 
       if (inBand) {
-        const bandSpread = (r2 - 0.5) * 0.42;
+        const bandSpread = (r2 - 0.5) * 0.36;
         phi = Math.PI * 0.5 + bandSpread;
       }
 
@@ -60,7 +61,7 @@ export function Starfield({ count = 5200, spread = 240, galacticBand = true }: S
       let z = radius * Math.sin(phi) * Math.sin(theta);
 
       if (inBand) {
-        // Tilt galactic plane ~28 deg for dramatic diagonal composition
+        // Tilt galactic plane ~27.5 deg to match DeepSpaceSky.tsx
         const tilt = 0.48;
         const ny = y * Math.cos(tilt) - z * Math.sin(tilt);
         const nz = y * Math.sin(tilt) + z * Math.cos(tilt);
@@ -74,17 +75,23 @@ export function Starfield({ count = 5200, spread = 240, galacticBand = true }: S
 
       const colorIdx = Math.floor(r5 * SPECTRAL_COLORS.length);
       const col = SPECTRAL_COLORS[colorIdx];
-      const brightness = inBand ? 0.65 + r3 * 0.35 : 0.45 + Math.pow(r3, 0.8) * 0.55;
+      const brightness = inBand ? 0.68 + r3 * 0.32 : 0.44 + Math.pow(r3, 0.8) * 0.56;
 
       colors[i * 3] = col.r * brightness;
       colors[i * 3 + 1] = col.g * brightness;
       colors[i * 3 + 2] = col.b * brightness;
 
-      // Occasional crisp bright hero stars, mostly delicate pinpoint stars
-      const isHero = r4 > 0.965;
-      sizes[i] = isHero ? 3.4 + r5 * 2.4 : 0.85 + Math.pow(r5, 2.2) * 2.2;
+      // Occasional crisp bright hero stars with delicate optical cross-spikes
+      const isHero = r4 > 0.992;
+      const isBright = r4 > 0.96;
+      heroes[i] = isHero ? 1.0 : 0.0;
+      sizes[i] = isHero
+        ? 5.2 + r5 * 2.8
+        : isBright
+          ? 2.8 + r5 * 1.6
+          : 0.78 + Math.pow(r5, 2.4) * 1.9;
       phases[i] = r1 * Math.PI * 2;
-      speeds[i] = 0.45 + r2 * 1.15;
+      speeds[i] = 0.42 + r2 * 1.1;
     }
 
     const geo = new THREE.BufferGeometry();
@@ -93,6 +100,7 @@ export function Starfield({ count = 5200, spread = 240, galacticBand = true }: S
     geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
     geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+    geo.setAttribute('aHero', new THREE.BufferAttribute(heroes, 1));
 
     const mat = new THREE.ShaderMaterial({
       vertexShader: starfieldVertexShader,
@@ -123,7 +131,7 @@ export function Starfield({ count = 5200, spread = 240, galacticBand = true }: S
       material.uniforms.uPixelRatio.value = dpr;
     }
     if (pointsRef.current) {
-      pointsRef.current.rotation.y = state.clock.elapsedTime * 0.002;
+      pointsRef.current.rotation.y = state.clock.elapsedTime * 0.0012;
     }
   });
 
@@ -132,6 +140,7 @@ export function Starfield({ count = 5200, spread = 240, galacticBand = true }: S
       ref={pointsRef}
       geometry={geometry}
       material={material}
+      renderOrder={-10}
       frustumCulled={false}
       raycast={noopRaycast}
     />

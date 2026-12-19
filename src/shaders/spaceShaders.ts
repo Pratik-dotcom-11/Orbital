@@ -175,6 +175,7 @@ export const starfieldVertexShader = /* glsl */ `
   attribute float aSize;
   attribute float aPhase;
   attribute float aSpeed;
+  attribute float aHero;
   attribute vec3 aColor;
 
   uniform float uTime;
@@ -182,23 +183,27 @@ export const starfieldVertexShader = /* glsl */ `
 
   varying vec3 vColor;
   varying float vTwinkle;
+  varying float vHero;
 
   void main() {
     vColor = aColor;
+    vHero = aHero;
     float wave = sin(uTime * aSpeed + aPhase) * 0.5 + 0.5;
     float shimmer = sin(uTime * (aSpeed * 2.13) + aPhase * 1.7) * 0.5 + 0.5;
-    vTwinkle = 0.62 + 0.38 * (wave * 0.65 + shimmer * 0.35);
+    vTwinkle = 0.68 + 0.32 * (wave * 0.65 + shimmer * 0.35);
 
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPosition;
     float dist = max(-mvPosition.z, 1.0);
-    gl_PointSize = clamp(aSize * uPixelRatio * (185.0 / dist), 1.0, 10.0);
+    float scaleBoost = mix(185.0, 230.0, aHero);
+    gl_PointSize = clamp(aSize * uPixelRatio * (scaleBoost / dist), 1.0, 14.0);
   }
 `;
 
 export const starfieldFragmentShader = /* glsl */ `
   varying vec3 vColor;
   varying float vTwinkle;
+  varying float vHero;
 
   void main() {
     vec2 center = gl_PointCoord - vec2(0.5);
@@ -206,13 +211,18 @@ export const starfieldFragmentShader = /* glsl */ `
     if (r2 > 0.25) discard;
 
     float d = sqrt(r2);
-    float core = max(0.0, 1.0 - r2 * 16.0);
+    float core = max(0.0, 1.0 - r2 * 22.0);
     core = core * core * core;
     float halo = max(0.0, 1.0 - d * 2.0);
-    halo = halo * halo * 0.4;
-    float alpha = (core + halo) * vTwinkle;
+    halo = halo * halo * 0.36;
 
-    vec3 finalColor = mix(vColor, vec3(1.0), core * 0.6);
+    // Whisper-soft optical diffraction cross-spikes on brightest hero stars only
+    float spikeX = exp(-abs(center.y) * 28.0) * exp(-abs(center.x) * 5.2);
+    float spikeY = exp(-abs(center.x) * 28.0) * exp(-abs(center.y) * 5.2);
+    float spikes = (spikeX + spikeY) * vHero * 0.42;
+
+    float alpha = (core + halo + spikes) * vTwinkle;
+    vec3 finalColor = mix(vColor, vec3(1.0), clamp(core * 0.68 + spikes * 0.3, 0.0, 1.0));
     gl_FragColor = vec4(finalColor, clamp(alpha, 0.0, 1.0));
   }
 `;

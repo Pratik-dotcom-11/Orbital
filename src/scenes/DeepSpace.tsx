@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Starfield } from '@/src/objects/Starfield';
+import { DeepSpaceSky } from '@/src/objects/DeepSpaceSky';
 import { ShootingStars } from '@/src/objects/ShootingStars';
 import {
   accretionDiskFragmentShader,
@@ -197,24 +198,60 @@ function GlobularClusterEnv({ starCount }: { starCount: number }) {
 /** Expanding filamentary shock shell (Veil Supernova Remnant) */
 function SupernovaRemnantEnv() {
   const ref = useRef<THREE.Group>(null);
-  const texA = useMemo(() => getNebulaCloudTexture('#1878A8', '#56E2FF', 14.2), []);
-  const texB = useMemo(() => getNebulaCloudTexture('#9E2D4C', '#F27D5E', 18.7), []);
-  useFrame((_, d) => { if (ref.current) ref.current.rotation.y += Math.min(d, 0.05) * 0.02; });
+  const glowTex = useMemo(() => getSoftGlowTexture(), []);
+  const texA = useMemo(() => getNebulaCloudTexture('#1878A8', '#56E2FF', 14.2, false), []);
+  const texB = useMemo(() => getNebulaCloudTexture('#9E2D4C', '#F27D5E', 18.7, false), []);
+
+  const { geo, mat } = useMemo(() => {
+    const count = 2200;
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const cCyan = new THREE.Color('#4FE0FF');
+    const cRose = new THREE.Color('#F06B5D');
+    const tmp = new THREE.Color();
+    for (let i = 0; i < count; i++) {
+      const u = seeded(i * 1.9 + 2);
+      const v = seeded(i * 4.3 + 5);
+      const w = seeded(i * 7.1 + 9);
+      const theta = u * Math.PI * 2;
+      const phi = Math.acos(2 * v - 1);
+      // Filamentary thin expanding shock shell concentrated around radius ~9.5-11.5
+      const rad = 9.4 + Math.sin(theta * 5 + phi * 3) * 0.9 + (w - 0.5) * 1.6;
+      pos[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
+      pos[i * 3 + 1] = rad * Math.cos(phi) * 0.85;
+      pos[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+      tmp.copy(Math.cos(theta) > 0 ? cRose : cCyan).lerp(cCyan, w * 0.35);
+      col[i * 3] = tmp.r * (0.65 + w * 0.35);
+      col[i * 3 + 1] = tmp.g * (0.65 + w * 0.35);
+      col[i * 3 + 2] = tmp.b * (0.65 + w * 0.35);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const m = new THREE.PointsMaterial({
+      size: 0.45,
+      map: glowTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    return { geo: g, mat: m };
+  }, [glowTex]);
+
+  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
+  useFrame((_, d) => { if (ref.current) ref.current.rotation.y += Math.min(d, 0.05) * 0.018; });
 
   return (
     <group ref={ref}>
-      <mesh raycast={noopRaycast}>
-        <sphereGeometry args={[10.5, 42, 42]} />
-        <meshBasicMaterial color="#42C8F0" wireframe transparent opacity={0.14} blending={THREE.AdditiveBlending} depthWrite={false} />
-      </mesh>
-      <mesh position={[-5.5, 1.5, 1]} rotation={[0.2, 0.6, 0.4]} raycast={noopRaycast}>
-        <planeGeometry args={[18, 14]} />
-        <meshBasicMaterial map={texA} transparent opacity={0.62} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-      </mesh>
-      <mesh position={[5.2, -1.2, -1]} rotation={[-0.2, -0.5, -0.3]} raycast={noopRaycast}>
-        <planeGeometry args={[18, 14]} />
-        <meshBasicMaterial map={texB} transparent opacity={0.58} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-      </mesh>
+      <points geometry={geo} material={mat} raycast={noopRaycast} />
+      <sprite position={[-6.2, 1.5, 0.8]} scale={[19, 15, 1]} raycast={noopRaycast}>
+        <spriteMaterial map={texA} transparent opacity={0.44} depthWrite={false} blending={THREE.AdditiveBlending} rotation={0.4} />
+      </sprite>
+      <sprite position={[6.0, -1.2, -0.8]} scale={[19, 15, 1]} raycast={noopRaycast}>
+        <spriteMaterial map={texB} transparent opacity={0.42} depthWrite={false} blending={THREE.AdditiveBlending} rotation={-0.3} />
+      </sprite>
     </group>
   );
 }
@@ -282,7 +319,8 @@ function AndromedaEnv({ starCount, lensingEnabled }: { starCount: number; lensin
 /** Pleiades Open Cluster (M45) */
 function PleiadesEnv() {
   const glowTex = useMemo(() => getSoftGlowTexture(), []);
-  const nebulaTex = useMemo(() => getNebulaCloudTexture('#173B75', '#6EC6FF', 8.8), []);
+  const nebulaTexA = useMemo(() => getNebulaCloudTexture('#173B75', '#6EC6FF', 8.8, false), []);
+  const nebulaTexB = useMemo(() => getNebulaCloudTexture('#102652', '#8ED8FF', 13.4, false), []);
   const stars = useMemo(
     () => [
       [-4.2, 1.5, 0, 3.8], [1.2, 3.2, -1.8, 3.2], [4.5, -1.2, 1.5, 2.9],
@@ -293,10 +331,12 @@ function PleiadesEnv() {
   );
   return (
     <group>
-      <mesh position={[0, 0, -2]} raycast={noopRaycast}>
-        <planeGeometry args={[28, 22]} />
-        <meshBasicMaterial map={nebulaTex} transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-      </mesh>
+      <sprite position={[-2.2, 0.4, -1.8]} scale={[20, 16, 1]} raycast={noopRaycast}>
+        <spriteMaterial map={nebulaTexA} transparent opacity={0.36} depthWrite={false} blending={THREE.AdditiveBlending} rotation={0.5} />
+      </sprite>
+      <sprite position={[2.6, -0.6, -1.2]} scale={[18, 15, 1]} raycast={noopRaycast}>
+        <spriteMaterial map={nebulaTexB} transparent opacity={0.32} depthWrite={false} blending={THREE.AdditiveBlending} rotation={-0.6} />
+      </sprite>
       {stars.map(([x, y, z, s], i) => (
         <sprite key={i} position={[x, y, z]} scale={[s, s, 1]} raycast={noopRaycast}>
           <spriteMaterial map={glowTex} color="#B8E4FF" transparent opacity={0.94} depthWrite={false} blending={THREE.AdditiveBlending} />
@@ -338,6 +378,7 @@ export function DeepSpace({ qualityProfile }: DeepSpaceProps) {
 
   return (
     <group>
+      <DeepSpaceSky />
       <Starfield count={qualityProfile.starCount} spread={280} galacticBand />
       <ShootingStars enabled={qualityProfile.shootingStarsEnabled && activeId !== 'black-hole'} count={2} />
       {activeId === 'black-hole' && <BlackHoleEnv />}

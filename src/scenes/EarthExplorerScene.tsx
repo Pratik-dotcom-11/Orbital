@@ -17,6 +17,7 @@ import {
   outerGlowVertexShader,
 } from '@/src/shaders/spaceShaders';
 import { Starfield } from '@/src/objects/Starfield';
+import { DeepSpaceSky } from '@/src/objects/DeepSpaceSky';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
 import type { getQualitySettings } from '@/src/utils/webgl';
@@ -159,6 +160,7 @@ export function EarthExplorerScene({ qualityProfile }: EarthExplorerSceneProps) 
 
   return (
     <group>
+      <DeepSpaceSky />
       <Starfield count={Math.min(4800, qualityProfile.starCount)} spread={220} galacticBand />
       <directionalLight position={[14, 5, 10]} intensity={3.0} color="#FFF4E4" />
       <hemisphereLight args={['#3862B0', '#0A1026', 0.34]} />

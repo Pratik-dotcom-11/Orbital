@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { MILKY_WAY_REGIONS } from '@/src/data/galaxyData';
 import { getSoftGlowTexture } from '@/src/utils/proceduralTextures';
 import { Starfield } from '@/src/objects/Starfield';
+import { DeepSpaceSky } from '@/src/objects/DeepSpaceSky';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
 import type { getQualitySettings } from '@/src/utils/webgl';
@@ -178,6 +179,7 @@ export function MilkyWayScene({ qualityProfile }: MilkyWaySceneProps) {
 
   return (
     <group>
+      <DeepSpaceSky />
       <Starfield count={Math.min(4200, qualityProfile.starCount)} spread={280} />
 
       <group ref={galaxyRef}>

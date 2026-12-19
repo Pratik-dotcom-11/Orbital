@@ -1,153 +1,307 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { getNebulaCloudTexture } from '@/src/utils/proceduralTextures';
+import { DeepSpaceSky } from './DeepSpaceSky';
+import {
+  getDistantGalaxyTexture,
+  getNebulaCloudTexture,
+  getSoftGlowTexture,
+} from '@/src/utils/proceduralTextures';
 
-interface NebulaCloudConfig {
+interface NebulaSpriteConfig {
   position: [number, number, number];
-  rotation: [number, number, number];
   scale: [number, number, number];
-  colorA: string;
-  colorB: string;
+  color: string;
   opacity: number;
-  seed: number;
+  texIndex: number;
+  rotation: number;
+  isDarkDust?: boolean;
+}
+
+interface DistantGalaxyConfig {
+  position: [number, number, number];
+  scale: [number, number, number];
+  color: string;
+  opacity: number;
+  rotation: number;
 }
 
 interface NebulaProps {
   layers?: number;
   dustCount?: number;
   variant?: 'universe' | 'deep-space';
+  skyRadius?: number;
 }
 
-const UNIVERSE_CLOUDS: NebulaCloudConfig[] = [
-  { position: [-65, 22, -98], rotation: [0.15, 0.42, 0.3], scale: [148, 96, 1], colorA: '#173B75', colorB: '#673C9B', opacity: 0.46, seed: 1.2 },
-  { position: [58, -12, -108], rotation: [-0.1, -0.35, -0.45], scale: [165, 105, 1], colorA: '#080D20', colorB: '#173B75', opacity: 0.52, seed: 3.4 },
-  { position: [-18, -32, -88], rotation: [0.22, 0.08, 0.18], scale: [130, 82, 1], colorA: '#673C9B', colorB: '#55C7FF', opacity: 0.22, seed: 5.1 },
-  { position: [78, 34, -85], rotation: [0.05, -0.58, 0.22], scale: [115, 72, 1], colorA: '#173B75', colorB: '#673C9B', opacity: 0.34, seed: 7.8 },
-  { position: [-92, -10, -45], rotation: [0.08, 1.05, -0.2], scale: [120, 76, 1], colorA: '#080D20', colorB: '#673C9B', opacity: 0.32, seed: 9.3 },
-  { position: [24, 38, -112], rotation: [0.3, -0.1, 0.6], scale: [140, 85, 1], colorA: '#173B75', colorB: '#55C7FF', opacity: 0.2, seed: 11.7 },
-  { position: [-42, 14, 96], rotation: [0, 3.0, 0.2], scale: [155, 92, 1], colorA: '#080D20', colorB: '#173B75', opacity: 0.38, seed: 14.2 },
-  { position: [56, -24, 90], rotation: [0.1, 2.75, -0.25], scale: [130, 80, 1], colorA: '#673C9B', colorB: '#173B75', opacity: 0.3, seed: 16.6 },
-  { position: [0, 62, -62], rotation: [0.85, 0.0, 0.4], scale: [150, 96, 1], colorA: '#080D20', colorB: '#673C9B', opacity: 0.26, seed: 19.1 },
-  { position: [-25, -56, -54], rotation: [-0.8, 0.2, -0.35], scale: [138, 86, 1], colorA: '#173B75', colorB: '#080D20', opacity: 0.34, seed: 22.4 },
-  { position: [96, 6, 12], rotation: [0.1, -1.42, 0.28], scale: [128, 76, 1], colorA: '#173B75', colorB: '#673C9B', opacity: 0.28, seed: 25.0 },
-  { position: [-102, 18, 28], rotation: [-0.15, 1.38, -0.3], scale: [120, 74, 1], colorA: '#673C9B', colorB: '#173B75', opacity: 0.26, seed: 28.5 },
+// Organic galactic-plane coordinates aligned with the 0.48 rad tilt of DeepSpaceSky & Starfield.
+// Strictly camera-facing sprites eliminate ALL diagonal plane edges & intersecting polygons.
+const GALACTIC_CLOUDS: NebulaSpriteConfig[] = [
+  { position: [-145, 42, -195], scale: [145, 118, 1], color: '#264E94', opacity: 0.14, texIndex: 0, rotation: 0.4 },
+  { position: [120, -34, -205], scale: [158, 124, 1], color: '#4E317D', opacity: 0.13, texIndex: 1, rotation: 1.9 },
+  { position: [-40, -18, -225], scale: [130, 108, 1], color: '#1F6A98', opacity: 0.09, texIndex: 2, rotation: 3.1 },
+  { position: [168, 52, -145], scale: [135, 112, 1], color: '#392B68', opacity: 0.11, texIndex: 0, rotation: 2.3 },
+  { position: [-182, -26, -85], scale: [140, 115, 1], color: '#1B386B', opacity: 0.12, texIndex: 1, rotation: 0.8 },
+  { position: [38, 66, -210], scale: [148, 120, 1], color: '#4A387A', opacity: 0.1, texIndex: 2, rotation: 4.5 },
+  { position: [-96, 28, 185], scale: [155, 122, 1], color: '#1D3E75', opacity: 0.12, texIndex: 0, rotation: 1.1 },
+  { position: [138, -46, 175], scale: [142, 118, 1], color: '#4F307A', opacity: 0.11, texIndex: 1, rotation: 3.7 },
+  { position: [195, 14, 28], scale: [132, 106, 1], color: '#1F5382', opacity: 0.1, texIndex: 2, rotation: 5.0 },
+  { position: [-202, 34, 48], scale: [144, 114, 1], color: '#3C2763', opacity: 0.11, texIndex: 0, rotation: 2.8 },
+  // Subtle dark molecular dust lanes layered near emission wisps for natural contrast
+  { position: [-110, 26, -182], scale: [110, 92, 1], color: '#03050C', opacity: 0.34, texIndex: 0, rotation: 0.9, isDarkDust: true },
+  { position: [92, -24, -190], scale: [108, 88, 1], color: '#02040A', opacity: 0.3, texIndex: 1, rotation: 2.1, isDarkDust: true },
 ];
 
-// Reuse only 3 distinct baked textures across all nebula planes for tiny memory footprint
+const DISTANT_GALAXIES: DistantGalaxyConfig[] = [
+  { position: [-175, 112, -165], scale: [19, 10, 1], color: '#D7E6FF', opacity: 0.3, rotation: 0.42 },
+  { position: [162, 118, -158], scale: [15, 8, 1], color: '#FFE6C4', opacity: 0.25, rotation: -0.68 },
+  { position: [14, 168, -182], scale: [13, 7, 1], color: '#C6B8FF', opacity: 0.22, rotation: 1.05 },
+  { position: [-138, -118, -172], scale: [16, 9, 1], color: '#D8ECFF', opacity: 0.24, rotation: -0.25 },
+  { position: [184, -96, 128], scale: [17, 9, 1], color: '#FFE2C2', opacity: 0.22, rotation: 0.85 },
+  { position: [-168, 92, 146], scale: [14, 7.5, 1], color: '#BACFFF', opacity: 0.22, rotation: -0.92 },
+];
+
 const PALETTE_KEYS: Array<[string, string, number]> = [
-  ['#173B75', '#673C9B', 1.2],
-  ['#080D20', '#173B75', 3.4],
-  ['#673C9B', '#55C7FF', 5.1],
+  ['#122854', '#4B3A8A', 2.4],
+  ['#0E2046', '#2C6CA0', 5.7],
+  ['#2A1C54', '#4D8EC4', 8.9],
 ];
 
 const noopRaycast = () => null;
 
-export function Nebula({ layers = 10, dustCount = 900, variant = 'universe' }: NebulaProps) {
-  const dustRef = useRef<THREE.Points>(null);
+function seeded(n: number) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+export function Nebula({
+  layers = 10,
+  dustCount = 900,
+  variant = 'universe',
+  skyRadius = 1,
+}: NebulaProps) {
+  const nearDustRef = useRef<THREE.Points>(null);
+  const midDustRef = useRef<THREE.Points>(null);
+  const nebulaGroupRef = useRef<THREE.Group>(null);
 
   const cloudConfigs = useMemo(
-    () => UNIVERSE_CLOUDS.slice(0, Math.min(layers, UNIVERSE_CLOUDS.length)),
+    () => GALACTIC_CLOUDS.slice(0, Math.min(Math.max(4, layers), GALACTIC_CLOUDS.length)),
     [layers],
   );
 
-  const planeGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
+  const glowTex = useMemo(() => getSoftGlowTexture(), []);
+  const galaxyTex = useMemo(() => getDistantGalaxyTexture(), []);
 
-  const bakedTextures = useMemo(
-    () => PALETTE_KEYS.map(([a, b, s]) => getNebulaCloudTexture(a, b, s)),
+  const bakedEmissionTextures = useMemo(
+    () => PALETTE_KEYS.map(([a, b, s]) => getNebulaCloudTexture(a, b, s, false)),
+    [],
+  );
+  const bakedDarkDustTextures = useMemo(
+    () => [
+      getNebulaCloudTexture('#03050C', '#03050C', 3.7, true),
+      getNebulaCloudTexture('#02040A', '#02040A', 7.3, true),
+    ],
     [],
   );
 
   const cloudMaterials = useMemo(() => {
-    const intensityBoost = variant === 'deep-space' ? 1.2 : 1.0;
-    return cloudConfigs.map(
-      (cfg, idx) =>
-        new THREE.MeshBasicMaterial({
-          map: bakedTextures[idx % bakedTextures.length],
+    const boost = variant === 'deep-space' ? 1.25 : 1.0;
+    return cloudConfigs.map((cfg) => {
+      if (cfg.isDarkDust) {
+        return new THREE.SpriteMaterial({
+          map: bakedDarkDustTextures[cfg.texIndex % bakedDarkDustTextures.length],
+          color: cfg.color,
           transparent: true,
-          opacity: Math.min(0.68, cfg.opacity * intensityBoost),
+          opacity: Math.min(0.45, cfg.opacity),
           depthWrite: false,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending,
-        }),
-    );
-  }, [cloudConfigs, bakedTextures, variant]);
+          blending: THREE.NormalBlending,
+          rotation: cfg.rotation,
+        });
+      }
+      return new THREE.SpriteMaterial({
+        map: bakedEmissionTextures[cfg.texIndex % bakedEmissionTextures.length],
+        color: cfg.color,
+        transparent: true,
+        opacity: Math.min(0.28, cfg.opacity * boost),
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        rotation: cfg.rotation,
+      });
+    });
+  }, [cloudConfigs, bakedEmissionTextures, bakedDarkDustTextures, variant]);
 
-  const { dustGeo, dustMat } = useMemo(() => {
-    const positions = new Float32Array(dustCount * 3);
-    const colors = new Float32Array(dustCount * 3);
+  const galaxyMaterials = useMemo(
+    () =>
+      DISTANT_GALAXIES.map(
+        (g) =>
+          new THREE.SpriteMaterial({
+            map: galaxyTex,
+            color: g.color,
+            transparent: true,
+            opacity: g.opacity,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            rotation: g.rotation,
+          }),
+      ),
+    [galaxyTex],
+  );
+
+  // Two-layer soft circular cosmic dust (foreground parallax + mid-distance galactic mist)
+  const { nearGeo, nearMat, midGeo, midMat } = useMemo(() => {
     const palette = [
-      new THREE.Color('#55C7FF'),
-      new THREE.Color('#7C5EC2'),
-      new THREE.Color('#3560A8'),
-      new THREE.Color('#B8D4FF'),
+      new THREE.Color('#6BAEFF'),
+      new THREE.Color('#9578D9'),
+      new THREE.Color('#4A75BA'),
+      new THREE.Color('#D4E6FF'),
+      new THREE.Color('#F2DCC4'),
     ];
 
-    for (let i = 0; i < dustCount; i++) {
-      const a = ((Math.sin(i * 19.3 + 1.1) * 43758.5453) % 1 + 1) % 1;
-      const b = ((Math.sin(i * 37.7 + 2.3) * 43758.5453) % 1 + 1) % 1;
-      const c = ((Math.sin(i * 53.1 + 4.7) * 43758.5453) % 1 + 1) % 1;
+    const buildDustLayer = (
+      count: number,
+      minR: number,
+      maxR: number,
+      heightSpread: number,
+      size: number,
+      opacity: number,
+      seedOffset: number,
+    ) => {
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
 
-      const radius = 14 + Math.pow(a, 0.7) * 72;
-      const theta = b * Math.PI * 2;
-      const y = (c - 0.5) * 32;
+      for (let i = 0; i < count; i++) {
+        const a = seeded(i * 1.93 + seedOffset);
+        const b = seeded(i * 3.77 + seedOffset + 7);
+        const c = seeded(i * 5.31 + seedOffset + 19);
+        const d = seeded(i * 7.13 + seedOffset + 31);
 
-      positions[i * 3] = Math.cos(theta) * radius;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = Math.sin(theta) * radius;
+        const radius = (minR + Math.pow(a, 0.72) * (maxR - minR)) * skyRadius;
+        const theta = b * Math.PI * 2;
+        const y = (c - 0.5) * heightSpread * skyRadius;
 
-      const col = palette[i % palette.length];
-      colors[i * 3] = col.r;
-      colors[i * 3 + 1] = col.g;
-      colors[i * 3 + 2] = col.b;
-    }
+        positions[i * 3] = Math.cos(theta) * radius;
+        positions[i * 3 + 1] = y;
+        positions[i * 3 + 2] = Math.sin(theta) * radius;
 
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const col = palette[Math.floor(d * palette.length)];
+        const dim = 0.45 + d * 0.55;
+        colors[i * 3] = col.r * dim;
+        colors[i * 3 + 1] = col.g * dim;
+        colors[i * 3 + 2] = col.b * dim;
+      }
 
-    const mat = new THREE.PointsMaterial({
-      size: 0.16,
-      vertexColors: true,
-      transparent: true,
-      opacity: variant === 'deep-space' ? 0.5 : 0.34,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      sizeAttenuation: true,
-    });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
-    return { dustGeo: geo, dustMat: mat };
-  }, [dustCount, variant]);
+      const mat = new THREE.PointsMaterial({
+        size: size * (skyRadius > 1.5 ? 1.8 : 1.0),
+        map: glowTex, // Soft circular radial texture — zero square pixel artifacts!
+        vertexColors: true,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        sizeAttenuation: true,
+      });
+
+      return { geo, mat };
+    };
+
+    const nearCount = Math.max(120, Math.floor(dustCount * 0.45));
+    const midCount = Math.max(180, Math.floor(dustCount * 0.55));
+    const near = buildDustLayer(
+      nearCount,
+      18,
+      78,
+      28,
+      0.34,
+      variant === 'deep-space' ? 0.36 : 0.24,
+      1.1,
+    );
+    const mid = buildDustLayer(
+      midCount,
+      82,
+      175,
+      68,
+      0.72,
+      variant === 'deep-space' ? 0.28 : 0.18,
+      43.7,
+    );
+
+    return {
+      nearGeo: near.geo,
+      nearMat: near.mat,
+      midGeo: mid.geo,
+      midMat: mid.mat,
+    };
+  }, [dustCount, variant, glowTex, skyRadius]);
 
   useEffect(() => {
     return () => {
-      planeGeo.dispose();
       cloudMaterials.forEach((m) => m.dispose());
-      dustGeo.dispose();
-      dustMat.dispose();
+      galaxyMaterials.forEach((m) => m.dispose());
+      nearGeo.dispose();
+      nearMat.dispose();
+      midGeo.dispose();
+      midMat.dispose();
     };
-  }, [planeGeo, cloudMaterials, dustGeo, dustMat]);
+  }, [cloudMaterials, galaxyMaterials, nearGeo, nearMat, midGeo, midMat]);
 
+  // Distinct gentle rotation rates for subtle parallax depth when orbiting
   useFrame((_, delta) => {
-    if (dustRef.current) {
-      dustRef.current.rotation.y += Math.min(delta, 0.05) * 0.008;
-    }
+    const dt = Math.min(delta, 0.05);
+    if (nearDustRef.current) nearDustRef.current.rotation.y += dt * 0.008;
+    if (midDustRef.current) midDustRef.current.rotation.y += dt * 0.003;
+    if (nebulaGroupRef.current) nebulaGroupRef.current.rotation.y += dt * 0.0012;
   });
+
+  const s = skyRadius;
 
   return (
     <group>
-      {cloudConfigs.map((cfg, idx) => (
-        <mesh
-          key={cfg.seed}
-          geometry={planeGeo}
-          material={cloudMaterials[idx]}
-          position={cfg.position}
-          rotation={cfg.rotation}
-          scale={cfg.scale}
-          raycast={noopRaycast}
-        />
-      ))}
-      <points ref={dustRef} geometry={dustGeo} material={dustMat} raycast={noopRaycast} />
+      <DeepSpaceSky />
+
+      {/* Camera-facing soft galactic nebula wisps + dark molecular dust extinction clouds */}
+      <group ref={nebulaGroupRef}>
+        {cloudConfigs.map((cfg, idx) => (
+          <sprite
+            key={idx}
+            material={cloudMaterials[idx]}
+            position={[cfg.position[0] * s, cfg.position[1] * s, cfg.position[2] * s]}
+            scale={[cfg.scale[0] * s, cfg.scale[1] * s, 1]}
+            renderOrder={cfg.isDarkDust ? -8 : -12}
+            raycast={noopRaycast}
+          />
+        ))}
+
+        {/* Ultra-distant background spiral galaxies */}
+        {DISTANT_GALAXIES.map((g, idx) => (
+          <sprite
+            key={`gal-${idx}`}
+            material={galaxyMaterials[idx]}
+            position={[g.position[0] * s, g.position[1] * s, g.position[2] * s]}
+            scale={[g.scale[0] * s, g.scale[1] * s, 1]}
+            renderOrder={-14}
+            raycast={noopRaycast}
+          />
+        ))}
+      </group>
+
+      {/* Foreground & mid-distance soft cosmic dust clouds */}
+      <points
+        ref={midDustRef}
+        geometry={midGeo}
+        material={midMat}
+        renderOrder={-6}
+        raycast={noopRaycast}
+      />
+      <points
+        ref={nearDustRef}
+        geometry={nearGeo}
+        material={nearMat}
+        renderOrder={-4}
+        raycast={noopRaycast}
+      />
     </group>
   );
 }
