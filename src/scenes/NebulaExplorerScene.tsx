@@ -21,8 +21,9 @@ interface NebulaExplorerSceneProps {
 
 /**
  * Lazy-mounting Nebula Exploration environment loader.
- * Renders ONLY the active nebula's bespoke 3D environment so GPU resources remain lean
- * while delivering 8 unmistakably distinct astronomical structures.
+ * Renders ONLY the active nebula's genuine NASA/ESA/Hubble/JWST/ESO 2.5D volumetric
+ * reconstruction so GPU memory stays lean while every object preserves its exact
+ * observatory morphology and depth.
  */
 export function NebulaExplorerScene({ qualityProfile }: NebulaExplorerSceneProps) {
   const activeNebulaId = useOrbitalStore((s) => s.activeNebulaId);
@@ -45,10 +46,10 @@ export function NebulaExplorerScene({ qualityProfile }: NebulaExplorerSceneProps
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     if (revealProgressRef.current < 1) {
-      revealProgressRef.current = Math.min(1, revealProgressRef.current + dt * 1.4);
+      revealProgressRef.current = Math.min(1, revealProgressRef.current + dt * 1.6);
       const t = 1 - Math.pow(1 - revealProgressRef.current, 3);
       if (revealRef.current) {
-        const s = 0.88 + 0.12 * t;
+        const s = 0.93 + 0.07 * t;
         revealRef.current.scale.set(s, s, s);
       }
     }
@@ -61,6 +62,9 @@ export function NebulaExplorerScene({ qualityProfile }: NebulaExplorerSceneProps
     starDensity,
     particleDensity,
     dustBudget: qualityProfile.dustCount,
+    reliefSegments: qualityProfile.reliefSegments,
+    parallaxSteps: qualityProfile.parallaxSteps,
+    veilLayers: qualityProfile.veilLayers,
   };
 
   return (

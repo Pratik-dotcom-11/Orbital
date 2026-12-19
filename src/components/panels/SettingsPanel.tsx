@@ -4,9 +4,10 @@ import { useOrbitalStore, type QualityLevel, type UnitSystem } from '@/src/store
 import { playSubtleTone } from '@/src/systems/AudioSystem';
 
 const QUALITY_OPTIONS: Array<{ id: QualityLevel; label: string; hint: string }> = [
-  { id: 'high', label: 'High', hint: 'Full starfield, dense nebula, film grain' },
-  { id: 'medium', label: 'Medium', hint: 'Balanced detail for laptops and tablets' },
-  { id: 'low', label: 'Low', hint: 'Lightest particle count and faster frames' },
+  { id: 'cinematic', label: 'Cinematic', hint: 'Maximum relief detail, 8-step parallax, 3 gas veils' },
+  { id: 'high', label: 'High', hint: 'Detailed clouds, 6-step parallax, rich starfield' },
+  { id: 'balanced', label: 'Balanced', hint: 'Optimized rendering for laptops and tablets' },
+  { id: 'performance', label: 'Performance', hint: 'Reduced shader steps and lighter geometry' },
 ];
 
 export function SettingsPanel() {
@@ -67,25 +68,36 @@ export function SettingsPanel() {
 
           <div className="mt-5 border-t border-[#EAF3FF]/10 pt-4">
             <div className="text-xs font-medium text-[#EAF3FF]/82">Rendering Quality</div>
-            <div className="mt-2 grid grid-cols-3 gap-1 bg-[#03040A]/70 p-1 border border-[#EAF3FF]/10">
-              {QUALITY_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    playSubtleTone(520, 0.05);
-                    setQuality(opt.id);
-                  }}
-                  className={`py-1.5 text-xs font-medium cursor-pointer ${
-                    quality === opt.id ? 'bg-[#55C7FF]/20 text-[#55C7FF]' : 'text-[#EAF3FF]/65 hover:text-[#EAF3FF]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div className="mt-2 grid grid-cols-2 gap-1 bg-[#03040A]/70 p-1 border border-[#EAF3FF]/10">
+              {QUALITY_OPTIONS.map((opt) => {
+                const isActive =
+                  quality === opt.id ||
+                  (quality === 'medium' && opt.id === 'balanced') ||
+                  (quality === 'low' && opt.id === 'performance');
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      playSubtleTone(520, 0.05);
+                      setQuality(opt.id);
+                    }}
+                    className={`py-1.5 text-xs font-medium cursor-pointer ${
+                      isActive ? 'bg-[#55C7FF]/20 text-[#55C7FF]' : 'text-[#EAF3FF]/65 hover:text-[#EAF3FF]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
             <p className="mt-1.5 text-[11px] text-[#EAF3FF]/48">
-              {QUALITY_OPTIONS.find((q) => q.id === quality)?.hint}
+              {QUALITY_OPTIONS.find(
+                (q) =>
+                  q.id === quality ||
+                  (quality === 'medium' && q.id === 'balanced') ||
+                  (quality === 'low' && q.id === 'performance'),
+              )?.hint}
             </p>
           </div>
 

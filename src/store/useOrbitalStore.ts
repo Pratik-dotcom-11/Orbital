@@ -5,7 +5,7 @@ import type { IdentifiedGeoPoint } from '@/src/data/earthGeographyData';
 import { setLiveSimTimeMs } from '@/src/utils/simClock';
 
 export type ExplorationMode = 'solar-system' | 'earth' | 'nebulas' | 'milky-way' | 'deep-space';
-export type QualityLevel = 'high' | 'medium' | 'low';
+export type QualityLevel = 'cinematic' | 'high' | 'balanced' | 'performance' | 'medium' | 'low';
 export type ActivePanel = 'none' | 'discoveries' | 'settings';
 export type UnitSystem = 'metric' | 'imperial' | 'au';
 
@@ -84,6 +84,7 @@ interface OrbitalState {
   nebulaStarDensity: number;
   nebulaParticleDensity: number;
   nebulaInfoVisible: boolean;
+  nebulaLoading: boolean;
   activeMilkyWayRegionId: string;
   activeDeepSpaceId: string;
   activePanel: ActivePanel;
@@ -133,6 +134,7 @@ interface OrbitalState {
   setNebulaStarDensity: (value: number) => void;
   setNebulaParticleDensity: (value: number) => void;
   setNebulaInfoVisible: (visible: boolean) => void;
+  setNebulaLoading: (loading: boolean) => void;
   setActiveMilkyWayRegion: (id: string) => void;
   setActiveDeepSpace: (id: string) => void;
   setActivePanel: (panel: ActivePanel) => void;
@@ -186,6 +188,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
   nebulaStarDensity: 1.0,
   nebulaParticleDensity: 1.0,
   nebulaInfoVisible: true,
+  nebulaLoading: false,
   activeMilkyWayRegionId: 'mw-overview',
   activeDeepSpaceId: 'black-hole',
   activePanel: 'none',
@@ -217,7 +220,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
   introProgress: 0,
   sceneReady: false,
 
-  quality: initialPrefs.quality ?? (isNarrow ? 'medium' : 'high'),
+  quality: initialPrefs.quality ?? (isNarrow ? 'balanced' : 'high'),
   showOrbits: initialPrefs.showOrbits ?? true,
   parallaxEnabled: initialPrefs.parallaxEnabled ?? true,
   unitSystem: initialPrefs.unitSystem ?? 'metric',
@@ -294,6 +297,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
   setNebulaStarDensity: (nebulaStarDensity) => set({ nebulaStarDensity }),
   setNebulaParticleDensity: (nebulaParticleDensity) => set({ nebulaParticleDensity }),
   setNebulaInfoVisible: (nebulaInfoVisible) => set({ nebulaInfoVisible }),
+  setNebulaLoading: (nebulaLoading) => set({ nebulaLoading }),
 
   setActiveMilkyWayRegion: (id) =>
     set({

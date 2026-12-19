@@ -19,6 +19,7 @@ export function ModeExplorerBar() {
   const nebulaStarDensity = useOrbitalStore((s) => s.nebulaStarDensity);
   const nebulaParticleDensity = useOrbitalStore((s) => s.nebulaParticleDensity);
   const nebulaInfoVisible = useOrbitalStore((s) => s.nebulaInfoVisible);
+  const nebulaLoading = useOrbitalStore((s) => s.nebulaLoading);
   const setActiveNebula = useOrbitalStore((s) => s.setActiveNebula);
   const setNebulaFilter = useOrbitalStore((s) => s.setNebulaFilter);
   const setNebulaBrightness = useOrbitalStore((s) => s.setNebulaBrightness);
@@ -36,8 +37,20 @@ export function ModeExplorerBar() {
   if (introVisible || activePanel !== 'none') return null;
   if (mode !== 'nebulas' && mode !== 'milky-way' && mode !== 'deep-space') return null;
 
+  const activeNebula =
+    mode === 'nebulas' ? NEBULA_CATALOG.find((n) => n.id === activeNebulaId) : undefined;
+
   return (
-    <aside
+    <>
+      {mode === 'nebulas' && nebulaLoading && activeNebula && (
+        <div
+          className="fixed top-[68px] left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 border border-[#55C7FF]/35 text-[10px] uppercase tracking-[0.08em] text-[#EAF3FF]/85 pointer-events-none"
+          style={{ backgroundColor: 'rgba(8, 13, 32, 0.90)' }}
+        >
+          Loading {activeNebula.name} · Archive Imagery
+        </div>
+      )}
+      <aside
       className={`fixed top-[68px] left-4 sm:left-6 z-20 w-[calc(100vw-2rem)] sm:w-[264px] ${
         mode === 'nebulas' && nebulaInfoVisible
           ? 'max-h-[42vh] sm:max-h-[calc(100vh-11.5rem)]'
@@ -95,7 +108,7 @@ export function ModeExplorerBar() {
               ))}
             </div>
             <div className="text-[9px] text-[#EAF3FF]/42">
-              Illustrative spectral visualizations
+              Real JWST/HST Infrared on Eagle, Crab, Ring &amp; Horsehead
             </div>
           </div>
 
@@ -140,7 +153,7 @@ export function ModeExplorerBar() {
 
             <label className="block space-y-1">
               <div className="flex items-center justify-between text-[10px] text-[#EAF3FF]/65">
-                <span className="uppercase tracking-[0.06em]">Gas / Particles</span>
+                <span className="uppercase tracking-[0.06em]">Relief &amp; Gas Veils</span>
                 <span className="font-mono tabular-nums text-[#EAF3FF]/85">
                   {Math.round(nebulaParticleDensity * 100)}%
                 </span>
@@ -153,7 +166,7 @@ export function ModeExplorerBar() {
                 value={nebulaParticleDensity}
                 onChange={(e) => setNebulaParticleDensity(parseFloat(e.target.value))}
                 className="w-full h-1 accent-[#55C7FF] bg-[#EAF3FF]/14 cursor-pointer"
-                aria-label="Gas and particle density"
+                aria-label="Volumetric relief and gas veil density"
               />
             </label>
           </div>
@@ -250,5 +263,6 @@ export function ModeExplorerBar() {
         </>
       )}
     </aside>
+    </>
   );
 }

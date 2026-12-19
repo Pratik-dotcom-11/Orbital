@@ -456,7 +456,17 @@ export function BodyInfoPanel() {
                 <span className="text-[#EAF3FF]/45">Discovery: </span>
                 {nebula.discoveryInfo}
               </div>
-              <div className="mt-2.5 text-[10px] text-[#EAF3FF]/50">
+              <div className="mt-2.5 text-[10px] leading-relaxed text-[#EAF3FF]/52">
+                <span className="uppercase tracking-[0.06em] text-[#EAF3FF]/40">Image Credit: </span>
+                {nebula.sourceCredit}
+              </div>
+              {nebula.irSourceCredit && (
+                <div className="mt-1 text-[10px] leading-relaxed text-[#EAF3FF]/48">
+                  <span className="uppercase tracking-[0.06em] text-[#EAF3FF]/38">IR Credit: </span>
+                  {nebula.irSourceCredit}
+                </div>
+              )}
+              <div className="mt-2 text-[10px] text-[#EAF3FF]/50">
                 <span className="uppercase tracking-[0.06em] text-[#EAF3FF]/40">References: </span>
                 {nebula.referenceSources.join(' · ')}
               </div>
