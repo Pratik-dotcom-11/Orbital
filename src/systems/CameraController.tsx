@@ -173,7 +173,7 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     if (mode === 'earth') {
       minDistanceRef.current = 4.25;
     } else if (mode === 'milky-way') {
-      minDistanceRef.current = 8.0;
+      minDistanceRef.current = 3.4;
     } else if (mode === 'nebulas') {
       minDistanceRef.current = 11.5;
     } else if (mode === 'deep-space') {
@@ -195,9 +195,11 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       controlsRef.current.maxDistance =
         mode === 'nebulas'
           ? 46
-          : trueScaleDistances && mode === 'solar-system'
-            ? 1800
-            : 220;
+          : mode === 'milky-way'
+            ? 160
+            : trueScaleDistances && mode === 'solar-system'
+              ? 1800
+              : 220;
     }
   }, [mode, selectedBodyId, scaleMode, trueScaleDistances]);
 
@@ -239,6 +241,9 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       if (mode === 'earth') {
         parallaxBaseTargetRef.current.set(...DEFAULT_EARTH_CAMERA.target);
         animateCamera(DEFAULT_EARTH_CAMERA.position, DEFAULT_EARTH_CAMERA.target, 1.35, false);
+      } else if (mode === 'milky-way') {
+        const reg = getMilkyWayRegionById('mw-overview');
+        animateCamera(reg.cameraPosition, reg.position, 1.4, true);
       } else if (mode === 'solar-system') {
         parallaxBaseTargetRef.current.set(...DEFAULT_SOLAR_CAMERA.target);
         const pos = trueScaleDistances
@@ -473,8 +478,8 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       panSpeed={0.65}
       rotateSpeed={0.55}
       zoomSpeed={0.85}
-      minDistance={mode === 'nebulas' ? 11.5 : 4.25}
-      maxDistance={mode === 'nebulas' ? 46 : 220}
+      minDistance={mode === 'nebulas' ? 11.5 : mode === 'milky-way' ? 3.4 : 4.25}
+      maxDistance={mode === 'nebulas' ? 46 : mode === 'milky-way' ? 160 : 220}
       minPolarAngle={0.06}
       maxPolarAngle={Math.PI - 0.06}
       touches={{

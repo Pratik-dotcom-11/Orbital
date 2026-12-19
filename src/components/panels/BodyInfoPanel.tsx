@@ -560,15 +560,35 @@ export function BodyInfoPanel() {
                 {mwRegion.name}
               </h2>
               <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">{mwRegion.description}</p>
-              <div className="mt-4 border-t border-[#EAF3FF]/10 pt-3">
-                <div className="text-[10px] text-[#EAF3FF]/48">Galactocentric Distance</div>
-                <div className="text-sm font-mono text-[#EAF3FF]">{mwRegion.distanceFromCenterLy}</div>
+              <div className="mt-4 space-y-2.5 border-t border-[#EAF3FF]/10 pt-3">
+                {mwRegion.classification && (
+                  <div>
+                    <div className="text-[10px] uppercase tracking-[0.06em] text-[#EAF3FF]/48">Classification</div>
+                    <div className="text-xs text-[#EAF3FF]/90">{mwRegion.classification}</div>
+                  </div>
+                )}
+                {mwRegion.locationInGalaxy && (
+                  <div>
+                    <div className="text-[10px] uppercase tracking-[0.06em] text-[#EAF3FF]/48">Location in Galaxy</div>
+                    <div className="text-xs text-[#EAF3FF]/88">{mwRegion.locationInGalaxy}</div>
+                  </div>
+                )}
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.06em] text-[#EAF3FF]/48">Galactocentric Distance</div>
+                  <div className="text-sm font-mono text-[#EAF3FF]">{mwRegion.distanceFromCenterLy}</div>
+                </div>
               </div>
-              <ul className="mt-3 space-y-1.5 text-xs text-[#EAF3FF]/72">
+              {mwRegion.physicalCharacteristics && mwRegion.physicalCharacteristics.length > 0 && (
+                <ul className="mt-3 border-t border-[#EAF3FF]/10 pt-3 space-y-1.5 text-xs text-[#EAF3FF]/74">
+                  {mwRegion.physicalCharacteristics.map((c, i) => <li key={i}>• {c}</li>)}
+                </ul>
+              )}
+              <ul className="mt-3 border-t border-[#EAF3FF]/10 pt-3 space-y-1.5 text-xs text-[#EAF3FF]/68">
                 {mwRegion.facts.map((f, i) => <li key={i}>• {f}</li>)}
               </ul>
-              <div className="mt-4 border-t border-[#EAF3FF]/10 pt-2.5 text-[11px] text-[#55C7FF]/78">
-                Scientific 3D visualization based on radio, Spitzer/2MASS infrared, and Gaia astrometry.
+              <div className="mt-4 border-t border-[#EAF3FF]/10 pt-2.5 text-[11px] leading-relaxed text-[#55C7FF]/78">
+                {mwRegion.uncertaintyNote ??
+                  'Scientific 3D reconstruction synthesized from radio (21-cm H I), Spitzer/2MASS infrared, and Gaia astrometric surveys.'}
               </div>
             </>
           )}
