@@ -33,6 +33,7 @@ export function BottomDock() {
   const selectBody = useOrbitalStore((s) => s.selectBody);
   const toggleCinematicMode = useOrbitalStore((s) => s.toggleCinematicMode);
   const setDockCollapsed = useOrbitalStore((s) => s.setDockCollapsed);
+  const resetNebulaExploration = useOrbitalStore((s) => s.resetNebulaExploration);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -59,7 +60,7 @@ export function BottomDock() {
     playSubtleTone(440, 0.07);
     if (mode === 'solar-system') selectBody(null);
     else if (mode === 'earth') triggerCamera({ type: 'reset' });
-    else if (mode === 'nebulas') triggerCamera({ type: 'focus-region', targetId: activeNebulaId });
+    else if (mode === 'nebulas') resetNebulaExploration();
     else if (mode === 'milky-way') triggerCamera({ type: 'focus-region', targetId: activeMwId });
     else triggerCamera({ type: 'focus-region', targetId: activeDsId });
   };

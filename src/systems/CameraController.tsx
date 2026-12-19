@@ -56,6 +56,7 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
   const lastTrackedTargetRef = useRef(new THREE.Vector3());
   const parallaxBaseTargetRef = useRef(new THREE.Vector3(...DEFAULT_SOLAR_CAMERA.target));
   const minDistanceRef = useRef(4.8);
+  const maxDistanceRef = useRef(220);
   const hasInteractedRef = useRef(false);
   const lastGuidedProgressRef = useRef(0);
   const guidedDragActiveRef = useRef(false);
@@ -168,40 +169,42 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     };
   }, [setCinematicMode]);
 
-  // Dynamic safe min/max distances for each environment
-  useEffect(() => {
-    if (mode === 'earth') {
-      minDistanceRef.current = 4.25;
-    } else if (mode === 'milky-way') {
-      minDistanceRef.current = 3.4;
-    } else if (mode === 'nebulas') {
-      minDistanceRef.current = 11.5;
-    } else if (mode === 'deep-space') {
-      minDistanceRef.current = 6.5;
-    } else if (selectedBodyId) {
+  // Dynamic safe min/max distances for each environment (shared by OrbitControls props & imperative commands)
+  const computedMinDistance = (() => {
+    if (mode === 'earth') return 4.25;
+    if (mode === 'milky-way') return 3.4;
+    if (mode === 'nebulas') return 11.5;
+    if (mode === 'deep-space') return 6.5;
+    if (selectedBodyId) {
       const body = getSolarBodyById(selectedBodyId);
       if (body) {
         const rad =
           scaleMode === 'scientific'
             ? Math.max(0.08, body.scientificRadius * (trueScaleDistances ? 0.65 : 0.72))
             : body.cinematicRadius;
-        minDistanceRef.current = Math.max(0.55, rad * (body.hasRings ? 2.15 : 1.48));
+        return Math.max(0.55, rad * (body.hasRings ? 2.15 : 1.48));
       }
-    } else {
-      minDistanceRef.current = 8.0;
     }
+    return 8.0;
+  })();
+
+  const computedMaxDistance =
+    mode === 'nebulas'
+      ? 46
+      : mode === 'milky-way'
+        ? 160
+        : trueScaleDistances && mode === 'solar-system'
+          ? 1800
+          : 220;
+
+  useEffect(() => {
+    minDistanceRef.current = computedMinDistance;
+    maxDistanceRef.current = computedMaxDistance;
     if (controlsRef.current) {
-      controlsRef.current.minDistance = minDistanceRef.current;
-      controlsRef.current.maxDistance =
-        mode === 'nebulas'
-          ? 46
-          : mode === 'milky-way'
-            ? 160
-            : trueScaleDistances && mode === 'solar-system'
-              ? 1800
-              : 220;
+      controlsRef.current.minDistance = computedMinDistance;
+      controlsRef.current.maxDistance = computedMaxDistance;
     }
-  }, [mode, selectedBodyId, scaleMode, trueScaleDistances]);
+  }, [computedMinDistance, computedMaxDistance]);
 
   // Update near/far clipping planes cleanly per environment
   useEffect(() => {
@@ -329,11 +332,18 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       animateCamera(_camGoal, [0, 0, 0], 1.2, false);
     } else if (cameraCommand.type === 'zoom-in' || cameraCommand.type === 'zoom-out') {
       killTweens();
+      if (mode === 'nebulas' && nebulaExploreMode === 'guided') {
+        guidedManualOverrideRef.current = true;
+      }
       _zoomDir.subVectors(camera.position, controls.target);
       const currentDist = _zoomDir.length();
       const factor = cameraCommand.type === 'zoom-in' ? 0.74 : 1.32;
-      const maxD = trueScaleDistances && mode === 'solar-system' ? 1800 : 220;
-      const nextDist = THREE.MathUtils.clamp(currentDist * factor, minDistanceRef.current, maxD);
+      const nextDist = THREE.MathUtils.clamp(
+        currentDist * factor,
+        minDistanceRef.current,
+        maxDistanceRef.current,
+      );
+      if (currentDist < 0.001) _zoomDir.set(0, 0, 1);
       _zoomDir.normalize().multiplyScalar(nextDist).add(controls.target);
 
       tweenRef.current = [
@@ -478,8 +488,8 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       panSpeed={0.65}
       rotateSpeed={0.55}
       zoomSpeed={0.85}
-      minDistance={mode === 'nebulas' ? 11.5 : mode === 'milky-way' ? 3.4 : 4.25}
-      maxDistance={mode === 'nebulas' ? 46 : mode === 'milky-way' ? 160 : 220}
+      minDistance={computedMinDistance}
+      maxDistance={computedMaxDistance}
       minPolarAngle={0.06}
       maxPolarAngle={Math.PI - 0.06}
       touches={{
