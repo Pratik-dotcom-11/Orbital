@@ -1,14 +1,18 @@
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MainUniverse } from './MainUniverse';
+import { SolarSystemScene } from './SolarSystemScene';
+import { EarthExplorerScene } from './EarthExplorerScene';
+import { NebulaExplorerScene } from './NebulaExplorerScene';
+import { MilkyWayScene } from './MilkyWayScene';
 import { DeepSpace } from './DeepSpace';
-import { LightingSystem } from '@/src/systems/LightingSystem';
 import { CameraController } from '@/src/systems/CameraController';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
-import { DEFAULT_UNIVERSE_CAMERA } from '@/src/data/celestialData';
+import { DEFAULT_SOLAR_CAMERA } from '@/src/data/solarSystemData';
 import { detectSoftwareGl, getQualitySettings, isWebGLAvailable } from '@/src/utils/webgl';
 import { disposePlanetTextures } from '@/src/utils/proceduralTextures';
+import { disposeScientificTextures } from '@/src/utils/planetTextures';
+import { disposeEarthTextures } from '@/src/utils/earthTextures';
 import { WebGLFallback } from '@/src/components/loading/WebGLFallback';
 
 interface ErrorBoundaryState {
@@ -20,37 +24,33 @@ class SceneErrorBoundary extends Component<
   ErrorBoundaryState
 > {
   state: ErrorBoundaryState = { hasError: false };
-
   static getDerivedStateFromError(): ErrorBoundaryState {
     return { hasError: true };
   }
-
   componentDidCatch() {
     this.props.onError();
   }
-
   render() {
     if (this.state.hasError) return null;
     return this.props.children;
   }
 }
 
-function SceneReadySignal({ isSoftwareGl }: { isSoftwareGl: boolean }) {
-  const { gl, scene, camera } = useThree();
+function SceneReadySignal() {
   const setSceneReady = useOrbitalStore((s) => s.setSceneReady);
-
   useEffect(() => {
-    if (!isSoftwareGl) {
-      try {
-        gl.compile(scene, camera);
-      } catch {
-        // continue gracefully if pre-compile is unsupported
-      }
-    }
     const timer = window.setTimeout(() => setSceneReady(true), 120);
     return () => window.clearTimeout(timer);
-  }, [gl, scene, camera, isSoftwareGl, setSceneReady]);
+  }, [setSceneReady]);
+  return null;
+}
 
+/** Keeps Three.js renderer DPR synced without forcing a Canvas remount */
+function DynamicDpr({ dpr }: { dpr: number }) {
+  const { gl } = useThree();
+  useEffect(() => {
+    gl.setPixelRatio(dpr);
+  }, [gl, dpr]);
   return null;
 }
 
@@ -83,6 +83,8 @@ export function OrbitalCanvas() {
     listenerCleanupRef.current?.();
     listenerCleanupRef.current = null;
     disposePlanetTextures();
+    disposeScientificTextures();
+    disposeEarthTextures();
     setWebglError(!isWebGLAvailable());
     setContextLost(false);
     setSceneReady(false);
@@ -99,22 +101,22 @@ export function OrbitalCanvas() {
         <Canvas
           key={retryKey}
           dpr={qualityProfile.dpr}
-          shadows={qualityProfile.shadowMapEnabled && !isSoftwareGl}
+          shadows={false}
           camera={{
-            position: DEFAULT_UNIVERSE_CAMERA.position,
+            position: DEFAULT_SOLAR_CAMERA.position,
             fov: 44,
             near: 0.1,
-            far: 600,
+            far: 850,
           }}
           gl={{
             antialias: !isSoftwareGl,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.1,
+            toneMappingExposure: 1.08,
             outputColorSpace: THREE.SRGBColorSpace,
           }}
           onPointerMissed={() => {
-            if (mode === 'universe' && useOrbitalStore.getState().selectedBodyId) {
+            if (mode === 'solar-system' && useOrbitalStore.getState().selectedBodyId) {
               selectBody(null);
             }
           }}
@@ -137,14 +139,17 @@ export function OrbitalCanvas() {
           }}
         >
           <color attach="background" args={['#03040A']} />
-          <LightingSystem enableShadows={qualityProfile.shadowMapEnabled && !isSoftwareGl} />
+          <DynamicDpr dpr={qualityProfile.dpr} />
           <CameraController isSoftwareGl={isSoftwareGl} />
-          {mode === 'universe' ? (
-            <MainUniverse qualityProfile={qualityProfile} />
-          ) : (
-            <DeepSpace qualityProfile={qualityProfile} />
-          )}
-          <SceneReadySignal isSoftwareGl={isSoftwareGl} />
+
+          {/* Lazy-mount ONLY the active environment for maximum GPU/RAM efficiency */}
+          {mode === 'solar-system' && <SolarSystemScene qualityProfile={qualityProfile} />}
+          {mode === 'earth' && <EarthExplorerScene qualityProfile={qualityProfile} />}
+          {mode === 'nebulas' && <NebulaExplorerScene qualityProfile={qualityProfile} />}
+          {mode === 'milky-way' && <MilkyWayScene qualityProfile={qualityProfile} />}
+          {mode === 'deep-space' && <DeepSpace qualityProfile={qualityProfile} />}
+
+          <SceneReadySignal />
         </Canvas>
       </SceneErrorBoundary>
     </div>

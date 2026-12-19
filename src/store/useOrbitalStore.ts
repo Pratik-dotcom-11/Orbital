@@ -1,12 +1,30 @@
 import { create } from 'zustand';
+import type { VisualizationScaleMode } from '@/src/utils/orbitalMechanics';
+import type { NebulaFilterMode } from '@/src/data/nebulaData';
+import type { IdentifiedGeoPoint } from '@/src/data/earthGeographyData';
+import { setLiveSimTimeMs } from '@/src/utils/simClock';
 
-export type ExplorationMode = 'universe' | 'deep-space';
+export type ExplorationMode = 'solar-system' | 'earth' | 'nebulas' | 'milky-way' | 'deep-space';
 export type QualityLevel = 'high' | 'medium' | 'low';
-export type ActivePanel = 'none' | 'planets' | 'discover' | 'settings';
+export type ActivePanel = 'none' | 'discoveries' | 'settings';
+export type UnitSystem = 'metric' | 'imperial' | 'au';
+
+export interface EarthLayerState {
+  day: boolean;
+  nightLights: boolean;
+  clouds: boolean;
+  atmosphere: boolean;
+  terrain: boolean;
+  political: boolean;
+  grid: boolean;
+  elevation: boolean;
+}
 
 export interface CameraCommand {
-  type: 'focus-body' | 'reset' | 'zoom-in' | 'zoom-out' | 'focus-region';
+  type: 'focus-body' | 'reset' | 'zoom-in' | 'zoom-out' | 'focus-region' | 'focus-earth-point';
   targetId?: string;
+  lat?: number;
+  lon?: number;
   nonce: number;
 }
 
@@ -15,9 +33,10 @@ interface StoredPrefs {
   showOrbits: boolean;
   parallaxEnabled: boolean;
   audioVolume: number;
+  unitSystem: UnitSystem;
 }
 
-const PREFS_KEY = 'orbital_prefs_v1';
+const PREFS_KEY = 'orbital_prefs_v2';
 
 function loadPrefs(): Partial<StoredPrefs> {
   if (typeof window === 'undefined') return {};
@@ -42,47 +61,83 @@ function savePrefs(prefs: StoredPrefs) {
 const initialPrefs = loadPrefs();
 const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
 
+const DEFAULT_TIME_MS = Date.now();
+setLiveSimTimeMs(DEFAULT_TIME_MS);
+
 interface OrbitalState {
-  // Navigation & exploration state
+  // Primary exploration environment
   mode: ExplorationMode;
   selectedBodyId: string | null;
   hoveredBodyId: string | null;
-  activeRegionId: string;
+  activeNebulaId: string;
+  nebulaFilter: NebulaFilterMode;
+  activeMilkyWayRegionId: string;
+  activeDeepSpaceId: string;
   activePanel: ActivePanel;
   dockCollapsed: boolean;
   cinematicMode: boolean;
+
+  // Solar System scientific vs cinematic mode & time simulation
+  scaleMode: VisualizationScaleMode;
+  trueScaleDistances: boolean;
+  showLabels: boolean;
+  showMinorBodies: boolean; // dwarf planets, Kuiper belt, comet
+  venusSurfaceView: boolean;
+  simPaused: boolean;
+  simSpeedDaysPerSec: number; // simulation rate
+  simDateMs: number; // throttled UI display timestamp
+
+  // Earth Explorer layers & selected geographic point
+  earthLayers: EarthLayerState;
+  selectedGeoPoint: IdentifiedGeoPoint | null;
 
   // Intro state
   introVisible: boolean;
   introProgress: number;
   sceneReady: boolean;
 
-  // Visual / performance settings
+  // Preferences
   quality: QualityLevel;
   showOrbits: boolean;
   parallaxEnabled: boolean;
+  unitSystem: UnitSystem;
 
-  // Audio state (always disabled by default per specification)
+  // Audio state (disabled by default)
   audioEnabled: boolean;
   audioMuted: boolean;
   audioVolume: number;
 
-  // Camera imperative command trigger
+  // Camera command trigger
   cameraCommand: CameraCommand | null;
-
-  // Dynamic body world positions shared between R3F and camera without triggering React re-renders
-  // Stored outside store as a mutable map for 60fps safety, see utils/bodyPositions.ts
 
   // Actions
   setMode: (mode: ExplorationMode) => void;
-  selectBody: (id: string | null) => void;
+  selectBody: (id: string | null, openEarthExplorer?: boolean) => void;
   setHoveredBody: (id: string | null) => void;
-  setActiveRegion: (id: string) => void;
+  setActiveNebula: (id: string) => void;
+  setNebulaFilter: (filter: NebulaFilterMode) => void;
+  setActiveMilkyWayRegion: (id: string) => void;
+  setActiveDeepSpace: (id: string) => void;
   setActivePanel: (panel: ActivePanel) => void;
   togglePanel: (panel: ActivePanel) => void;
   setDockCollapsed: (collapsed: boolean) => void;
   toggleCinematicMode: () => void;
   setCinematicMode: (enabled: boolean) => void;
+
+  setScaleMode: (mode: VisualizationScaleMode) => void;
+  setTrueScaleDistances: (enabled: boolean) => void;
+  setShowLabels: (show: boolean) => void;
+  setShowMinorBodies: (show: boolean) => void;
+  setVenusSurfaceView: (surface: boolean) => void;
+  setSimPaused: (paused: boolean) => void;
+  toggleSimPaused: () => void;
+  setSimSpeed: (daysPerSec: number) => void;
+  setSimDateMs: (ms: number, syncLive?: boolean) => void;
+  resetSimDate: () => void;
+
+  toggleEarthLayer: (key: keyof EarthLayerState) => void;
+  setEarthLayer: (key: keyof EarthLayerState, value: boolean) => void;
+  setSelectedGeoPoint: (point: IdentifiedGeoPoint | null) => void;
 
   setIntroProgress: (progress: number) => void;
   setSceneReady: (ready: boolean) => void;
@@ -92,6 +147,7 @@ interface OrbitalState {
   setQuality: (quality: QualityLevel) => void;
   setShowOrbits: (show: boolean) => void;
   setParallaxEnabled: (enabled: boolean) => void;
+  setUnitSystem: (unit: UnitSystem) => void;
 
   toggleAudio: () => void;
   setAudioMuted: (muted: boolean) => void;
@@ -101,14 +157,40 @@ interface OrbitalState {
   clearCameraCommand: () => void;
 }
 
+const nonceNow = () => Date.now() + Math.random();
+
 export const useOrbitalStore = create<OrbitalState>((set, get) => ({
-  mode: 'universe',
+  mode: 'solar-system',
   selectedBodyId: null,
   hoveredBodyId: null,
-  activeRegionId: 'andromeda',
+  activeNebulaId: 'orion-m42',
+  nebulaFilter: 'visible',
+  activeMilkyWayRegionId: 'mw-overview',
+  activeDeepSpaceId: 'black-hole',
   activePanel: 'none',
   dockCollapsed: false,
   cinematicMode: false,
+
+  scaleMode: 'cinematic',
+  trueScaleDistances: false,
+  showLabels: false,
+  showMinorBodies: true,
+  venusSurfaceView: false,
+  simPaused: false,
+  simSpeedDaysPerSec: 12,
+  simDateMs: DEFAULT_TIME_MS,
+
+  earthLayers: {
+    day: true,
+    nightLights: true,
+    clouds: true,
+    atmosphere: true,
+    terrain: true,
+    political: false,
+    grid: false,
+    elevation: false,
+  },
+  selectedGeoPoint: null,
 
   introVisible: true,
   introProgress: 0,
@@ -117,10 +199,11 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
   quality: initialPrefs.quality ?? (isNarrow ? 'medium' : 'high'),
   showOrbits: initialPrefs.showOrbits ?? true,
   parallaxEnabled: initialPrefs.parallaxEnabled ?? true,
+  unitSystem: initialPrefs.unitSystem ?? 'metric',
 
   audioEnabled: false,
   audioMuted: false,
-  audioVolume: initialPrefs.audioVolume ?? 0.38,
+  audioVolume: initialPrefs.audioVolume ?? 0.36,
 
   cameraCommand: null,
 
@@ -130,102 +213,175 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       selectedBodyId: null,
       hoveredBodyId: null,
       cinematicMode: false,
+      activePanel: 'none',
       cameraCommand: {
-        type: mode === 'deep-space' ? 'focus-region' : 'reset',
-        targetId: mode === 'deep-space' ? get().activeRegionId : undefined,
-        nonce: Date.now() + Math.random(),
+        type:
+          mode === 'solar-system' || mode === 'earth'
+            ? 'reset'
+            : 'focus-region',
+        targetId:
+          mode === 'nebulas'
+            ? get().activeNebulaId
+            : mode === 'milky-way'
+              ? get().activeMilkyWayRegionId
+              : mode === 'deep-space'
+                ? get().activeDeepSpaceId
+                : undefined,
+        nonce: nonceNow(),
       },
     }),
 
-  selectBody: (id) =>
-    set((state) => {
+  selectBody: (id, openEarthExplorer = false) =>
+    set(() => {
       if (id === null) {
         return {
           selectedBodyId: null,
-          cameraCommand: { type: 'reset', nonce: Date.now() + Math.random() },
+          cameraCommand: { type: 'reset', nonce: nonceNow() },
+        };
+      }
+      if (openEarthExplorer && id === 'earth') {
+        return {
+          mode: 'earth',
+          selectedBodyId: 'earth',
+          activePanel: 'none',
+          cinematicMode: false,
+          cameraCommand: { type: 'reset', nonce: nonceNow() },
         };
       }
       return {
-        mode: 'universe',
+        mode: 'solar-system',
         selectedBodyId: id,
-        activePanel: state.activePanel === 'planets' ? 'none' : state.activePanel,
+        activePanel: 'none',
         cinematicMode: false,
-        cameraCommand: { type: 'focus-body', targetId: id, nonce: Date.now() + Math.random() },
+        cameraCommand: { type: 'focus-body', targetId: id, nonce: nonceNow() },
       };
     }),
 
   setHoveredBody: (id) => set({ hoveredBodyId: id }),
 
-  setActiveRegion: (id) =>
+  setActiveNebula: (id) =>
     set({
-      mode: 'deep-space',
-      activeRegionId: id,
+      mode: 'nebulas',
+      activeNebulaId: id,
       selectedBodyId: null,
       cinematicMode: false,
-      cameraCommand: { type: 'focus-region', targetId: id, nonce: Date.now() + Math.random() },
+      cameraCommand: { type: 'focus-region', targetId: id, nonce: nonceNow() },
+    }),
+
+  setNebulaFilter: (nebulaFilter) => set({ nebulaFilter }),
+
+  setActiveMilkyWayRegion: (id) =>
+    set({
+      mode: 'milky-way',
+      activeMilkyWayRegionId: id,
+      selectedBodyId: null,
+      cinematicMode: false,
+      cameraCommand: { type: 'focus-region', targetId: id, nonce: nonceNow() },
+    }),
+
+  setActiveDeepSpace: (id) =>
+    set({
+      mode: 'deep-space',
+      activeDeepSpaceId: id,
+      selectedBodyId: null,
+      cinematicMode: false,
+      cameraCommand: { type: 'focus-region', targetId: id, nonce: nonceNow() },
     }),
 
   setActivePanel: (panel) => set({ activePanel: panel }),
-
   togglePanel: (panel) =>
     set((state) => ({
       activePanel: state.activePanel === panel ? 'none' : panel,
     })),
+  setDockCollapsed: (dockCollapsed) => set({ dockCollapsed }),
+  toggleCinematicMode: () => set((s) => ({ cinematicMode: !s.cinematicMode })),
+  setCinematicMode: (cinematicMode) => set({ cinematicMode }),
 
-  setDockCollapsed: (collapsed) => set({ dockCollapsed: collapsed }),
-
-  toggleCinematicMode: () =>
-    set((state) => ({
-      cinematicMode: !state.cinematicMode,
+  setScaleMode: (scaleMode) =>
+    set((s) => ({
+      scaleMode,
+      trueScaleDistances: scaleMode === 'cinematic' ? false : s.trueScaleDistances,
+      cameraCommand: {
+        type: s.selectedBodyId ? 'focus-body' : 'reset',
+        targetId: s.selectedBodyId ?? undefined,
+        nonce: nonceNow(),
+      },
     })),
 
-  setCinematicMode: (enabled) => set({ cinematicMode: enabled }),
+  setTrueScaleDistances: (trueScaleDistances) =>
+    set((s) => ({
+      trueScaleDistances,
+      scaleMode: trueScaleDistances ? 'scientific' : s.scaleMode,
+      cameraCommand: {
+        type: s.selectedBodyId ? 'focus-body' : 'reset',
+        targetId: s.selectedBodyId ?? undefined,
+        nonce: nonceNow(),
+      },
+    })),
 
-  setIntroProgress: (progress) => set({ introProgress: progress }),
-  setSceneReady: (ready) => set({ sceneReady: ready }),
+  setShowLabels: (showLabels) => set({ showLabels }),
+  setShowMinorBodies: (showMinorBodies) => set({ showMinorBodies }),
+  setVenusSurfaceView: (venusSurfaceView) => set({ venusSurfaceView }),
+
+  setSimPaused: (simPaused) => set({ simPaused }),
+  toggleSimPaused: () => set((s) => ({ simPaused: !s.simPaused })),
+  setSimSpeed: (simSpeedDaysPerSec) => set({ simSpeedDaysPerSec }),
+  setSimDateMs: (simDateMs, syncLive = true) => {
+    if (syncLive) setLiveSimTimeMs(simDateMs);
+    set({ simDateMs });
+  },
+  resetSimDate: () => {
+    const now = Date.now();
+    setLiveSimTimeMs(now);
+    set({ simDateMs: now, simSpeedDaysPerSec: 12, simPaused: false });
+  },
+
+  toggleEarthLayer: (key) =>
+    set((s) => ({
+      earthLayers: { ...s.earthLayers, [key]: !s.earthLayers[key] },
+    })),
+  setEarthLayer: (key, value) =>
+    set((s) => ({
+      earthLayers: { ...s.earthLayers, [key]: value },
+    })),
+  setSelectedGeoPoint: (selectedGeoPoint) => set({ selectedGeoPoint }),
+
+  setIntroProgress: (introProgress) => set({ introProgress }),
+  setSceneReady: (sceneReady) => set({ sceneReady }),
   dismissIntro: () => set({ introVisible: false }),
   replayIntro: () =>
     set({
       introVisible: true,
       introProgress: 0,
       selectedBodyId: null,
-      mode: 'universe',
+      mode: 'solar-system',
       activePanel: 'none',
       cinematicMode: false,
-      cameraCommand: { type: 'reset', nonce: Date.now() + Math.random() },
+      cameraCommand: { type: 'reset', nonce: nonceNow() },
     }),
 
   setQuality: (quality) => {
     const s = get();
-    savePrefs({
-      quality,
-      showOrbits: s.showOrbits,
-      parallaxEnabled: s.parallaxEnabled,
-      audioVolume: s.audioVolume,
-    });
+    savePrefs({ quality, showOrbits: s.showOrbits, parallaxEnabled: s.parallaxEnabled, audioVolume: s.audioVolume, unitSystem: s.unitSystem });
     set({ quality });
   },
 
   setShowOrbits: (showOrbits) => {
     const s = get();
-    savePrefs({
-      quality: s.quality,
-      showOrbits,
-      parallaxEnabled: s.parallaxEnabled,
-      audioVolume: s.audioVolume,
-    });
+    savePrefs({ quality: s.quality, showOrbits, parallaxEnabled: s.parallaxEnabled, audioVolume: s.audioVolume, unitSystem: s.unitSystem });
     set({ showOrbits });
   },
 
   setParallaxEnabled: (parallaxEnabled) => {
     const s = get();
-    savePrefs({
-      quality: s.quality,
-      showOrbits: s.showOrbits,
-      parallaxEnabled,
-      audioVolume: s.audioVolume,
-    });
+    savePrefs({ quality: s.quality, showOrbits: s.showOrbits, parallaxEnabled, audioVolume: s.audioVolume, unitSystem: s.unitSystem });
     set({ parallaxEnabled });
+  },
+
+  setUnitSystem: (unitSystem) => {
+    const s = get();
+    savePrefs({ quality: s.quality, showOrbits: s.showOrbits, parallaxEnabled: s.parallaxEnabled, audioVolume: s.audioVolume, unitSystem });
+    set({ unitSystem });
   },
 
   toggleAudio: () =>
@@ -233,25 +389,17 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       audioEnabled: !state.audioEnabled,
       audioMuted: state.audioEnabled ? state.audioMuted : false,
     })),
-
   setAudioMuted: (audioMuted) => set({ audioMuted }),
-
   setAudioVolume: (audioVolume) => {
     const clamped = Math.max(0, Math.min(1, audioVolume));
     const s = get();
-    savePrefs({
-      quality: s.quality,
-      showOrbits: s.showOrbits,
-      parallaxEnabled: s.parallaxEnabled,
-      audioVolume: clamped,
-    });
+    savePrefs({ quality: s.quality, showOrbits: s.showOrbits, parallaxEnabled: s.parallaxEnabled, audioVolume: clamped, unitSystem: s.unitSystem });
     set({ audioVolume: clamped });
   },
 
   triggerCamera: (command) =>
     set({
-      cameraCommand: { ...command, nonce: Date.now() + Math.random() },
+      cameraCommand: { ...command, nonce: nonceNow() },
     }),
-
   clearCameraCommand: () => set({ cameraCommand: null }),
 }));

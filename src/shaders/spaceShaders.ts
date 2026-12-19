@@ -327,21 +327,25 @@ export const sunFragmentShader = /* glsl */ `
   }
 
   void main() {
-    vec3 p = normalize(vPosition) * 3.8;
-    float gran = noise(p + vec3(uTime * 0.05, -uTime * 0.03, 0.0)) * 0.65
-               + noise(p * 2.3 - vec3(0.0, uTime * 0.08, uTime * 0.04)) * 0.35;
+    vec3 p = normalize(vPosition) * 4.2;
+    float gran = noise(p + vec3(uTime * 0.05, -uTime * 0.03, 0.0)) * 0.6
+               + noise(p * 2.5 - vec3(0.0, uTime * 0.08, uTime * 0.04)) * 0.4;
+    float spotsRaw = noise(normalize(vPosition) * 2.8 + vec3(uTime * 0.015, 0.0, 0.0));
+    float sunspot = smoothstep(0.24, 0.14, spotsRaw) * (1.0 - abs(normalize(vPosition).y));
 
     vec3 viewDir = normalize(cameraPosition - vWorldPosition);
     float limb = max(dot(normalize(vNormal), viewDir), 0.0);
 
     vec3 coreCol = vec3(1.0, 0.96, 0.88);
-    vec3 midCol = vec3(1.0, 0.78, 0.48);
-    vec3 edgeCol = vec3(0.95, 0.46, 0.22);
+    vec3 midCol = vec3(1.0, 0.72, 0.34);
+    vec3 edgeCol = vec3(0.92, 0.34, 0.12);
+    vec3 umbraCol = vec3(0.22, 0.07, 0.03);
 
-    vec3 col = mix(edgeCol, midCol, smoothstep(0.0, 0.55, limb));
-    col = mix(col, coreCol, smoothstep(0.35, 0.95, limb * (0.75 + 0.5 * gran)));
+    vec3 col = mix(edgeCol, midCol, smoothstep(0.0, 0.52, limb));
+    col = mix(col, coreCol, smoothstep(0.32, 0.92, limb * (0.72 + 0.52 * gran)));
+    col = mix(col, umbraCol, sunspot * 0.72);
 
-    gl_FragColor = vec4(col * 1.12, 1.0);
+    gl_FragColor = vec4(col * 1.18, 1.0);
   }
 `;
 
@@ -362,13 +366,52 @@ export const lensingRingFragmentShader = /* glsl */ `
     float r = length(p);
     float ang = atan(p.y, p.x);
 
-    // Subtle gravitational arc shimmer around the distant galactic nucleus
     float arc1 = exp(-pow((r - 0.52) * 14.0, 2.0));
     float arc2 = exp(-pow((r - 0.68) * 18.0, 2.0)) * 0.45;
     float ripple = 0.68 + 0.32 * sin(ang * 4.0 + uTime * 0.28) * cos(ang * 2.0 - uTime * 0.19);
     float alpha = (arc1 + arc2) * ripple * 0.22;
 
     vec3 col = mix(vec3(0.45, 0.62, 1.0), vec3(0.88, 0.78, 1.0), smoothstep(0.45, 0.75, r));
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+export const accretionDiskVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const accretionDiskFragmentShader = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float r = length(p);
+    if (r < 0.27 || r > 1.0) discard;
+
+    float ang = atan(p.y, p.x);
+    float swirl1 = sin(ang * 5.0 - r * 22.0 + uTime * 0.9) * 0.5 + 0.5;
+    float swirl2 = sin(ang * 9.0 + r * 34.0 + uTime * 1.4) * 0.5 + 0.5;
+    float streak = swirl1 * 0.6 + swirl2 * 0.4;
+
+    float innerHot = smoothstep(0.27, 0.34, r) * (1.0 - smoothstep(0.36, 0.98, r));
+    float outerFade = smoothstep(1.0, 0.56, r);
+    // Subtle relativistic Doppler brightening on approaching side (-x)
+    float doppler = 0.74 + 0.42 * smoothstep(0.6, -0.7, p.x);
+
+    vec3 hotCol = vec3(1.0, 0.94, 0.8);
+    vec3 midCol = vec3(1.0, 0.62, 0.26);
+    vec3 coolCol = vec3(0.68, 0.22, 0.14);
+
+    vec3 col = mix(coolCol, midCol, smoothstep(0.95, 0.42, r));
+    col = mix(col, hotCol, smoothstep(0.5, 0.29, r));
+    col *= (0.72 + 0.55 * streak) * doppler;
+
+    float alpha = clamp(innerHot * 1.35 * outerFade * (0.65 + 0.35 * streak), 0.0, 0.96);
     gl_FragColor = vec4(col, alpha);
   }
 `;

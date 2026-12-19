@@ -3,23 +3,26 @@ import { OrbitalCanvas } from '@/src/scenes/OrbitalCanvas';
 import { AudioSystem, playSubtleTone } from '@/src/systems/AudioSystem';
 import { TopNav } from '@/src/components/navigation/TopNav';
 import { BottomDock } from '@/src/components/controls/BottomDock';
+import { TimeControlBar } from '@/src/components/controls/TimeControlBar';
+import { EarthControlPanel } from '@/src/components/panels/EarthControlPanel';
+import { ModeExplorerBar } from '@/src/components/panels/ModeExplorerBar';
 import { BodyInfoPanel } from '@/src/components/panels/BodyInfoPanel';
-import { PlanetsDrawer } from '@/src/components/panels/PlanetsDrawer';
 import { DiscoverPanel } from '@/src/components/panels/DiscoverPanel';
 import { SettingsPanel } from '@/src/components/panels/SettingsPanel';
 import { IntroSequence } from '@/src/components/loading/IntroSequence';
 import { HoverLabel } from '@/src/components/interface/HoverLabel';
 import { FilmGrainOverlay } from '@/src/components/interface/FilmGrainOverlay';
-import { CELESTIAL_BODIES } from '@/src/data/celestialData';
+import { MAIN_PLANETS } from '@/src/data/solarSystemData';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 
 export default function App() {
   const selectBody = useOrbitalStore((s) => s.selectBody);
+  const setMode = useOrbitalStore((s) => s.setMode);
   const setActivePanel = useOrbitalStore((s) => s.setActivePanel);
   const setDockCollapsed = useOrbitalStore((s) => s.setDockCollapsed);
   const toggleCinematicMode = useOrbitalStore((s) => s.toggleCinematicMode);
+  const toggleSimPaused = useOrbitalStore((s) => s.toggleSimPaused);
 
-  // Global keyboard navigation: Escape, H (dock), R (reset), Space (cinematic), 1-6 (planets)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -35,25 +38,26 @@ export default function App() {
       const state = useOrbitalStore.getState();
 
       if (e.key === 'Escape') {
-        if (state.introVisible) {
-          state.dismissIntro();
-        } else if (state.activePanel !== 'none') {
-          setActivePanel('none');
-        } else if (state.selectedBodyId) {
-          selectBody(null);
-        }
+        if (state.introVisible) state.dismissIntro();
+        else if (state.activePanel !== 'none') setActivePanel('none');
+        else if (state.mode === 'solar-system' && state.selectedBodyId) selectBody(null);
       } else if (e.key === 'h' || e.key === 'H') {
+        if (!state.introVisible) setDockCollapsed(!state.dockCollapsed);
+      } else if (e.key === 'e' || e.key === 'E') {
         if (!state.introVisible) {
-          setDockCollapsed(!state.dockCollapsed);
+          playSubtleTone(540, 0.07);
+          setMode(state.mode === 'earth' ? 'solar-system' : 'earth');
         }
+      } else if (e.key === 'p' || e.key === 'P') {
+        if (!state.introVisible) toggleSimPaused();
       } else if (e.key === 'r' || e.key === 'R') {
         if (!state.introVisible) {
           playSubtleTone(440, 0.07);
-          if (state.mode === 'universe') {
-            selectBody(null);
-          } else {
-            state.triggerCamera({ type: 'focus-region', targetId: state.activeRegionId });
-          }
+          if (state.mode === 'solar-system') selectBody(null);
+          else if (state.mode === 'earth') state.triggerCamera({ type: 'reset' });
+          else if (state.mode === 'nebulas') state.triggerCamera({ type: 'focus-region', targetId: state.activeNebulaId });
+          else if (state.mode === 'milky-way') state.triggerCamera({ type: 'focus-region', targetId: state.activeMilkyWayRegionId });
+          else state.triggerCamera({ type: 'focus-region', targetId: state.activeDeepSpaceId });
         }
       } else if (e.code === 'Space' && !(target instanceof HTMLButtonElement)) {
         if (!state.introVisible) {
@@ -61,18 +65,18 @@ export default function App() {
           playSubtleTone(500, 0.06);
           toggleCinematicMode();
         }
-      } else if (/^[1-6]$/.test(e.key) && !state.introVisible) {
-        const body = CELESTIAL_BODIES[Number(e.key) - 1];
-        if (body) {
-          playSubtleTone(600, 0.09);
-          selectBody(body.id);
+      } else if (/^[1-8]$/.test(e.key) && !state.introVisible) {
+        const planet = MAIN_PLANETS[Number(e.key) - 1];
+        if (planet) {
+          playSubtleTone(600, 0.08);
+          selectBody(planet.id);
         }
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectBody, setActivePanel, setDockCollapsed, toggleCinematicMode]);
+  }, [selectBody, setMode, setActivePanel, setDockCollapsed, toggleCinematicMode, toggleSimPaused]);
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#03040A] text-[#EAF3FF]">
@@ -81,8 +85,10 @@ export default function App() {
       <AudioSystem />
 
       <TopNav />
+      <TimeControlBar />
+      <EarthControlPanel />
+      <ModeExplorerBar />
       <HoverLabel />
-      <PlanetsDrawer />
       <DiscoverPanel />
       <SettingsPanel />
       <BodyInfoPanel />

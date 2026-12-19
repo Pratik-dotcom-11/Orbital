@@ -1,43 +1,86 @@
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, Globe2, Eye, X, Info } from 'lucide-react';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
-import { getBodyById, getDeepSpaceRegionById } from '@/src/data/celestialData';
+import { getMoonsForBody, getSolarBodyById } from '@/src/data/solarSystemData';
+import { getNebulaById } from '@/src/data/nebulaData';
+import { getDeepSpaceRegionById, getMilkyWayRegionById } from '@/src/data/galaxyData';
+import {
+  computeHeliocentricDistanceAU,
+  daysSinceJ2000,
+  formatDiameterKm,
+  formatDistanceFromAU,
+  formatTempC,
+  TERMINOLOGY_TOOLTIPS,
+} from '@/src/utils/orbitalMechanics';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
+
+type InfoTab = 'overview' | 'physical' | 'orbital' | 'science' | 'sources';
+
+function TermHint({ term }: { term: string }) {
+  const tip = TERMINOLOGY_TOOLTIPS[term];
+  if (!tip) return null;
+  return (
+    <span className="inline-flex items-center ml-1 text-[#EAF3FF]/38 hover:text-[#55C7FF]" title={tip}>
+      <Info className="h-3 w-3" />
+    </span>
+  );
+}
 
 export function BodyInfoPanel() {
   const mode = useOrbitalStore((s) => s.mode);
   const selectedBodyId = useOrbitalStore((s) => s.selectedBodyId);
-  const activeRegionId = useOrbitalStore((s) => s.activeRegionId);
+  const activeNebulaId = useOrbitalStore((s) => s.activeNebulaId);
+  const activeMwId = useOrbitalStore((s) => s.activeMilkyWayRegionId);
+  const activeDsId = useOrbitalStore((s) => s.activeDeepSpaceId);
   const activePanel = useOrbitalStore((s) => s.activePanel);
   const introVisible = useOrbitalStore((s) => s.introVisible);
+  const unitSystem = useOrbitalStore((s) => s.unitSystem);
+  const simDateMs = useOrbitalStore((s) => s.simDateMs);
+  const venusSurfaceView = useOrbitalStore((s) => s.venusSurfaceView);
 
   const selectBody = useOrbitalStore((s) => s.selectBody);
   const setMode = useOrbitalStore((s) => s.setMode);
+  const setUnitSystem = useOrbitalStore((s) => s.setUnitSystem);
+  const setVenusSurfaceView = useOrbitalStore((s) => s.setVenusSurfaceView);
 
-  if (introVisible || activePanel !== 'none') return null;
+  const [tab, setTab] = useState<InfoTab>('overview');
 
-  const body = mode === 'universe' ? getBodyById(selectedBodyId) : undefined;
-  const region = mode === 'deep-space' ? getDeepSpaceRegionById(activeRegionId) : undefined;
-  const showPanel = Boolean(body || region);
+  if (introVisible || activePanel !== 'none' || mode === 'earth') return null;
+
+  const body = mode === 'solar-system' ? getSolarBodyById(selectedBodyId) : undefined;
+  const nebula = mode === 'nebulas' ? getNebulaById(activeNebulaId) : undefined;
+  const mwRegion = mode === 'milky-way' ? getMilkyWayRegionById(activeMwId) : undefined;
+  const dsRegion = mode === 'deep-space' ? getDeepSpaceRegionById(activeDsId) : undefined;
+
+  const showPanel = Boolean(body || nebula || mwRegion || dsRegion);
+  const panelKey = body?.id ?? nebula?.id ?? mwRegion?.id ?? dsRegion?.id ?? 'none';
+
+  const moons = body ? getMoonsForBody(body.id) : [];
+  const liveDistAU =
+    body && body.orbit && body.category !== 'moon'
+      ? computeHeliocentricDistanceAU(body.orbit, daysSinceJ2000(simDateMs))
+      : null;
 
   return (
     <AnimatePresence>
       {showPanel && (
         <motion.aside
-          key={body ? body.id : region?.id}
+          key={panelKey}
           initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 24 }}
-          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed top-18 right-4 sm:right-6 z-20 w-[calc(100vw-2rem)] sm:w-[340px] max-h-[calc(100vh-11.5rem)] overflow-y-auto orbital-scroll border border-[#EAF3FF]/14 p-5"
-          style={{ backgroundColor: 'rgba(8, 13, 32, 0.90)' }}
-          aria-label="Selected object details"
+          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed top-[68px] right-4 sm:right-6 z-20 w-[calc(100vw-2rem)] sm:w-[356px] max-h-[calc(100vh-11.5rem)] overflow-y-auto orbital-scroll border border-[#EAF3FF]/14 p-4 sm:p-5"
+          style={{ backgroundColor: 'rgba(8, 13, 32, 0.92)' }}
+          aria-label="Astronomical object information"
         >
+          {/* ================= SOLAR SYSTEM BODY ================= */}
           {body && (
             <>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[11px] text-[#EAF3FF]/55 tracking-[0.04em]">
+                  <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]/85">
                     {body.classification} · {body.designation}
                   </div>
                   <h2
@@ -54,41 +97,258 @@ export function BodyInfoPanel() {
                     selectBody(null);
                   }}
                   aria-label="Close details"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center text-[#EAF3FF]/65 hover:text-[#EAF3FF] hover:bg-[#EAF3FF]/8 transition-colors cursor-pointer"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[#EAF3FF]/65 hover:text-[#EAF3FF] hover:bg-[#EAF3FF]/8 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">
-                {body.description}
-              </p>
+              {/* Dedicated contextual actions */}
+              {body.id === 'earth' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSubtleTone(620, 0.08);
+                    setMode('earth');
+                  }}
+                  className="mt-3 flex w-full items-center justify-center gap-2 py-2 px-3 text-xs font-medium tracking-[0.06em] uppercase bg-[#55C7FF]/18 border border-[#55C7FF]/55 text-[#55C7FF] hover:bg-[#55C7FF]/28 cursor-pointer"
+                >
+                  <Globe2 className="h-3.5 w-3.5" />
+                  Open Interactive Earth Globe
+                </button>
+              )}
 
-              <div className="mt-4 pt-3 border-t border-[#EAF3FF]/10 text-[11px] text-[#55C7FF]/85">
-                {body.referenceNote}
+              {body.id === 'venus' && (
+                <button
+                  type="button"
+                  onClick={() => setVenusSurfaceView(!venusSurfaceView)}
+                  className="mt-3 flex w-full items-center justify-center gap-2 py-2 px-3 text-xs font-medium border border-[#EAF3FF]/20 text-[#EAF3FF]/85 hover:border-[#55C7FF]/55 hover:text-[#55C7FF] cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {venusSurfaceView ? 'Show Cloud Deck (Visible)' : 'Reveal Radar Surface View'}
+                </button>
+              )}
+
+              {/* Tab Navigation */}
+              <div className="mt-4 flex border-b border-[#EAF3FF]/12 gap-1 overflow-x-auto">
+                {(['overview', 'physical', 'orbital', 'science', 'sources'] as InfoTab[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTab(t)}
+                    className={`px-2 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] whitespace-nowrap cursor-pointer border-b-2 transition-colors ${
+                      tab === t
+                        ? 'border-[#55C7FF] text-[#55C7FF]'
+                        : 'border-transparent text-[#EAF3FF]/52 hover:text-[#EAF3FF]'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
 
-              {/* Grounded astronomical data grid */}
-              <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#EAF3FF]/10 pt-4">
-                {body.facts.map((fact) => (
-                  <div key={fact.label}>
-                    <div className="text-[11px] text-[#EAF3FF]/48">{fact.label}</div>
-                    <div className="mt-0.5 text-sm font-mono tabular-nums text-[#EAF3FF]">
-                      {fact.value}
-                      {fact.unit && (
-                        <span className="ml-1 text-[11px] text-[#EAF3FF]/50">{fact.unit}</span>
+              <div className="mt-4 space-y-3">
+                {tab === 'overview' && (
+                  <>
+                    <p className="text-[13px] leading-relaxed text-[#EAF3FF]/80">{body.description}</p>
+                    <div className="grid grid-cols-2 gap-3 border-t border-[#EAF3FF]/10 pt-3">
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">Mean Diameter</div>
+                        <div className="text-sm font-mono tabular-nums text-[#EAF3FF]">
+                          {formatDiameterKm(body.diameterKm, unitSystem)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">
+                          Orbital Period<TermHint term="Sidereal Period" />
+                        </div>
+                        <div className="text-sm font-mono tabular-nums text-[#EAF3FF]">
+                          {body.orbitalPeriodLabel}
+                        </div>
+                      </div>
+                      {liveDistAU !== null && (
+                        <div>
+                          <div className="text-[10px] text-[#EAF3FF]/48">
+                            Current Sun Dist.<TermHint term="AU" />
+                          </div>
+                          <div className="text-sm font-mono tabular-nums text-[#55C7FF]">
+                            {formatDistanceFromAU(liveDistAU, unitSystem)}
+                          </div>
+                        </div>
+                      )}
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">
+                          Axial Tilt<TermHint term="Axial Tilt" />
+                        </div>
+                        <div className="text-sm font-mono tabular-nums text-[#EAF3FF]">
+                          {body.axialTiltDeg.toFixed(2)}°
+                        </div>
+                      </div>
+                    </div>
+
+                    {moons.length > 0 && (
+                      <div className="border-t border-[#EAF3FF]/10 pt-3">
+                        <div className="text-[10px] uppercase tracking-[0.08em] text-[#EAF3FF]/50 mb-1.5">
+                          Major Moons ({moons.length})
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {moons.map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => selectBody(m.id)}
+                              className="px-2 py-1 text-[11px] border border-[#EAF3FF]/16 text-[#EAF3FF]/82 hover:border-[#55C7FF]/55 hover:text-[#55C7FF] cursor-pointer"
+                            >
+                              {m.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {tab === 'physical' && (
+                  <div className="space-y-2.5 text-xs">
+                    <div className="flex justify-end gap-1 pb-1">
+                      {(['metric', 'imperial', 'au'] as const).map((u) => (
+                        <button
+                          key={u}
+                          type="button"
+                          onClick={() => setUnitSystem(u)}
+                          className={`px-2 py-0.5 text-[10px] uppercase border cursor-pointer ${
+                            unitSystem === u ? 'border-[#55C7FF]/60 text-[#55C7FF]' : 'border-[#EAF3FF]/14 text-[#EAF3FF]/55'
+                          }`}
+                        >
+                          {u}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">Diameter</div>
+                        <div className="font-mono tabular-nums">{formatDiameterKm(body.diameterKm, unitSystem)}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">Mass</div>
+                        <div className="font-mono tabular-nums">{body.massDisplay}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">Bulk Density</div>
+                        <div className="font-mono tabular-nums">{body.densityGcm3} g/cm³</div>
+                      </div>
+                      {body.gravityMs2 !== undefined && (
+                        <div>
+                          <div className="text-[10px] text-[#EAF3FF]/48">Surface Gravity</div>
+                          <div className="font-mono tabular-nums">{body.gravityMs2} m/s²</div>
+                        </div>
+                      )}
+                      {body.meanTempC !== undefined && (
+                        <div>
+                          <div className="text-[10px] text-[#EAF3FF]/48">Mean Temperature</div>
+                          <div className="font-mono tabular-nums">{formatTempC(body.meanTempC, unitSystem)}</div>
+                        </div>
+                      )}
+                      {body.albedo !== undefined && (
+                        <div>
+                          <div className="text-[10px] text-[#EAF3FF]/48">
+                            Albedo<TermHint term="Albedo" />
+                          </div>
+                          <div className="font-mono tabular-nums">{body.albedo}</div>
+                        </div>
                       )}
                     </div>
+                    <div className="border-t border-[#EAF3FF]/10 pt-2.5">
+                      <div className="text-[10px] text-[#EAF3FF]/48">Composition</div>
+                      <p className="mt-0.5 text-[#EAF3FF]/78 leading-relaxed">{body.composition}</p>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-[#EAF3FF]/48">Atmosphere</div>
+                      <p className="mt-0.5 text-[#EAF3FF]/78 leading-relaxed">{body.atmosphereSummary}</p>
+                    </div>
                   </div>
-                ))}
-              </div>
+                )}
 
-              <div className="mt-5 border-t border-[#EAF3FF]/10 pt-4 space-y-2">
-                {body.highlights.map((h, i) => (
-                  <p key={i} className="text-xs leading-relaxed text-[#EAF3FF]/66">
-                    {h}
-                  </p>
-                ))}
+                {tab === 'orbital' && (
+                  <div className="space-y-2.5 text-xs">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">
+                          Orbital Distance<TermHint term="Semi-Major Axis" />
+                        </div>
+                        <div className="font-mono tabular-nums">{body.orbitalDistanceLabel}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">Orbital Period</div>
+                        <div className="font-mono tabular-nums">{body.orbitalPeriodLabel}</div>
+                      </div>
+                      {body.orbit && (
+                        <>
+                          <div>
+                            <div className="text-[10px] text-[#EAF3FF]/48">
+                              Eccentricity<TermHint term="Eccentricity" />
+                            </div>
+                            <div className="font-mono tabular-nums">{body.orbit.eccentricity.toFixed(4)}</div>
+                          </div>
+                          <div>
+                            <div className="text-[10px] text-[#EAF3FF]/48">
+                              Inclination<TermHint term="Inclination" />
+                            </div>
+                            <div className="font-mono tabular-nums">{body.orbit.inclinationDeg.toFixed(2)}°</div>
+                          </div>
+                        </>
+                      )}
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">
+                          Rotation<TermHint term="Retrograde" />
+                        </div>
+                        <div className="font-mono tabular-nums">{body.rotationLabel}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-[#EAF3FF]/48">Axial Tilt</div>
+                        <div className="font-mono tabular-nums">{body.axialTiltDeg.toFixed(2)}°</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {tab === 'science' && (
+                  <div className="space-y-3 text-xs">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-[0.08em] text-[#EAF3FF]/48">Key Highlights</div>
+                      <ul className="mt-1.5 space-y-1.5 text-[#EAF3FF]/78 leading-relaxed">
+                        {body.highlights.map((h, i) => (
+                          <li key={i}>• {h}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="border-t border-[#EAF3FF]/10 pt-2.5">
+                      <div className="text-[10px] uppercase tracking-[0.08em] text-[#EAF3FF]/48">Discovery</div>
+                      <p className="mt-1 text-[#EAF3FF]/76 leading-relaxed">{body.discoveryHistory}</p>
+                    </div>
+                    <div className="border-t border-[#EAF3FF]/10 pt-2.5">
+                      <div className="text-[10px] uppercase tracking-[0.08em] text-[#EAF3FF]/48">Notable Missions</div>
+                      <p className="mt-1 text-[#EAF3FF]/76">{body.notableMissions.join(' · ')}</p>
+                    </div>
+                  </div>
+                )}
+
+                {tab === 'sources' && (
+                  <div className="space-y-2.5 text-xs">
+                    <div>
+                      <div className="text-[10px] text-[#EAF3FF]/48">Primary Data Source</div>
+                      <div className="mt-0.5 text-[#55C7FF]/90">{body.dataSource}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-[#EAF3FF]/48">Reference Epoch / Date</div>
+                      <div className="mt-0.5 font-mono text-[#EAF3FF]/80">{body.dataDate}</div>
+                    </div>
+                    <div className="border-t border-[#EAF3FF]/10 pt-2.5">
+                      <div className="text-[10px] text-[#EAF3FF]/48">Model Limitations &amp; Visual Notes</div>
+                      <p className="mt-1 text-[#EAF3FF]/68 leading-relaxed">{body.modelLimitations}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button
@@ -97,74 +357,103 @@ export function BodyInfoPanel() {
                   playSubtleTone(440, 0.08);
                   selectBody(null);
                 }}
-                className="mt-5 flex w-full items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium tracking-[0.06em] text-[#EAF3FF] border border-[#EAF3FF]/20 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] transition-colors cursor-pointer"
+                className="mt-5 flex w-full items-center justify-center gap-2 py-2 px-4 text-xs font-medium tracking-[0.06em] text-[#EAF3FF] border border-[#EAF3FF]/20 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                Return to Universe
+                Solar System Overview
               </button>
             </>
           )}
 
-          {!body && region && (
+          {/* ================= NEBULA ================= */}
+          {nebula && (
             <>
-              <div className="flex items-start justify-between gap-3">
+              <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]">
+                {nebula.classification} · {nebula.designation}
+              </div>
+              <h2 className="mt-1 text-2xl font-medium text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
+                {nebula.name}
+              </h2>
+              <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">{nebula.description}</p>
+              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#EAF3FF]/10 pt-3 text-xs">
                 <div>
-                  <div className="text-[11px] text-[#EAF3FF]/55 tracking-[0.04em]">
-                    {region.category} · {region.catalog}
-                  </div>
-                  <h2
-                    className="mt-1 text-2xl font-medium tracking-[0.02em] text-[#EAF3FF]"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    {region.name}
-                  </h2>
+                  <div className="text-[10px] text-[#EAF3FF]/48">Constellation</div>
+                  <div className="text-[#EAF3FF]">{nebula.constellation}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-[#EAF3FF]/48">Distance</div>
+                  <div className="font-mono text-[#EAF3FF]">{nebula.distanceLy}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-[#EAF3FF]/48">Physical Span</div>
+                  <div className="font-mono text-[#EAF3FF]">{nebula.physicalSpan}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-[#EAF3FF]/48">Coordinates</div>
+                  <div className="font-mono text-[10px] text-[#EAF3FF]/80">{nebula.coordinates}</div>
                 </div>
               </div>
-
-              <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">
-                {region.description}
-              </p>
-
-              <div className="mt-4 pt-3 border-t border-[#EAF3FF]/10 text-[11px] text-[#55C7FF]/85">
-                {region.referenceNote}
+              <ul className="mt-3 border-t border-[#EAF3FF]/10 pt-3 space-y-1.5 text-xs text-[#EAF3FF]/70">
+                {nebula.physicalCharacteristics.map((c, i) => <li key={i}>• {c}</li>)}
+              </ul>
+              <div className="mt-3 border-t border-[#EAF3FF]/10 pt-2.5 text-[11px] text-[#55C7FF]/75">
+                {nebula.imageryDisclaimer}
               </div>
+            </>
+          )}
 
-              <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-[#EAF3FF]/10 pt-4">
+          {/* ================= MILKY WAY ================= */}
+          {mwRegion && (
+            <>
+              <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]">{mwRegion.category}</div>
+              <h2 className="mt-1 text-2xl font-medium text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
+                {mwRegion.name}
+              </h2>
+              <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">{mwRegion.description}</p>
+              <div className="mt-4 border-t border-[#EAF3FF]/10 pt-3">
+                <div className="text-[10px] text-[#EAF3FF]/48">Galactocentric Distance</div>
+                <div className="text-sm font-mono text-[#EAF3FF]">{mwRegion.distanceFromCenterLy}</div>
+              </div>
+              <ul className="mt-3 space-y-1.5 text-xs text-[#EAF3FF]/72">
+                {mwRegion.facts.map((f, i) => <li key={i}>• {f}</li>)}
+              </ul>
+              <div className="mt-4 border-t border-[#EAF3FF]/10 pt-2.5 text-[11px] text-[#55C7FF]/78">
+                Scientific 3D visualization based on radio, Spitzer/2MASS infrared, and Gaia astrometry.
+              </div>
+            </>
+          )}
+
+          {/* ================= DEEP SPACE ================= */}
+          {dsRegion && (
+            <>
+              <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]">
+                {dsRegion.category} · {dsRegion.catalog}
+              </div>
+              <h2 className="mt-1 text-2xl font-medium text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
+                {dsRegion.name}
+              </h2>
+              <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">{dsRegion.description}</p>
+              <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[#EAF3FF]/10 pt-3 text-xs">
                 <div>
-                  <div className="text-[11px] text-[#EAF3FF]/48">Estimated Distance</div>
-                  <div className="mt-0.5 text-sm font-mono tabular-nums text-[#EAF3FF]">
-                    {region.distance}
-                  </div>
+                  <span className="text-[#EAF3FF]/48">Distance: </span>
+                  <span className="font-mono text-[#EAF3FF]">{dsRegion.distance}</span>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[#EAF3FF]/48">Physical Span</div>
-                  <div className="mt-0.5 text-sm font-mono tabular-nums text-[#EAF3FF]">
-                    {region.scale}
-                  </div>
+                  <span className="text-[#EAF3FF]/48">Scale: </span>
+                  <span className="font-mono text-[#EAF3FF]">{dsRegion.scale}</span>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[#EAF3FF]/48">Coordinates</div>
-                  <div className="mt-0.5 text-xs font-mono tabular-nums text-[#EAF3FF]/82">
-                    {region.coordinates}
-                  </div>
+                  <span className="text-[#EAF3FF]/48">Coordinates: </span>
+                  <span className="font-mono text-[#EAF3FF]/82">{dsRegion.coordinates}</span>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[#EAF3FF]/48">Composition</div>
-                  <div className="mt-0.5 text-xs text-[#EAF3FF]/74">{region.composition}</div>
+                  <span className="text-[#EAF3FF]/48">Composition: </span>
+                  <span className="text-[#EAF3FF]/76">{dsRegion.composition}</span>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playSubtleTone(440, 0.08);
-                  setMode('universe');
-                }}
-                className="mt-5 flex w-full items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium tracking-[0.06em] text-[#EAF3FF] border border-[#EAF3FF]/20 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Return to Universe
-              </button>
+              <div className="mt-3 border-t border-[#EAF3FF]/10 pt-2.5 text-[11px] text-[#55C7FF]/80">
+                {dsRegion.referenceNote}
+              </div>
             </>
           )}
         </motion.aside>

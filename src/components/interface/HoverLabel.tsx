@@ -1,33 +1,44 @@
+import { useEffect, useRef } from 'react';
+import { getSolarBodyById } from '@/src/data/solarSystemData';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
-import { getBodyById } from '@/src/data/celestialData';
 
 export function HoverLabel() {
   const hoveredBodyId = useOrbitalStore((s) => s.hoveredBodyId);
-  const selectedBodyId = useOrbitalStore((s) => s.selectedBodyId);
-  const mode = useOrbitalStore((s) => s.mode);
   const introVisible = useOrbitalStore((s) => s.introVisible);
+  const mode = useOrbitalStore((s) => s.mode);
+  const ref = useRef<HTMLDivElement>(null);
 
-  if (introVisible || mode !== 'universe' || !hoveredBodyId || hoveredBodyId === selectedBodyId) {
-    return null;
-  }
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (ref.current) {
+        ref.current.style.transform = `translate3d(${e.clientX + 16}px, ${e.clientY + 14}px, 0)`;
+      }
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
 
-  const body = getBodyById(hoveredBodyId);
-  if (!body) return null;
+  const body = mode === 'solar-system' && !introVisible ? getSolarBodyById(hoveredBodyId) : undefined;
 
   return (
     <div
-      className="pointer-events-none fixed top-20 left-1/2 z-20 -translate-x-1/2 px-4 py-1.5 border border-[#EAF3FF]/16 text-center"
-      style={{ backgroundColor: 'rgba(8, 13, 32, 0.84)' }}
+      ref={ref}
+      className={`pointer-events-none fixed left-0 top-0 z-40 transition-opacity duration-150 ${
+        body ? 'opacity-100' : 'opacity-0'
+      }`}
+      aria-hidden="true"
     >
-      <div
-        className="text-sm font-medium tracking-[0.06em] text-[#EAF3FF]"
-        style={{ fontFamily: 'var(--font-display)' }}
-      >
-        {body.name}
-      </div>
-      <div className="text-[11px] text-[#EAF3FF]/55">
-        {body.classification} · Click to inspect
-      </div>
+      {body && (
+        <div
+          className="border border-[#EAF3FF]/18 px-2.5 py-1.5"
+          style={{ backgroundColor: 'rgba(8, 13, 32, 0.90)' }}
+        >
+          <div className="text-xs font-medium text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
+            {body.name}
+          </div>
+          <div className="text-[10px] text-[#EAF3FF]/58">{body.classification}</div>
+        </div>
+      )}
     </div>
   );
 }
