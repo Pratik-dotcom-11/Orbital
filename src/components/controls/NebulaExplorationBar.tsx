@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,6 +13,11 @@ import {
 } from 'lucide-react';
 import { getNebulaById, getNebulaStageAtProgress } from '@/src/data/nebulaData';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
+import {
+  getLiveNebulaScrollProgress,
+  setLiveNebulaScrollProgress,
+  subscribeLiveNebulaScroll,
+} from '@/src/utils/nebulaScrollState';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
 
 /**
@@ -44,7 +49,22 @@ export function NebulaExplorationBar() {
   const triggerCamera = useOrbitalStore((s) => s.triggerCamera);
 
   const trackRef = useRef<HTMLDivElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLSpanElement>(null);
+  const pctRef = useRef<HTMLSpanElement>(null);
   const draggingRef = useRef(false);
+
+  // Drive progress rail, thumb & percentage at 60fps directly via DOM refs (0 React re-renders!)
+  useEffect(() => {
+    const paint = (p: number) => {
+      const pct = `${(p * 100).toFixed(1)}%`;
+      if (fillRef.current) fillRef.current.style.width = pct;
+      if (thumbRef.current) thumbRef.current.style.left = pct;
+      if (pctRef.current) pctRef.current.textContent = `${Math.round(p * 100)}%`;
+    };
+    paint(getLiveNebulaScrollProgress());
+    return subscribeLiveNebulaScroll(paint);
+  }, [activeNebulaId, mode, introVisible, activePanel]);
 
   const updateProgressFromClientX = useCallback(
     (clientX: number) => {
@@ -53,6 +73,7 @@ export function NebulaExplorationBar() {
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0) return;
       const next = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      setLiveNebulaScrollProgress(next, true);
       setScrollProgress(next);
       // Clear manual override via progress update & sync stage feature
       if (useOrbitalStore.getState().nebulaExploreMode !== 'guided') {
@@ -292,6 +313,7 @@ export function NebulaExplorationBar() {
           {/* Base rail */}
           <div className="relative w-full h-[2px] bg-[#EAF3FF]/18">
             <div
+              ref={fillRef}
               className="absolute inset-y-0 left-0 bg-[#55C7FF]"
               style={{ width: `${Math.round(scrollProgress * 1000) / 10}%` }}
             />
@@ -314,13 +336,17 @@ export function NebulaExplorationBar() {
             })}
             {/* Active thumb */}
             <span
+              ref={thumbRef}
               className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[9px] h-[9px] border border-[#EAF3FF] bg-[#55C7FF]"
               style={{ left: `${scrollProgress * 100}%` }}
             />
           </div>
         </div>
 
-        <span className="font-mono tabular-nums text-[9px] text-[#EAF3FF]/70 w-7 text-right shrink-0">
+        <span
+          ref={pctRef}
+          className="font-mono tabular-nums text-[9px] text-[#EAF3FF]/70 w-7 text-right shrink-0"
+        >
           {Math.round(scrollProgress * 100)}%
         </span>
       </div>

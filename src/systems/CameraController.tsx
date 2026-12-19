@@ -14,6 +14,7 @@ import { getDeepSpaceRegionById, getMilkyWayRegionById } from '@/src/data/galaxy
 import { latLonToLocalSpherePoint } from '@/src/data/earthGeographyData';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { getLiveBodyPosition } from '@/src/utils/bodyPositions';
+import { getLiveNebulaScrollProgress, markNebulaCameraMotion } from '@/src/utils/nebulaScrollState';
 
 const _targetVec = new THREE.Vector3();
 const _sunDir = new THREE.Vector3();
@@ -149,10 +150,20 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       guidedDragActiveRef.current = false;
       parallaxBaseTargetRef.current.copy(controls.target);
     };
+    const onChange = () => {
+      if (
+        (userInteractingRef.current || guidedDragActiveRef.current) &&
+        useOrbitalStore.getState().mode === 'nebulas'
+      ) {
+        markNebulaCameraMotion();
+      }
+    };
     controls.addEventListener('start', onStart);
+    controls.addEventListener('change', onChange);
     controls.addEventListener('end', onEnd);
     return () => {
       controls.removeEventListener('start', onStart);
+      controls.removeEventListener('change', onChange);
       controls.removeEventListener('end', onEnd);
     };
   }, [setCinematicMode]);
@@ -164,7 +175,7 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     } else if (mode === 'milky-way') {
       minDistanceRef.current = 8.0;
     } else if (mode === 'nebulas') {
-      minDistanceRef.current = 2.2;
+      minDistanceRef.current = 11.5;
     } else if (mode === 'deep-space') {
       minDistanceRef.current = 6.5;
     } else if (selectedBodyId) {
@@ -181,14 +192,20 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     }
     if (controlsRef.current) {
       controlsRef.current.minDistance = minDistanceRef.current;
-      controlsRef.current.maxDistance = trueScaleDistances && mode === 'solar-system' ? 1800 : 220;
+      controlsRef.current.maxDistance =
+        mode === 'nebulas'
+          ? 46
+          : trueScaleDistances && mode === 'solar-system'
+            ? 1800
+            : 220;
     }
   }, [mode, selectedBodyId, scaleMode, trueScaleDistances]);
 
-  // Update far clipping plane smoothly when toggling True Scale Distances
+  // Update near/far clipping planes cleanly per environment
   useEffect(() => {
     if (camera instanceof THREE.PerspectiveCamera) {
-      camera.far = trueScaleDistances && mode === 'solar-system' ? 4500 : 850;
+      camera.near = mode === 'nebulas' ? 0.25 : 0.1;
+      camera.far = trueScaleDistances && mode === 'solar-system' ? 4500 : mode === 'nebulas' ? 600 : 850;
       camera.updateProjectionMatrix();
     }
   }, [camera, mode, trueScaleDistances]);
@@ -263,7 +280,7 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       if (mode === 'nebulas') {
         const neb = getNebulaById(cameraCommand.targetId ?? 'orion-m42');
         guidedManualOverrideRef.current = false;
-        lastGuidedProgressRef.current = useOrbitalStore.getState().nebulaScrollProgress;
+        lastGuidedProgressRef.current = getLiveNebulaScrollProgress();
         animateCamera(neb.cameraPosition, neb.cameraTarget, 1.4, true);
       } else if (mode === 'milky-way') {
         const reg = getMilkyWayRegionById(cameraCommand.targetId ?? 'mw-overview');
@@ -279,6 +296,18 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     ) {
       if (mode === 'nebulas') {
         guidedManualOverrideRef.current = true;
+        _tA.set(...cameraCommand.target);
+        _pA.set(...cameraCommand.position);
+        _zoomDir.subVectors(_pA, _tA);
+        const d = _zoomDir.length();
+        const safeMin = 11.5;
+        if (d < safeMin) {
+          if (d < 0.01) _zoomDir.set(0, 0, 1);
+          _zoomDir.normalize().multiplyScalar(safeMin).add(_tA);
+          animateCamera(_zoomDir, _tA, 1.3, true);
+          clearCameraCommand();
+          return;
+        }
       }
       animateCamera(cameraCommand.position, cameraCommand.target, 1.3, true);
     } else if (
@@ -351,7 +380,7 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     ) {
       const s = useOrbitalStore.getState();
       if (s.nebulaExploreMode === 'guided' && !s.nebulaGuidedPaused) {
-        const progress = s.nebulaScrollProgress;
+        const progress = getLiveNebulaScrollProgress();
         const progressDelta = Math.abs(progress - lastGuidedProgressRef.current);
 
         // If user scrolls or scrubs the progress bar, seamlessly resume guided camera control
@@ -444,8 +473,8 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       panSpeed={0.65}
       rotateSpeed={0.55}
       zoomSpeed={0.85}
-      minDistance={mode === 'nebulas' ? 2.2 : 4.25}
-      maxDistance={220}
+      minDistance={mode === 'nebulas' ? 11.5 : 4.25}
+      maxDistance={mode === 'nebulas' ? 46 : 220}
       minPolarAngle={0.06}
       maxPolarAngle={Math.PI - 0.06}
       touches={{

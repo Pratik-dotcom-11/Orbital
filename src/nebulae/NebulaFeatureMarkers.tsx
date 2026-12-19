@@ -4,6 +4,7 @@ import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import type { NebulaFeature, NebulaSpec } from '@/src/data/nebulaData';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
+import { getLiveNebulaScrollProgress } from '@/src/utils/nebulaScrollState';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
 
 interface NebulaFeatureMarkersProps {
@@ -39,7 +40,6 @@ function SingleFeatureMarker({
   reducedMotion: boolean;
 }) {
   const exploreMode = useOrbitalStore((s) => s.nebulaExploreMode);
-  const scrollProgress = useOrbitalStore((s) => s.nebulaScrollProgress);
   const selectedId = useOrbitalStore((s) => s.selectedNebulaFeatureId);
   const hoveredId = useOrbitalStore((s) => s.hoveredNebulaFeatureId);
   const markersVisible = useOrbitalStore((s) => s.nebulaMarkersVisible);
@@ -55,6 +55,7 @@ function SingleFeatureMarker({
   const outerRingRef = useRef<THREE.Mesh>(null);
   const pulseRingRef = useRef<THREE.Mesh>(null);
   const coreDotRef = useRef<THREE.Mesh>(null);
+  const labelDivRef = useRef<HTMLDivElement>(null);
 
   const ringGeo = useMemo(() => new THREE.RingGeometry(0.18, 0.225, 32), []);
   const pulseGeo = useMemo(() => new THREE.RingGeometry(0.27, 0.305, 32), []);
@@ -72,6 +73,7 @@ function SingleFeatureMarker({
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
+    const scrollProgress = getLiveNebulaScrollProgress();
     const reveal = getMarkerRevealFactor(feature, exploreMode, scrollProgress, isSelected, isHovered);
     const visOpacity = markersVisible || isSelected || isHovered ? reveal : 0;
 
@@ -101,6 +103,17 @@ function SingleFeatureMarker({
       } else {
         pulseRingRef.current.visible = false;
       }
+    }
+
+    if (labelDivRef.current) {
+      const inStageWindow =
+        exploreMode === 'guided' &&
+        scrollProgress >= feature.revealRange[0] - 0.04 &&
+        scrollProgress <= feature.revealRange[1] + 0.14;
+      const shouldShow =
+        isSelected || isHovered || (markersVisible && (inStageWindow || scrollProgress >= 0.88));
+      labelDivRef.current.style.opacity = shouldShow ? '1' : '0';
+      labelDivRef.current.style.visibility = shouldShow ? 'visible' : 'hidden';
     }
   });
 
@@ -147,13 +160,6 @@ function SingleFeatureMarker({
       setHovered(null);
     }
   };
-
-  // Show contextual floating label when hovered, selected, or revealed near/after its stage
-  const inStageWindow =
-    exploreMode === 'guided' &&
-    scrollProgress >= feature.revealRange[0] - 0.04 &&
-    scrollProgress <= feature.revealRange[1] + 0.14;
-  const showLabel = isSelected || isHovered || (markersVisible && (inStageWindow || scrollProgress >= 0.88));
 
   const ringColor = isSelected ? '#55C7FF' : isHovered ? '#EAF3FF' : accentColor;
 
@@ -207,33 +213,35 @@ function SingleFeatureMarker({
         />
       </mesh>
 
-      {/* Clean astronomical label — solid translucent fill, ZERO backdrop-filter */}
-      {showLabel && (
-        <Html
-          position={[0, isSelected ? 0.56 : 0.44, 0]}
-          center
-          distanceFactor={20}
-          style={{ pointerEvents: 'none' }}
-          zIndexRange={[10, 0]}
+      {/* Clean astronomical label — toggled via direct DOM ref, zero React re-renders per frame */}
+      <Html
+        position={[0, isSelected ? 0.56 : 0.44, 0]}
+        center
+        distanceFactor={20}
+        style={{ pointerEvents: 'none' }}
+        zIndexRange={[10, 0]}
+      >
+        <div
+          ref={labelDivRef}
+          className="whitespace-nowrap px-2 py-0.5 border text-[10px] tracking-[0.06em] uppercase select-none"
+          style={{
+            opacity: isSelected || isHovered ? 1 : 0,
+            visibility: isSelected || isHovered ? 'visible' : 'hidden',
+            transition: 'opacity 140ms ease',
+            backgroundColor: isSelected
+              ? 'rgba(8, 13, 32, 0.94)'
+              : 'rgba(8, 13, 32, 0.80)',
+            borderColor: isSelected
+              ? 'rgba(85, 199, 255, 0.85)'
+              : isHovered
+                ? 'rgba(234, 243, 255, 0.55)'
+                : 'rgba(234, 243, 255, 0.24)',
+            color: isSelected ? '#55C7FF' : '#EAF3FF',
+          }}
         >
-          <div
-            className="whitespace-nowrap px-2 py-0.5 border text-[10px] tracking-[0.06em] uppercase select-none transition-opacity"
-            style={{
-              backgroundColor: isSelected
-                ? 'rgba(8, 13, 32, 0.94)'
-                : 'rgba(8, 13, 32, 0.80)',
-              borderColor: isSelected
-                ? 'rgba(85, 199, 255, 0.85)'
-                : isHovered
-                  ? 'rgba(234, 243, 255, 0.55)'
-                  : 'rgba(234, 243, 255, 0.24)',
-              color: isSelected ? '#55C7FF' : '#EAF3FF',
-            }}
-          >
-            {feature.label}
-          </div>
-        </Html>
-      )}
+          {feature.label}
+        </div>
+      </Html>
     </group>
   );
 }

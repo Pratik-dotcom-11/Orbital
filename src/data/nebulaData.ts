@@ -122,7 +122,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
     imageryDisclaimer:
       'Based on genuine NASA/ESA Hubble mosaic (heic0601a). Depth relief and parallax veils are an artistic 2.5D visualization, not a measured 3D scan.',
     referenceSources: ['NASA/ESA Hubble (heic0601a)', 'NASA Science (M42)', 'STScI Orion Treasury'],
-    cameraPosition: [0.4, 0.8, 22.5],
+    cameraPosition: [0.4, 0.9, 24.5],
     cameraTarget: [0, 0, 0],
     features: [
       {
@@ -145,7 +145,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Blue-Violet Reflection Region',
         kind: 'cloud',
         position: [3.2, -3.4, 0.4],
-        cameraPosition: [5.2, -4.0, 11.4],
+        cameraPosition: [6.7, -5.2, 14.8],
         hint: 'Fine dust grains scattering short-wavelength blue starlight',
         description:
           'Delicate lavender and blue-violet veils where micron-sized silicate and carbon dust grains scatter light from nearby hot O- and B-type stars.',
@@ -160,7 +160,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Dark Dust Bay (M43)',
         kind: 'dust',
         position: [-3.8, 3.6, 0.9],
-        cameraPosition: [-5.6, 4.2, 11.6],
+        cameraPosition: [-7.1, 5.3, 14.7],
         hint: 'Dense dark dust lanes framing De Mairan’s Nebula (M43)',
         description:
           'A prominent foreground ridge of cold, opaque molecular dust known as the "Fishmouth" that separates M42 from the smaller glowing cavity of M43.',
@@ -175,7 +175,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Central Ionized Cavity',
         kind: 'cavity',
         position: [0.4, 0.6, -0.5],
-        cameraPosition: [1.8, 1.4, 10.6],
+        cameraPosition: [2.4, 1.9, 16.2],
         hint: 'Blister-like glowing cavern carved out of the molecular cloud',
         description:
           'A vast concave bowl of superheated plasma glowing in hydrogen, oxygen, and nitrogen emission lines as UV radiation strips electrons from surrounding gas.',
@@ -190,7 +190,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Trapezium Star Cluster',
         kind: 'star',
         position: [-0.3, -0.8, -0.6],
-        cameraPosition: [0.6, -0.2, 7.2],
+        cameraPosition: [0.8, -0.3, 15.7],
         hint: 'Young central OB star quartet powering the entire nebula',
         description:
           'A tight, newborn open cluster dominated by four blazing massive stars arranged in a trapezoid, including Theta¹ Orionis C.',
@@ -205,7 +205,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Embedded Young Stars',
         kind: 'star',
         position: [-3.1, -2.5, 0.2],
-        cameraPosition: [-4.6, -2.8, 8.8],
+        cameraPosition: [-6.2, -3.8, 14.0],
         hint: 'Dense nursery of newborn stars and protoplanetary disks',
         description:
           'Dozens of infant stars—many surrounded by dusty teardrop-shaped cocoons known as proplyds—clustered inside the bright southwestern ridge.',
@@ -223,7 +223,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Complete M42 blister cavern & outer Orion Molecular Cloud',
         progressStart: 0.0,
         progressEnd: 0.16,
-        cameraPosition: [0.4, 0.8, 22.5],
+        cameraPosition: [0.4, 0.9, 24.5],
         cameraTarget: [0, 0, 0],
       },
       {
@@ -242,7 +242,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Foreground Fishmouth dust bay & blue reflection veils',
         progressStart: 0.34,
         progressEnd: 0.52,
-        cameraPosition: [-4.8, 2.9, 13.0],
+        cameraPosition: [-5.9, 3.5, 15.8],
         cameraTarget: [-1.4, 1.4, 0.2],
         focusFeatureId: 'fishmouth',
       },
@@ -252,7 +252,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Luminous concave cavity illuminated by massive young stars',
         progressStart: 0.52,
         progressEnd: 0.70,
-        cameraPosition: [1.8, 1.0, 10.6],
+        cameraPosition: [2.4, 1.4, 16.2],
         cameraTarget: [0.2, 0.2, -0.4],
         focusFeatureId: 'central-cavity',
       },
@@ -262,7 +262,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Close approach to the blazing Trapezium quartet',
         progressStart: 0.70,
         progressEnd: 0.86,
-        cameraPosition: [0.6, -0.2, 7.2],
+        cameraPosition: [0.8, -0.3, 15.7],
         cameraTarget: [-0.3, -0.8, -0.6],
         focusFeatureId: 'trapezium',
       },
@@ -272,7 +272,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'All six astronomical landmarks open for free inspection',
         progressStart: 0.86,
         progressEnd: 1.0,
-        cameraPosition: [-3.4, -1.6, 13.8],
+        cameraPosition: [-4.1, -1.9, 16.7],
         cameraTarget: [0, 0, 0],
       },
     ],
@@ -310,7 +310,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
     imageryDisclaimer:
       'Uses real Hubble (heic1501a) & JWST NIRCam (weic2216a) imagery. 2.5D pillar depth extrusion is an illustrative reconstruction.',
     referenceSources: ['NASA/ESA Hubble (heic1501a)', 'JWST NIRCam (weic2216a)', 'NASA Science'],
-    cameraPosition: [0.8, 0.9, 22.8],
+    cameraPosition: [0.9, 1.0, 24.5],
     cameraTarget: [0, 0.2, 0],
     features: [
       {
@@ -348,7 +348,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Right Pillar Structure',
         kind: 'pillar',
         position: [2.8, -0.9, 0.9],
-        cameraPosition: [5.1, -0.4, 9.8],
+        cameraPosition: [6.9, -0.5, 14.7],
         hint: 'Compact eastern dust column carved steeply on its sunward face',
         description:
           'The shortest of the three main columns, displaying sharp backlit ridges and dense layered curtains of dark silicate dust.',
@@ -363,7 +363,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Central Pillar Structure',
         kind: 'pillar',
         position: [0.7, 1.3, 1.0],
-        cameraPosition: [2.6, 1.9, 9.2],
+        cameraPosition: [3.5, 2.6, 15.4],
         hint: 'Towering middle dust spire rising straight toward NGC 6611',
         description:
           'A slender, sinuous column crowned by narrow ionized fingers pointing directly toward the ionizing stars outside the frame.',
@@ -378,7 +378,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Left Pillar Crown',
         kind: 'pillar',
         position: [-1.8, 4.4, 1.2],
-        cameraPosition: [-3.4, 4.8, 8.0],
+        cameraPosition: [-4.6, 6.5, 13.4],
         hint: 'Tallest 4–5 light-year column eroding in ultraviolet starlight',
         description:
           'The monumental western pillar rising nearly 5 light-years from base to tip, sculpted into dense glowing turrets at its summit.',
@@ -393,7 +393,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Evaporating Gaseous Globules',
         kind: 'core',
         position: [-2.1, 3.0, 1.3],
-        cameraPosition: [-4.2, 3.2, 6.8],
+        cameraPosition: [-5.7, 4.3, 13.4],
         hint: 'Dense dark EGG knots incubating embryonic stars',
         description:
           'Small, extraordinarily dense pockets of molecular gas ("EGGs") protruding from the surface of the left pillar as thinner gas boils away.',
@@ -408,7 +408,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Embedded Young Stars',
         kind: 'star',
         position: [-0.8, -3.0, 0.8],
-        cameraPosition: [0.8, -3.0, 10.6],
+        cameraPosition: [1.1, -4.1, 15.9],
         hint: 'Emerging stars nestled along the lower molecular shelf',
         description:
           'Dust-shrouded newborn stars glowing brightly near the pillar bases—dramatically revealed when switching to JWST Infrared mode.',
@@ -426,7 +426,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'All three Pillars of Creation framed in H II cavity',
         progressStart: 0.0,
         progressEnd: 0.16,
-        cameraPosition: [0.8, 0.9, 22.8],
+        cameraPosition: [0.9, 1.0, 24.5],
         cameraTarget: [0, 0.2, 0],
       },
       {
@@ -445,7 +445,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Side perspective highlighting foreground pillar depth',
         progressStart: 0.34,
         progressEnd: 0.52,
-        cameraPosition: [5.4, 0.4, 11.4],
+        cameraPosition: [7.2, 0.5, 15.3],
         cameraTarget: [1.2, 0.4, 0.9],
         focusFeatureId: 'pillar-right',
       },
@@ -455,7 +455,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Sinuous middle pillar carved by NGC 6611 radiation',
         progressStart: 0.52,
         progressEnd: 0.70,
-        cameraPosition: [2.4, 1.8, 9.4],
+        cameraPosition: [3.2, 2.4, 15.6],
         cameraTarget: [0.6, 1.2, 1.0],
         focusFeatureId: 'pillar-center',
       },
@@ -465,7 +465,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Intimate look at the Left Pillar crown & EGG globules',
         progressStart: 0.70,
         progressEnd: 0.86,
-        cameraPosition: [-3.8, 3.8, 7.2],
+        cameraPosition: [-5.1, 5.1, 13.4],
         cameraTarget: [-2.0, 3.6, 1.2],
         focusFeatureId: 'pillar-tall',
       },
@@ -475,7 +475,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Full interactive Pillars map — try Infrared mode!',
         progressStart: 0.86,
         progressEnd: 1.0,
-        cameraPosition: [-2.2, 0.8, 14.5],
+        cameraPosition: [-2.6, 0.9, 17.2],
         cameraTarget: [0, 0.5, 0.6],
       },
     ],
@@ -511,7 +511,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
     imageryDisclaimer:
       'Uses real JWST NIRCam Cosmic Cliffs release (weic2205a). Depth relief and parallax layers are an illustrative 2.5D visualization.',
     referenceSources: ['JWST NIRCam (weic2205a)', 'STScI / NASA / ESA / CSA', 'NASA Science'],
-    cameraPosition: [0, 0.8, 22.8],
+    cameraPosition: [0.0, 0.9, 24.5],
     cameraTarget: [0, -0.2, 0],
     features: [
       {
@@ -519,7 +519,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Ionized Gas Cavity',
         kind: 'cavity',
         position: [1.5, 3.6, -0.9],
-        cameraPosition: [2.2, 4.2, 13.8],
+        cameraPosition: [2.6, 5.0, 16.4],
         hint: 'Clear blue upper cavity swept clean by blistering UV winds',
         description:
           'A cavernous region above the cliffs hollowed out by intense ultraviolet radiation and stellar winds from massive young stars in NGC 3324.',
@@ -534,7 +534,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Sculpted Dust Walls',
         kind: 'dust',
         position: [5.2, -1.6, 1.0],
-        cameraPosition: [6.8, -0.8, 11.4],
+        cameraPosition: [8.7, -1.0, 14.6],
         hint: 'Golden-amber infrared dust slopes layered in steep relief',
         description:
           'Sweeping lower slopes of dense cosmic dust lit in warm amber and copper tones by embedded young stars glowing from within.',
@@ -549,7 +549,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Cosmic Cliffs Ridge',
         kind: 'rim',
         position: [0.0, 0.3, 0.9],
-        cameraPosition: [0.8, 1.4, 9.6],
+        cameraPosition: [1.1, 1.9, 16.1],
         hint: 'Towering 7-light-year gas wall carved by blazing UV radiation',
         description:
           'The dramatic undulating rim where the blistering ionized cavity collides head-on with cold dense molecular gas of the Carina complex.',
@@ -564,7 +564,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Western Peak Spire',
         kind: 'pillar',
         position: [-7.2, 2.0, 1.1],
-        cameraPosition: [-8.6, 2.6, 9.8],
+        cameraPosition: [-11.0, 3.3, 13.4],
         hint: 'Towering mountain-like dust pinnacle on the western rim',
         description:
           'A sharp, protruding dust pillar along the western border of NGC 3324, carved into craggy luminous peaks by relentless stellar radiation.',
@@ -579,7 +579,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Protostellar Structures',
         kind: 'star',
         position: [-2.6, -2.1, 1.0],
-        cameraPosition: [-3.4, -1.6, 8.8],
+        cameraPosition: [-4.6, -2.2, 15.0],
         hint: 'Active knots of nascent stars buried beneath the ridge',
         description:
           'Dense pockets of collapsing gas and dust dotted with bright infrared beacons—newborn stars still shrouded by their birth cocoons.',
@@ -594,7 +594,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Eastern Ridge Outcrop',
         kind: 'cloud',
         position: [7.6, 1.2, 0.5],
-        cameraPosition: [9.0, 1.8, 12.2],
+        cameraPosition: [9.0, 1.8, 13.8],
         hint: 'Eastern arc extending deeper into the giant Carina complex',
         description:
           'Curving backlit terraces of gas streaming upward as radiation erodes the far eastern edge of the Cosmic Cliffs panorama.',
@@ -612,7 +612,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Complete widescreen JWST Cosmic Cliffs panorama',
         progressStart: 0.0,
         progressEnd: 0.16,
-        cameraPosition: [0, 0.8, 22.8],
+        cameraPosition: [0.0, 0.9, 24.5],
         cameraTarget: [0, -0.2, 0],
       },
       {
@@ -631,7 +631,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Golden dust slopes sweeping along the eastern cliff wall',
         progressStart: 0.34,
         progressEnd: 0.52,
-        cameraPosition: [6.8, -0.2, 12.8],
+        cameraPosition: [8.1, -0.2, 15.3],
         cameraTarget: [4.2, -0.8, 0.8],
         focusFeatureId: 'dust-walls',
       },
@@ -641,7 +641,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Dramatic 7-light-year glowing edge of ionized gas',
         progressStart: 0.52,
         progressEnd: 0.70,
-        cameraPosition: [0.8, 1.4, 9.6],
+        cameraPosition: [1.1, 1.9, 16.1],
         cameraTarget: [0.0, 0.3, 0.9],
         focusFeatureId: 'cosmic-cliffs',
       },
@@ -651,7 +651,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Western peak spire & embedded protostellar nurseries',
         progressStart: 0.70,
         progressEnd: 0.86,
-        cameraPosition: [-8.2, 2.4, 10.2],
+        cameraPosition: [-10.5, 3.1, 13.4],
         cameraTarget: [-6.4, 1.4, 1.0],
         focusFeatureId: 'eta-carinae',
       },
@@ -699,7 +699,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
     imageryDisclaimer:
       'Uses real Hubble (heic0515a) & JWST NIRCam (weic2326a) imagery. Ellipsoidal shell depth is an artistic 2.5D approximation.',
     referenceSources: ['NASA/ESA Hubble (heic0515a)', 'JWST NIRCam (weic2326a)', 'Chandra X-ray Observatory'],
-    cameraPosition: [0.4, 0.5, 22.0],
+    cameraPosition: [0.4, 0.6, 24.5],
     cameraTarget: [0, 0, 0],
     features: [
       {
@@ -722,7 +722,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Orange-Red Filament Network',
         kind: 'filament',
         position: [3.8, -2.1, 0.7],
-        cameraPosition: [6.0, -2.5, 10.2],
+        cameraPosition: [8.1, -3.4, 14.2],
         hint: 'Tangled supernova ejecta rich in heavy elements',
         description:
           'An intricate lattice of glowing orange, red, and yellow filaments composed of ionized hydrogen, oxygen, sulfur, and iron.',
@@ -737,7 +737,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Interwoven Gas Cage',
         kind: 'filament',
         position: [-2.2, -2.8, 0.6],
-        cameraPosition: [-3.8, -3.4, 10.0],
+        cameraPosition: [-5.1, -4.6, 14.8],
         hint: 'Crossing thermal filaments sculpted by Rayleigh-Taylor instabilities',
         description:
           'Dense finger-like knots formed as light high-energy pulsar winds push violently against heavier overlying supernova debris.',
@@ -752,7 +752,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Inner Synchrotron Emission',
         kind: 'cloud',
         position: [1.5, 1.4, -0.2],
-        cameraPosition: [3.2, 2.0, 9.6],
+        cameraPosition: [4.3, 2.7, 15.3],
         hint: 'Soft blue glow from relativistic electrons spiraling in magnetic fields',
         description:
           'A ghostly, smooth cyan-blue haze produced not by glowing hot gas, but by electrons accelerated near light speed spiraling along magnetic field lines.',
@@ -767,7 +767,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Central Crab Pulsar',
         kind: 'core',
         position: [0.2, 0.0, -0.3],
-        cameraPosition: [0.9, 0.6, 7.2],
+        cameraPosition: [1.2, 0.8, 15.6],
         hint: 'Neutron star spinning 30.2 times every second',
         description:
           'The collapsed, city-sized core of the progenitor star—roughly 20–30 km wide yet packing more mass than our Sun.',
@@ -785,7 +785,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Historic 1054 CE supernova remnant expanding into deep space',
         progressStart: 0.0,
         progressEnd: 0.16,
-        cameraPosition: [0.4, 0.5, 22.0],
+        cameraPosition: [0.4, 0.6, 24.5],
         cameraTarget: [0, 0, 0],
       },
       {
@@ -804,7 +804,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Orange-red ejecta filament web wrapping the interior',
         progressStart: 0.34,
         progressEnd: 0.52,
-        cameraPosition: [5.6, -2.0, 11.4],
+        cameraPosition: [7.4, -2.6, 15.1],
         cameraTarget: [2.2, -1.0, 0.4],
         focusFeatureId: 'filaments',
       },
@@ -814,7 +814,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Relativistic blue glow powered by magnetic winds',
         progressStart: 0.52,
         progressEnd: 0.70,
-        cameraPosition: [2.8, 1.6, 9.6],
+        cameraPosition: [3.8, 2.2, 15.5],
         cameraTarget: [0.8, 0.6, -0.2],
         focusFeatureId: 'synchrotron-glow',
       },
@@ -824,7 +824,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Close-up on the rapidly spinning Crab Pulsar heart',
         progressStart: 0.70,
         progressEnd: 0.86,
-        cameraPosition: [0.9, 0.6, 7.2],
+        cameraPosition: [1.2, 0.8, 15.6],
         cameraTarget: [0.2, 0.0, -0.3],
         focusFeatureId: 'pulsar',
       },
@@ -871,7 +871,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
     imageryDisclaimer:
       'Uses real Hubble (heic1310a) & JWST NIRCam (weic2320b) imagery. Barrel-torus relief depth is an artistic 2.5D visualization.',
     referenceSources: ['NASA/ESA Hubble (heic1310a)', 'JWST NIRCam (weic2320b)', 'NASA Science'],
-    cameraPosition: [0.6, 1.4, 21.5],
+    cameraPosition: [0.7, 1.6, 24.4],
     cameraTarget: [0, 0, 0],
     features: [
       {
@@ -879,7 +879,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Outer Emission Rim',
         kind: 'rim',
         position: [4.2, 0.5, 0.9],
-        cameraPosition: [6.4, 1.4, 11.2],
+        cameraPosition: [8.4, 1.8, 14.7],
         hint: 'Dense clumpy shell of expanding nitrogen, sulfur & hydrogen gas',
         description:
           'The glowing red-orange outer barrel wall composed of cooler ionized nitrogen, sulfur, and hydrogen expelled during the star’s late giant phase.',
@@ -894,7 +894,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Radial Filament Structures',
         kind: 'filament',
         position: [-3.5, 2.2, 0.8],
-        cameraPosition: [-5.6, 3.0, 9.8],
+        cameraPosition: [-7.6, 4.1, 14.0],
         hint: 'Knotted radial streaks sculpted by fast stellar winds',
         description:
           'Intricate spiky radial knots and striations around the inner ring wall—resolved in breathtaking clarity by JWST NIRCam infrared imaging.',
@@ -909,7 +909,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Elliptical Gas Shell',
         kind: 'cloud',
         position: [0.2, 3.1, 0.7],
-        cameraPosition: [1.4, 4.6, 11.4],
+        cameraPosition: [1.9, 6.2, 15.5],
         hint: 'Barrel-shaped torus viewed nearly straight down its polar axis',
         description:
           'Though it appears as a flat ring from Earth, M57 is actually an elongated football-shaped barrel of gas tipped slightly toward our line of sight.',
@@ -924,7 +924,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Inner Ionized Cavity',
         kind: 'cavity',
         position: [-1.2, -0.7, -0.5],
-        cameraPosition: [-2.2, -0.5, 9.4],
+        cameraPosition: [-3.0, -0.7, 15.8],
         hint: 'Translucent turquoise glow from doubly ionized oxygen and helium',
         description:
           'A low-density central chamber filled with doubly ionized helium and oxygen glowing in cool cyan and sapphire tones.',
@@ -939,7 +939,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Central White Dwarf',
         kind: 'core',
         position: [0.0, -0.1, -0.7],
-        cameraPosition: [0.4, 0.7, 7.2],
+        cameraPosition: [0.5, 0.9, 15.7],
         hint: '120,000 K stellar remnant lighting the entire shell',
         description:
           'An Earth-sized carbon-oxygen stellar ember—all that remains of a once Sun-like star’s nuclear-burning core.',
@@ -957,7 +957,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Classic elliptical barrel viewed nearly down its axis',
         progressStart: 0.0,
         progressEnd: 0.16,
-        cameraPosition: [0.6, 1.4, 21.5],
+        cameraPosition: [0.7, 1.6, 24.4],
         cameraTarget: [0, 0, 0],
       },
       {
@@ -976,7 +976,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Radial filaments & glowing equatorial barrel wall',
         progressStart: 0.34,
         progressEnd: 0.52,
-        cameraPosition: [-5.4, 3.2, 11.4],
+        cameraPosition: [-7.1, 4.2, 14.9],
         cameraTarget: [-1.8, 1.2, 0.6],
         focusFeatureId: 'ring-filaments',
       },
@@ -986,7 +986,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Cool turquoise interior of doubly ionized oxygen',
         progressStart: 0.52,
         progressEnd: 0.70,
-        cameraPosition: [-2.2, -0.2, 9.6],
+        cameraPosition: [-3.0, -0.3, 15.9],
         cameraTarget: [-0.6, -0.2, -0.4],
         focusFeatureId: 'inner-cavity',
       },
@@ -996,7 +996,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Looking straight down the barrel at the 120,000 K white dwarf',
         progressStart: 0.70,
         progressEnd: 0.86,
-        cameraPosition: [0.4, 0.7, 7.2],
+        cameraPosition: [0.5, 0.9, 15.7],
         cameraTarget: [0.0, -0.1, -0.7],
         focusFeatureId: 'white-dwarf',
       },
@@ -1006,7 +1006,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Toggle Infrared for JWST filament detail around the rim',
         progressStart: 0.86,
         progressEnd: 1.0,
-        cameraPosition: [3.2, 2.2, 14.2],
+        cameraPosition: [3.8, 2.6, 16.8],
         cameraTarget: [0, 0, 0],
       },
     ],
@@ -1042,7 +1042,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
     imageryDisclaimer:
       'Uses real NASA/ESA Hubble mosaic (opo0432d). Concentric cavity depth is an artistic 2.5D visualization.',
     referenceSources: ['NASA/ESA Hubble (opo0432d)', 'STScI / NASA Science', 'ESO/VISTA'],
-    cameraPosition: [0.3, 0.8, 22.8],
+    cameraPosition: [0.3, 0.9, 24.5],
     cameraTarget: [0, 0, 0],
     features: [
       {
@@ -1065,7 +1065,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Concentric Gas Shells',
         kind: 'cloud',
         position: [-2.8, -3.2, 0.5],
-        cameraPosition: [-4.6, -4.0, 12.2],
+        cameraPosition: [-5.8, -5.0, 15.3],
         hint: 'Nested torus rings viewed near their central axis',
         description:
           'Overlapping tilted loops of glowing gas that together form the unmistakable "Cosmic Eye" appearance seen from Earth.',
@@ -1080,7 +1080,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Cometary Knots',
         kind: 'filament',
         position: [2.2, -1.9, 0.6],
-        cameraPosition: [3.6, -2.2, 8.6],
+        cameraPosition: [4.9, -3.0, 14.6],
         hint: '40,000+ dense radial gas globules with swept-back tails',
         description:
           'Thousands of tadpole-shaped knots lined neatly around the inner edge, each tipped by a bright glowing cusp facing the central star.',
@@ -1095,7 +1095,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Blue-Green Inner Cavity',
         kind: 'cavity',
         position: [1.0, 1.3, -0.5],
-        cameraPosition: [2.2, 1.8, 10.2],
+        cameraPosition: [3.0, 2.4, 15.9],
         hint: 'High-temperature oxygen chamber glowing behind the knots',
         description:
           'The translucent inner basin bathed in blue-green doubly ionized oxygen emission hollowed out by fast central winds.',
@@ -1110,7 +1110,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Central White Dwarf',
         kind: 'core',
         position: [0.1, -0.3, -0.8],
-        cameraPosition: [0.4, 0.2, 7.6],
+        cameraPosition: [0.5, 0.3, 15.8],
         hint: 'Central ionizing stellar remnant inside the deep core',
         description:
           'The faint, intensely hot white dwarf shining at the geometric heart of the Helix—smaller than Earth yet blazing brightly in ultraviolet light.',
@@ -1128,7 +1128,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Complete Helix double-shell structure & surrounding field',
         progressStart: 0.0,
         progressEnd: 0.16,
-        cameraPosition: [0.3, 0.8, 22.8],
+        cameraPosition: [0.3, 0.9, 24.5],
         cameraTarget: [0, 0, 0],
       },
       {
@@ -1147,7 +1147,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Nested rings shaping the famous Cosmic Eye silhouette',
         progressStart: 0.34,
         progressEnd: 0.52,
-        cameraPosition: [-4.4, -3.4, 12.6],
+        cameraPosition: [-5.5, -4.2, 15.7],
         cameraTarget: [-1.4, -1.6, 0.4],
         focusFeatureId: 'concentric-shells',
       },
@@ -1157,7 +1157,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Thousands of wind-swept gas globules ringing the core',
         progressStart: 0.52,
         progressEnd: 0.70,
-        cameraPosition: [3.6, -2.2, 8.6],
+        cameraPosition: [4.9, -3.0, 14.6],
         cameraTarget: [2.2, -1.9, 0.6],
         focusFeatureId: 'cometary-knots',
       },
@@ -1167,7 +1167,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Close approach to the white dwarf inside the oxygen cavity',
         progressStart: 0.70,
         progressEnd: 0.86,
-        cameraPosition: [0.4, 0.2, 7.6],
+        cameraPosition: [0.5, 0.3, 15.8],
         cameraTarget: [0.1, -0.3, -0.8],
         focusFeatureId: 'helix-core',
       },
@@ -1215,7 +1215,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
     imageryDisclaimer:
       'Uses real ESO/VLT optical (eso0202a) & Hubble WFC3 IR (heic1307a) imagery. Foreground silhouette extrusion is an artistic 2.5D visualization.',
     referenceSources: ['ESO / VLT (eso0202a)', 'NASA/ESA Hubble (heic1307a)', 'NASA Science'],
-    cameraPosition: [0.3, 0.5, 22.8],
+    cameraPosition: [0.3, 0.5, 24.5],
     cameraTarget: [0, 0, 0],
     features: [
       {
@@ -1238,7 +1238,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Dense Molecular Cloud Base',
         kind: 'dust',
         position: [0.4, -3.4, 1.1],
-        cameraPosition: [2.2, -3.2, 11.4],
+        cameraPosition: [3.0, -4.3, 15.9],
         hint: 'Thick opaque ridge anchoring Barnard 33 to Orion B',
         description:
           'The cold, heavy lower shelf of the Orion B molecular cloud containing roughly 27 solar masses of gas and dust blocking background starlight.',
@@ -1253,7 +1253,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Illuminated Dust Boundary',
         kind: 'rim',
         position: [-2.1, 0.4, 1.2],
-        cameraPosition: [-4.2, 0.8, 9.6],
+        cameraPosition: [-5.7, 1.1, 15.0],
         hint: 'Silver-crimson edge actively eroding under UV starlight',
         description:
           'The narrow, brightly lit outer rim where ionizing ultraviolet radiation strips away tenuous outer dust layers off the dark silhouette.',
@@ -1268,7 +1268,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Barnard 33 Silhouette',
         kind: 'pillar',
         position: [0.3, 0.3, 1.2],
-        cameraPosition: [1.6, 0.8, 10.6],
+        cameraPosition: [2.2, 1.1, 16.3],
         hint: 'Iconic 3.5-light-year dark column rising from the cloud wall',
         description:
           'A dense tower of cold dust and molecular hydrogen sculpted into its recognizable equestrian profile against the glowing background wall.',
@@ -1283,7 +1283,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Horsehead Crest',
         kind: 'pillar',
         position: [0.1, 2.2, 1.2],
-        cameraPosition: [1.1, 2.8, 8.2],
+        cameraPosition: [1.5, 3.8, 15.1],
         hint: 'UV-eroded upper crown glowing softly against IC 434',
         description:
           'The topmost turbulent ridge facing Sigma Orionis, slowly vaporizing over millions of years—destined to eventually vanish.',
@@ -1298,7 +1298,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Eastern Backlit Ridge',
         kind: 'cloud',
         position: [4.2, -0.8, -0.1],
-        cameraPosition: [6.0, -0.2, 12.6],
+        cameraPosition: [7.4, -0.2, 15.5],
         hint: 'Wispy layered streaks flanking the dark molecular neck',
         description:
           'Soft horizontal filaments along the eastern side of Barnard 33 shaped by magnetic fields threading through the Orion B cloud.',
@@ -1316,7 +1316,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Barnard 33 silhouetted against the crimson IC 434 curtain',
         progressStart: 0.0,
         progressEnd: 0.16,
-        cameraPosition: [0.3, 0.5, 22.8],
+        cameraPosition: [0.3, 0.5, 24.5],
         cameraTarget: [0, 0, 0],
       },
       {
@@ -1335,7 +1335,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Dense molecular base & glowing UV-eroded boundary',
         progressStart: 0.34,
         progressEnd: 0.52,
-        cameraPosition: [-4.0, -0.8, 11.4],
+        cameraPosition: [-5.4, -1.1, 15.8],
         cameraTarget: [-0.8, -0.8, 1.1],
         focusFeatureId: 'dust-boundary',
       },
@@ -1345,7 +1345,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Angled side perspective highlighting foreground depth',
         progressStart: 0.52,
         progressEnd: 0.70,
-        cameraPosition: [2.4, 0.8, 10.6],
+        cameraPosition: [3.2, 1.1, 16.1],
         cameraTarget: [0.3, 0.3, 1.2],
         focusFeatureId: 'b33-silhouette',
       },
@@ -1355,7 +1355,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Intimate look at the eroding Horsehead crest',
         progressStart: 0.70,
         progressEnd: 0.86,
-        cameraPosition: [1.1, 2.8, 8.2],
+        cameraPosition: [1.5, 3.8, 15.1],
         cameraTarget: [0.1, 2.2, 1.2],
         focusFeatureId: 'head-crest',
       },
@@ -1424,7 +1424,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Dark Dust Channel & Wall',
         kind: 'dust',
         position: [2.8, -1.6, 0.9],
-        cameraPosition: [4.6, -1.2, 11.4],
+        cameraPosition: [6.2, -1.6, 15.6],
         hint: 'Sweeping dark and golden-lit dust ridges carved by winds',
         description:
           'A rugged ridge of dark interstellar dust and golden backlit billows dividing the ionized lagoon canyon. The wider Lagoon also hosts the young cluster NGC 6530 just beyond this core frame.',
@@ -1439,7 +1439,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Blue-Violet Ionized Regions',
         kind: 'cavity',
         position: [-2.2, 3.0, -0.3],
-        cameraPosition: [-3.2, 3.4, 11.2],
+        cameraPosition: [-4.3, 4.6, 15.5],
         hint: 'Electric cyan-violet gas cavity blazing above Herschel 36',
         description:
           'High-energy patches of ionized oxygen and scattered blue starlight crowning the upper canyon opening above the central star.',
@@ -1454,7 +1454,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Hourglass Region (Herschel 36)',
         kind: 'core',
         position: [-0.6, 0.6, -0.5],
-        cameraPosition: [-1.2, 1.0, 8.0],
+        cameraPosition: [-1.6, 1.4, 15.7],
         hint: 'Luminous cavity sculpted by star Herschel 36 (~200,000× Sun)',
         description:
           'The dazzling Hourglass heart carved by young massive O-type star Herschel 36, roughly 32 times the mass of our Sun and blazing 200,000 times brighter.',
@@ -1469,7 +1469,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         label: 'Upper Sculpted Pillars',
         kind: 'pillar',
         position: [2.2, 3.4, 0.8],
-        cameraPosition: [3.6, 4.0, 10.6],
+        cameraPosition: [4.9, 5.4, 15.0],
         hint: 'Billowing dust cliffs overhanging the northern Lagoon canyon',
         description:
           'Towering golden-edged billows leaning inward across the upper rim as stellar winds from Herschel 36 gradually erode their tips.',
@@ -1506,7 +1506,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Carved dark dust ridge & backlit golden billows',
         progressStart: 0.34,
         progressEnd: 0.52,
-        cameraPosition: [4.8, -1.0, 12.2],
+        cameraPosition: [6.2, -1.3, 15.8],
         cameraTarget: [1.8, -0.8, 0.8],
         focusFeatureId: 'ngc6530',
       },
@@ -1516,7 +1516,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'High-energy blue-violet cavity crowning the Hourglass',
         progressStart: 0.52,
         progressEnd: 0.70,
-        cameraPosition: [-3.0, 3.0, 11.4],
+        cameraPosition: [-4.1, 4.1, 15.8],
         cameraTarget: [-1.4, 1.8, -0.3],
         focusFeatureId: 'blue-ionized',
       },
@@ -1526,7 +1526,7 @@ export const NEBULA_CATALOG: NebulaSpec[] = [
         summary: 'Close approach to super-luminous star Herschel 36',
         progressStart: 0.70,
         progressEnd: 0.86,
-        cameraPosition: [-1.2, 1.0, 8.0],
+        cameraPosition: [-1.6, 1.4, 15.7],
         cameraTarget: [-0.6, 0.6, -0.5],
         focusFeatureId: 'hourglass',
       },

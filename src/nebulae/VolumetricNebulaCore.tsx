@@ -7,13 +7,15 @@ import {
   getFallbackBlackTexture,
   getFilterModeId,
   getMorphologyId,
+  getNebulaNoiseTexture,
   loadNebulaTexture,
   noopRaycast,
   pruneNebulaTextureCache,
   seeded,
   type NebulaEnvProps,
 } from './nebulaEngine';
-import { NEBULA_RELIEF_FRAGMENT, NEBULA_RELIEF_VERTEX } from './nebulaShaders';
+import { getLiveNebulaScrollProgress, isNebulaInMotion } from '@/src/utils/nebulaScrollState';
+import { NEBULA_VOLUME_FRAGMENT, NEBULA_VOLUME_VERTEX } from './nebulaShaders';
 import { NebulaFeatureMarkers } from './NebulaFeatureMarkers';
 
 interface EmbeddedStarSpec {
@@ -26,46 +28,56 @@ interface EmbeddedStarSpec {
 interface VolumetricNebulaCoreProps extends NebulaEnvProps {
   /** Base physical width in scene units; height computed strictly from imageAspect */
   baseWidth: number;
-  /** Relief Z-displacement amplitude (scaled by user's Gas & Depth slider) */
+  /** Volumetric depth thickness scale (replaces old flat vertex displacement) */
   depthAmplitude: number;
   /** Optional gentle static orientation to showcase 3D barrel/cliff tilt */
   tilt?: [number, number, number];
-  /** Optional gentle idle sway amplitude (0 for crisp silhouette lock like Horsehead) */
+  /** Optional gentle idle sway amplitude */
   swayAmplitude?: number;
   /** Sparse real-coordinate pinpoint landmark stars (Trapezium, white dwarfs, pulsar) */
   landmarkStars?: EmbeddedStarSpec[];
-  /** Number of sparse pinpoint foreground/depth stars distinct from nebular gas */
+  /** Number of sparse pinpoint foreground/embedded stars distributed in 3D space */
   embeddedStarCount?: number;
-  /** Optional subtle foreground/interior accent child rendered in nebula local space */
+  /** Optional child rendered in nebula local space */
   children?: React.ReactNode;
 }
 
+const _invMatrix = new THREE.Matrix4();
+const _camLocal = new THREE.Vector3();
+const _targetHighlightVec = new THREE.Vector3();
+
+/**
+ * True 3D Volumetric Ray-Marched Nebula Core.
+ *
+ * Uses a SINGLE enclosing BoxGeometry rendered from BackSide with Beer-Lambert
+ * ray-marching, 3D domain-warped FBM density fields, object-specific morphologies,
+ * dust extinction, and seamless front-hemisphere conditioning from genuine
+ * NASA/ESA/Hubble/JWST/ESO photographs. Zero flat planes or polygon seams!
+ */
 export function VolumetricNebulaCore({
   spec,
   filter,
   brightness,
   starDensity,
   particleDensity,
-  reliefSegments,
   parallaxSteps,
-  veilLayers,
   baseWidth,
   depthAmplitude,
   tilt = [0, 0, 0],
-  swayAmplitude = 0.045,
+  swayAmplitude = 0.035,
   landmarkStars = [],
-  embeddedStarCount = 120,
+  embeddedStarCount = 140,
   children,
 }: VolumetricNebulaCoreProps) {
-  const { gl } = useThree();
+  const { gl, camera } = useThree();
   const groupRef = useRef<THREE.Group>(null);
-  const backVeilRef = useRef<THREE.Mesh>(null);
-  const frontVeilRef = useRef<THREE.Mesh>(null);
+  const volumeMeshRef = useRef<THREE.Mesh>(null);
   const fadeRef = useRef(0);
   const irMixRef = useRef(filter === 'infrared' && spec.irImageUrl ? 1 : 0);
   const highlightStrengthRef = useRef(0);
   const highlightPosRef = useRef(new THREE.Vector3(0, 0, 0));
   const highlightRadiusRef = useRef(1.8);
+
   const reducedMotion = useMemo(
     () =>
       typeof window !== 'undefined' &&
@@ -76,6 +88,7 @@ export function VolumetricNebulaCore({
   const maxAniso = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
   const glowTex = useMemo(() => getSoftGlowTexture(), []);
   const fallbackTex = useMemo(() => getFallbackBlackTexture(), []);
+  const noiseTex = useMemo(() => getNebulaNoiseTexture(), []);
 
   const [mainTex, setMainTex] = useState<THREE.Texture | null>(null);
   const [irTex, setIrTex] = useState<THREE.Texture | null>(null);
@@ -86,10 +99,28 @@ export function VolumetricNebulaCore({
     () => baseWidth / (spec.imageAspect || 1),
     [baseWidth, spec.imageAspect],
   );
-  const aspectScale = useMemo<[number, number]>(() => {
-    const a = spec.imageAspect || 1;
-    return a >= 1 ? [1, 1 / a] : [a, 1];
-  }, [spec.imageAspect]);
+
+  // Generous 3D bounding box so clouds decay smoothly to exact 0.0 before any wall
+  const boxSize = useMemo<[number, number, number]>(() => {
+    const w = baseWidth * 1.18;
+    const h = baseHeight * 1.18;
+    const d = Math.max(w, h) * (0.68 + Math.min(0.28, depthAmplitude * 0.065));
+    return [w, h, d];
+  }, [baseWidth, baseHeight, depthAmplitude]);
+
+  const boxHalf = useMemo(
+    () => new THREE.Vector3(boxSize[0] * 0.5, boxSize[1] * 0.5, boxSize[2] * 0.5),
+    [boxSize],
+  );
+
+  // Adaptive ray-marching step budget (rest vs active scroll/orbit motion)
+  const { restSteps, moveSteps } = useMemo(() => {
+    if (parallaxSteps >= 8) return { restSteps: 44, moveSteps: 34 }; // cinematic
+    if (parallaxSteps >= 6) return { restSteps: 36, moveSteps: 28 }; // high
+    if (parallaxSteps >= 4) return { restSteps: 28, moveSteps: 22 }; // balanced
+    return { restSteps: 20, moveSteps: 16 }; // performance / software GL
+  }, [parallaxSteps]);
+  const liveStepsRef = useRef(restSteps);
 
   const setNebulaLoading = useOrbitalStore((s) => s.setNebulaLoading);
 
@@ -127,7 +158,7 @@ export function VolumetricNebulaCore({
     };
   }, [spec.imageUrl, spec.irImageUrl, maxAniso, setNebulaLoading]);
 
-  // Lazy-load genuine JWST/Hubble infrared photograph ONLY when Infrared mode is active
+  // Lazy-load genuine JWST/Hubble infrared photograph when Infrared mode is active
   useEffect(() => {
     if (!spec.irImageUrl || filter !== 'infrared') return;
     let active = true;
@@ -140,79 +171,69 @@ export function VolumetricNebulaCore({
     };
   }, [spec.irImageUrl, filter, maxAniso]);
 
-  // High-resolution displaced geometry for core relief + leaner geometry for soft veils
-  const coreGeo = useMemo(
-    () => new THREE.PlaneGeometry(baseWidth, baseHeight, reliefSegments, reliefSegments),
-    [baseWidth, baseHeight, reliefSegments],
+  const volumeGeo = useMemo(
+    () => new THREE.BoxGeometry(boxSize[0], boxSize[1], boxSize[2]),
+    [boxSize],
   );
-  const veilGeo = useMemo(
+
+  const primaryColor = useMemo(() => new THREE.Color(spec.primaryColor), [spec.primaryColor]);
+  const secondaryColor = useMemo(() => new THREE.Color(spec.secondaryColor), [spec.secondaryColor]);
+  const accentColor = useMemo(() => new THREE.Color(spec.accentColor), [spec.accentColor]);
+  const coreColor = useMemo(() => new THREE.Color(spec.coreColor), [spec.coreColor]);
+
+  const volumeMat = useMemo(
     () =>
-      new THREE.PlaneGeometry(
-        baseWidth * 1.12,
-        baseHeight * 1.12,
-        Math.max(24, Math.floor(reliefSegments * 0.45)),
-        Math.max(24, Math.floor(reliefSegments * 0.45)),
-      ),
-    [baseWidth, baseHeight, reliefSegments],
+      new THREE.ShaderMaterial({
+        vertexShader: NEBULA_VOLUME_VERTEX,
+        fragmentShader: NEBULA_VOLUME_FRAGMENT,
+        uniforms: {
+          uMap: { value: fallbackTex },
+          uIrMap: { value: fallbackTex },
+          uNoiseTex: { value: noiseTex },
+          uHasIr: { value: 0.0 },
+          uIrMix: { value: 0.0 },
+          uCamLocalPos: { value: new THREE.Vector3(0, 0, 22) },
+          uBoxHalf: { value: boxHalf.clone() },
+          uAspect: { value: spec.imageAspect || 1.0 },
+          uTime: { value: 0.0 },
+          uMorphId: { value: morphId },
+          uFilterMode: { value: filterModeId },
+          uBrightness: { value: brightness },
+          uDensityScale: { value: particleDensity },
+          uOpacity: { value: 0.0 },
+          uSteps: { value: restSteps },
+          uSeed: { value: spec.seed },
+          uPrimaryColor: { value: primaryColor.clone() },
+          uSecondaryColor: { value: secondaryColor.clone() },
+          uAccentColor: { value: accentColor.clone() },
+          uCoreColor: { value: coreColor.clone() },
+          uOuterReveal: { value: 1.0 },
+          uInnerReveal: { value: 1.0 },
+          uDetailReveal: { value: 1.0 },
+          uHighlightPos: { value: new THREE.Vector3(0, 0, 0) },
+          uHighlightRadius: { value: 1.8 },
+          uHighlightStrength: { value: 0.0 },
+        },
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.BackSide,
+        blending: THREE.NormalBlending,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [morphId, spec.seed, boxHalf, primaryColor, secondaryColor, accentColor, coreColor],
   );
 
-  const accentVec = useMemo(() => new THREE.Color(spec.accentColor), [spec.accentColor]);
-
-  const makeShaderMat = (veilRole: number) =>
-    new THREE.ShaderMaterial({
-      vertexShader: NEBULA_RELIEF_VERTEX,
-      fragmentShader: NEBULA_RELIEF_FRAGMENT,
-      uniforms: {
-        uMap: { value: mainTex ?? fallbackTex },
-        uIrMap: { value: irTex ?? fallbackTex },
-        uHasIr: { value: irTex ? 1.0 : 0.0 },
-        uIrMix: { value: 0.0 },
-        uTime: { value: 0.0 },
-        uBrightness: { value: brightness },
-        uFilterMode: { value: filterModeId },
-        uMorphId: { value: morphId },
-        uDepthScale: { value: depthAmplitude * particleDensity },
-        uOpacity: { value: 0.0 },
-        uIsVeil: { value: veilRole === 0 ? 0.0 : 1.0 },
-        uVeilRole: { value: veilRole },
-        uParallaxSteps: { value: veilRole === 0 ? parallaxSteps : 0.0 },
-        uAspectScale: { value: new THREE.Vector2(aspectScale[0], aspectScale[1]) },
-        uAccentTint: { value: accentVec.clone() },
-        uDetailReveal: { value: 1.0 },
-        uHighlightPos: { value: new THREE.Vector3(0, 0, 0) },
-        uHighlightRadius: { value: 1.8 },
-        uHighlightStrength: { value: 0.0 },
-      },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.NormalBlending,
-    });
-
-  const backMat = useMemo(() => makeShaderMat(-1), // eslint-disable-next-line react-hooks/exhaustive-deps
-    [morphId, accentVec],
-  );
-  const coreMat = useMemo(() => makeShaderMat(0), // eslint-disable-next-line react-hooks/exhaustive-deps
-    [morphId, accentVec],
-  );
-  const frontMat = useMemo(() => makeShaderMat(1), // eslint-disable-next-line react-hooks/exhaustive-deps
-    [morphId, accentVec],
-  );
-
-  // Clean GPU resource disposal on unmount or nebula switch
   useEffect(() => {
     return () => {
-      coreGeo.dispose();
-      veilGeo.dispose();
-      backMat.dispose();
-      coreMat.dispose();
-      frontMat.dispose();
+      volumeGeo.dispose();
+      volumeMat.dispose();
     };
-  }, [coreGeo, veilGeo, backMat, coreMat, frontMat]);
+  }, [volumeGeo, volumeMat]);
 
-  // Sparse, distinct, temperature-colored embedded pinpoint stars surrounding the relief
+  // Embedded pinpoint stars distributed naturally throughout the 3D volume
   const { starGeo, starMat } = useMemo(() => {
-    const count = Math.max(40, Math.floor(embeddedStarCount * starDensity));
+    const count = Math.max(50, Math.floor(embeddedStarCount * starDensity));
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
     const tmp = new THREE.Color();
@@ -222,23 +243,20 @@ export function VolumetricNebulaCore({
       const r2 = seeded(i * 4.71 + spec.seed * 7.9);
       const r3 = seeded(i * 7.39 + spec.seed * 5.1);
 
-      const x = (r1 - 0.5) * baseWidth * 1.45;
-      const y = (r2 - 0.5) * baseHeight * 1.45;
-      // Place stars cleanly behind or in front of the relief to reinforce parallax depth
-      const isFront = r3 > 0.62;
-      const z = isFront ? 1.8 + r3 * 4.6 : -2.6 - r3 * 6.5;
+      const theta = r1 * Math.PI * 2;
+      const phi = Math.acos(2 * r2 - 1);
+      const rad = 0.25 + Math.pow(r3, 0.72) * 0.92;
 
-      pos[i * 3] = x;
-      pos[i * 3 + 1] = y;
-      pos[i * 3 + 2] = z;
+      pos[i * 3] = Math.sin(phi) * Math.cos(theta) * boxHalf.x * rad * 1.12;
+      pos[i * 3 + 1] = Math.sin(phi) * Math.sin(theta) * boxHalf.y * rad * 1.12;
+      pos[i * 3 + 2] = Math.cos(phi) * boxHalf.z * rad * 1.15;
 
-      // Physically plausible blackbody tint distribution
-      if (r3 < 0.25) tmp.set('#B8D6FF');
-      else if (r3 < 0.68) tmp.set('#F4F7FF');
-      else if (r3 < 0.88) tmp.set('#FFE6C4');
+      if (r3 < 0.28) tmp.set('#B8D8FF');
+      else if (r3 < 0.70) tmp.set('#F5F8FF');
+      else if (r3 < 0.90) tmp.set('#FFE7C4');
       else tmp.set('#FFC99E');
 
-      const lum = isFront ? 0.55 + (r1 * 0.45) : 0.35 + (r2 * 0.5);
+      const lum = 0.35 + r2 * 0.6;
       col[i * 3] = tmp.r * lum;
       col[i * 3 + 1] = tmp.g * lum;
       col[i * 3 + 2] = tmp.b * lum;
@@ -248,7 +266,7 @@ export function VolumetricNebulaCore({
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const m = new THREE.PointsMaterial({
-      size: 0.16,
+      size: 0.17,
       map: glowTex,
       vertexColors: true,
       transparent: true,
@@ -257,7 +275,7 @@ export function VolumetricNebulaCore({
       blending: THREE.AdditiveBlending,
     });
     return { starGeo: g, starMat: m };
-  }, [embeddedStarCount, starDensity, spec.seed, baseWidth, baseHeight, glowTex]);
+  }, [embeddedStarCount, starDensity, spec.seed, boxHalf, glowTex]);
 
   useEffect(() => {
     return () => {
@@ -270,32 +288,42 @@ export function VolumetricNebulaCore({
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
-    // Smooth fade-in only once the genuine photograph finishes loading
-    const targetFade = mainTex ? 1 : 0;
-    fadeRef.current = THREE.MathUtils.damp(fadeRef.current, targetFade, 5.0, dt);
+    // Gentle fade-in (works even before photo arrives since volume is true 3D!)
+    const targetFade = mainTex ? 1 : 0.72;
+    fadeRef.current = THREE.MathUtils.damp(fadeRef.current, targetFade, 4.5, dt);
 
-    // Smooth cross-fade between Hubble/VLT optical and genuine JWST/Hubble infrared photo
     const wantIr = filter === 'infrared' && spec.irImageUrl && irTex ? 1 : 0;
-    irMixRef.current = THREE.MathUtils.damp(irMixRef.current, wantIr, 4.5, dt);
+    irMixRef.current = THREE.MathUtils.damp(irMixRef.current, wantIr, 4.0, dt);
 
-    const depthEffective = depthAmplitude * (0.45 + 0.55 * particleDensity);
-    const hasIrVal = irTex && spec.irImageUrl && filter === 'infrared' ? 1.0 : 0.0;
+    if (groupRef.current) {
+      const sway = reducedMotion ? swayAmplitude * 0.12 : swayAmplitude;
+      groupRef.current.rotation.y = tilt[1] + Math.sin(t * 0.12) * sway;
+      groupRef.current.rotation.x = tilt[0] + Math.cos(t * 0.09) * (sway * 0.42);
+      groupRef.current.rotation.z = tilt[2];
+      groupRef.current.updateMatrixWorld();
+    }
 
-    const stateStore = useOrbitalStore.getState();
-    const isGuided = stateStore.nebulaExploreMode === 'guided';
-    const progress = stateStore.nebulaScrollProgress;
+    // Transform world camera position into volume local space (100% WebGL1/2 safe!)
+    if (volumeMeshRef.current) {
+      _invMatrix.copy(volumeMeshRef.current.matrixWorld).invert();
+      _camLocal.copy(camera.position).applyMatrix4(_invMatrix);
+    }
 
-    // Progressive reveal factors (in Free mode everything stays cleanly revealed at 1.0)
-    const backReveal = isGuided ? THREE.MathUtils.smoothstep(progress, 0.0, 0.32) * 0.45 + 0.55 : 1.0;
-    const frontReveal = isGuided ? THREE.MathUtils.smoothstep(progress, 0.16, 0.56) * 0.58 + 0.42 : 1.0;
-    const detailReveal = isGuided ? THREE.MathUtils.smoothstep(progress, 0.05, 0.72) : 0.85;
+    const store = useOrbitalStore.getState();
+    const isGuided = store.nebulaExploreMode === 'guided';
+    const progress = getLiveNebulaScrollProgress();
 
-    // Localized highlight for ONLY the hovered or selected feature
-    const activeFeatureId = stateStore.selectedNebulaFeatureId ?? stateStore.hoveredNebulaFeatureId;
+    // Progressive reveal factors (in Free mode everything stays cleanly revealed)
+    const outerReveal = isGuided ? 0.62 + 0.38 * THREE.MathUtils.smoothstep(progress, 0.0, 0.34) : 1.0;
+    const innerReveal = isGuided ? 0.72 + 0.28 * THREE.MathUtils.smoothstep(progress, 0.12, 0.56) : 1.0;
+    const detailReveal = isGuided ? THREE.MathUtils.smoothstep(progress, 0.04, 0.78) : 0.88;
+
+    // Localized highlight inside the 3D gas volume for ONLY hovered/selected feature
+    const activeFeatureId = store.selectedNebulaFeatureId ?? store.hoveredNebulaFeatureId;
     const activeFeature = activeFeatureId
       ? spec.features.find((f) => f.id === activeFeatureId)
       : undefined;
-    const targetHStrength = activeFeature ? (stateStore.selectedNebulaFeatureId ? 1.0 : 0.65) : 0.0;
+    const targetHStrength = activeFeature ? (store.selectedNebulaFeatureId ? 1.0 : 0.62) : 0.0;
     highlightStrengthRef.current = THREE.MathUtils.damp(
       highlightStrengthRef.current,
       targetHStrength,
@@ -303,10 +331,12 @@ export function VolumetricNebulaCore({
       dt,
     );
     if (activeFeature) {
-      highlightPosRef.current.lerp(
-        new THREE.Vector3(activeFeature.position[0], activeFeature.position[1], activeFeature.position[2]),
-        Math.min(1, dt * 8.0),
+      _targetHighlightVec.set(
+        activeFeature.position[0],
+        activeFeature.position[1],
+        activeFeature.position[2],
       );
+      highlightPosRef.current.lerp(_targetHighlightVec, Math.min(1, dt * 8.0));
       highlightRadiusRef.current = THREE.MathUtils.damp(
         highlightRadiusRef.current,
         activeFeature.radius,
@@ -315,100 +345,59 @@ export function VolumetricNebulaCore({
       );
     }
 
-    const mats = [backMat, coreMat, frontMat];
-    for (let i = 0; i < mats.length; i++) {
-      const m = mats[i];
-      if (mainTex) m.uniforms.uMap.value = mainTex;
-      if (irTex) m.uniforms.uIrMap.value = irTex;
-      m.uniforms.uHasIr.value = hasIrVal;
-      m.uniforms.uIrMix.value = irMixRef.current;
-      m.uniforms.uTime.value = reducedMotion ? t * 0.25 : t;
-      m.uniforms.uBrightness.value = brightness;
-      m.uniforms.uFilterMode.value = filterModeId;
-      m.uniforms.uDepthScale.value = depthEffective * (isGuided ? 0.82 + 0.26 * detailReveal : 1.0);
-      m.uniforms.uParallaxSteps.value = i === 1 ? parallaxSteps : 0;
-      m.uniforms.uAspectScale.value.set(aspectScale[0], aspectScale[1]);
-      m.uniforms.uDetailReveal.value = detailReveal;
-      m.uniforms.uHighlightPos.value.copy(highlightPosRef.current);
-      m.uniforms.uHighlightRadius.value = highlightRadiusRef.current;
-      m.uniforms.uHighlightStrength.value = highlightStrengthRef.current;
-      m.uniforms.uOpacity.value =
-        i === 0
-          ? fadeRef.current * (0.65 + 0.35 * particleDensity) * backReveal
-          : i === 1
-            ? fadeRef.current
-            : fadeRef.current * Math.min(1, 0.5 + 0.5 * particleDensity) * frontReveal;
-    }
+    // Smoothly drop step count slightly ONLY while actively scrolling/orbiting for locked 60fps
+    const targetSteps = isNebulaInMotion() ? moveSteps : restSteps;
+    liveStepsRef.current = THREE.MathUtils.damp(liveStepsRef.current, targetSteps, 10.0, dt);
 
-    // Subtle parallax layer separation as user dives deeper into the nebula
-    const sep = isGuided ? progress * 0.65 : 0.22;
-    if (backVeilRef.current) {
-      backVeilRef.current.position.z = -2.0 - sep * 0.9;
-    }
-    if (frontVeilRef.current) {
-      frontVeilRef.current.position.z = 1.55 + sep * 0.7;
-    }
-
-    if (groupRef.current) {
-      const sway = reducedMotion ? swayAmplitude * 0.15 : swayAmplitude;
-      groupRef.current.rotation.y =
-        tilt[1] + Math.sin(t * 0.14) * sway;
-      groupRef.current.rotation.x =
-        tilt[0] + Math.cos(t * 0.11) * (sway * 0.42);
-      groupRef.current.rotation.z = tilt[2];
-    }
+    const u = volumeMat.uniforms;
+    if (mainTex) u.uMap.value = mainTex;
+    if (irTex) u.uIrMap.value = irTex;
+    u.uNoiseTex.value = noiseTex;
+    u.uHasIr.value = irTex && spec.irImageUrl && filter === 'infrared' ? 1.0 : 0.0;
+    u.uIrMix.value = irMixRef.current;
+    u.uCamLocalPos.value.copy(_camLocal);
+    u.uBoxHalf.value.copy(boxHalf);
+    u.uAspect.value = spec.imageAspect || 1.0;
+    u.uTime.value = reducedMotion ? t * 0.2 : t;
+    u.uFilterMode.value = filterModeId;
+    u.uBrightness.value = brightness;
+    u.uDensityScale.value = 0.68 + 0.52 * particleDensity;
+    u.uOpacity.value = fadeRef.current;
+    u.uSteps.value = Math.round(liveStepsRef.current);
+    u.uOuterReveal.value = outerReveal;
+    u.uInnerReveal.value = innerReveal;
+    u.uDetailReveal.value = detailReveal;
+    u.uHighlightPos.value.copy(highlightPosRef.current);
+    u.uHighlightRadius.value = highlightRadiusRef.current;
+    u.uHighlightStrength.value = highlightStrengthRef.current;
   });
 
   return (
     <group ref={groupRef}>
-      {/* Deep background atmospheric emission veil (softened real-photo haze) */}
-      {veilLayers >= 2 && (
-        <mesh
-          ref={backVeilRef}
-          geometry={veilGeo}
-          material={backMat}
-          position={[0, 0, -2.0]}
-          renderOrder={1}
-          raycast={noopRaycast}
-        />
-      )}
-
-      {/* Primary genuine NASA/ESA/Hubble/JWST/ESO sculpted 2.5D relief surface */}
+      {/* Single continuous 3D ray-marched volumetric gas cloud (BackSide, ZERO flat planes!) */}
       <mesh
-        geometry={coreGeo}
-        material={coreMat}
-        position={[0, 0, 0]}
+        ref={volumeMeshRef}
+        geometry={volumeGeo}
+        material={volumeMat}
         renderOrder={2}
         raycast={noopRaycast}
       />
 
-      {/* Subtle foreground wispy ionized gas veil for genuine depth parallax */}
-      {veilLayers >= 3 && (
-        <mesh
-          ref={frontVeilRef}
-          geometry={veilGeo}
-          material={frontMat}
-          position={[0, 0, 1.55]}
-          renderOrder={3}
-          raycast={noopRaycast}
-        />
-      )}
-
-      {/* Sparse temperature-colored pinpoint stars distinct from nebular gas */}
+      {/* Embedded 3D starfield distributed smoothly around and behind the cloud */}
       <points
         geometry={starGeo}
         material={starMat}
-        renderOrder={4}
+        renderOrder={1}
         raycast={noopRaycast}
       />
 
-      {/* Subtle landmark pinpoint glow markers (Trapezium quartet, central white dwarfs, pulsar) */}
+      {/* Subtle landmark pinpoint glow markers (Trapezium, white dwarfs, pulsar) */}
       {landmarkStars.map((st, idx) => (
         <sprite
           key={`lm-${idx}`}
           position={st.pos}
           scale={[st.scale, st.scale, 1]}
-          renderOrder={5}
+          renderOrder={4}
           raycast={noopRaycast}
         >
           <spriteMaterial

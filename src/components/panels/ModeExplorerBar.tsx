@@ -153,7 +153,7 @@ export function ModeExplorerBar() {
 
             <label className="block space-y-1">
               <div className="flex items-center justify-between text-[10px] text-[#EAF3FF]/65">
-                <span className="uppercase tracking-[0.06em]">Relief &amp; Gas Veils</span>
+                <span className="uppercase tracking-[0.06em]">Cloud Density</span>
                 <span className="font-mono tabular-nums text-[#EAF3FF]/85">
                   {Math.round(nebulaParticleDensity * 100)}%
                 </span>

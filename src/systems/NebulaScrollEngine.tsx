@@ -1,14 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { getNebulaById, getNebulaStageAtProgress } from '@/src/data/nebulaData';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
+import {
+  getLiveNebulaScrollProgress,
+  setLiveNebulaScrollProgress,
+} from '@/src/utils/nebulaScrollState';
 
 /**
- * Conflict-free scroll-to-reveal engine for Guided Nebula Exploration.
+ * Zero-lag scroll-to-reveal engine for Guided Nebula Exploration.
  *
- * - Captures wheel & arrow/page keys ONLY while in Nebulas Guided mode (unpaused)
- *   and outside scrollable UI panels (.orbital-scroll).
- * - Smoothly damps scroll progress forward AND backward [0..1] via requestAnimationFrame.
- * - Never interferes with Free Exploration zooming, mobile panel scrolling, or other modes.
+ * Updates the mutable 60fps `nebulaScrollState` singleton every frame (zero React
+ * re-renders!) and commits to Zustand ONLY when the stage changes or scrolling settles.
  */
 export function NebulaScrollEngine() {
   const mode = useOrbitalStore((s) => s.mode);
@@ -24,9 +26,9 @@ export function NebulaScrollEngine() {
   const rafRef = useRef<number | null>(null);
   const lastTimeRef = useRef(0);
 
-  // Keep local refs in sync whenever user scrubs slider, switches nebula, or hits Reset
+  // Sync local refs when switching nebula or mode
   useEffect(() => {
-    const sync = useOrbitalStore.getState().nebulaScrollProgress;
+    const sync = getLiveNebulaScrollProgress();
     targetProgressRef.current = sync;
     currentProgressRef.current = sync;
     lastStageIdRef.current = getNebulaStageAtProgress(getNebulaById(activeNebulaId), sync).id;
@@ -50,28 +52,36 @@ export function NebulaScrollEngine() {
         lastTimeRef.current = now;
 
         const diff = targetProgressRef.current - currentProgressRef.current;
-        if (Math.abs(diff) < 0.0005) {
+        const settled = Math.abs(diff) < 0.0005;
+
+        if (settled) {
           currentProgressRef.current = targetProgressRef.current;
           rafRef.current = null;
         } else {
-          const lambda = reducedMotion ? 18 : 7.5;
+          const lambda = reducedMotion ? 18 : 8.5;
           currentProgressRef.current += diff * (1 - Math.exp(-lambda * dt));
           rafRef.current = requestAnimationFrame(tick);
         }
 
         const clamped = Math.max(0, Math.min(1, currentProgressRef.current));
-        const store = useOrbitalStore.getState();
-        store.setNebulaScrollProgress(clamped);
+        // 60fps direct mutable update — ZERO React re-renders!
+        setLiveNebulaScrollProgress(clamped, true);
 
-        // Synchronize gentle stage feature highlight during guided scroll transitions
+        const store = useOrbitalStore.getState();
         const spec = getNebulaById(store.activeNebulaId);
         const stage = getNebulaStageAtProgress(spec, clamped);
-        if (stage.id !== lastStageIdRef.current) {
-          lastStageIdRef.current = stage.id;
-          if (stage.focusFeatureId && stage.id >= 2 && stage.id <= 5) {
-            store.selectNebulaFeature(stage.focusFeatureId);
-          } else if (stage.id === 1) {
-            store.selectNebulaFeature(null);
+        const stageChanged = stage.id !== lastStageIdRef.current;
+
+        if (stageChanged || settled) {
+          // Commit to Zustand ONLY on stage transition or scroll settle
+          store.setNebulaScrollProgress(clamped);
+          if (stageChanged) {
+            lastStageIdRef.current = stage.id;
+            if (stage.focusFeatureId && stage.id >= 2 && stage.id <= 5) {
+              store.selectNebulaFeature(stage.focusFeatureId);
+            } else if (stage.id === 1) {
+              store.selectNebulaFeature(null);
+            }
           }
         }
       };
@@ -97,19 +107,18 @@ export function NebulaScrollEngine() {
       }
       if (isInsideScrollablePanel(e.target)) return;
 
-      // Prevent OrbitControls or outer viewport from hijacking guided scroll
       e.preventDefault();
       e.stopPropagation();
 
-      // If user previously scrubbed via UI bar, start from live store value
       if (rafRef.current === null) {
-        currentProgressRef.current = store.nebulaScrollProgress;
-        targetProgressRef.current = store.nebulaScrollProgress;
+        const live = getLiveNebulaScrollProgress();
+        currentProgressRef.current = live;
+        targetProgressRef.current = live;
       }
 
       const normDelta =
         e.deltaMode === 1 ? e.deltaY * 28 : e.deltaMode === 2 ? e.deltaY * 420 : e.deltaY;
-      const step = Math.max(-0.14, Math.min(0.14, normDelta * 0.00055));
+      const step = Math.max(-0.14, Math.min(0.14, normDelta * 0.00058));
       targetProgressRef.current = Math.max(0, Math.min(1, targetProgressRef.current + step));
       ensureLoop();
     };
@@ -140,14 +149,14 @@ export function NebulaScrollEngine() {
 
       e.preventDefault();
       if (rafRef.current === null) {
-        currentProgressRef.current = store.nebulaScrollProgress;
-        targetProgressRef.current = store.nebulaScrollProgress;
+        const live = getLiveNebulaScrollProgress();
+        currentProgressRef.current = live;
+        targetProgressRef.current = live;
       }
       targetProgressRef.current = Math.max(0, Math.min(1, targetProgressRef.current + delta));
       ensureLoop();
     };
 
-    // Use capture phase on wheel so Guided scrolling cleanly precedes OrbitControls zoom
     window.addEventListener('wheel', onWheel, { passive: false, capture: true });
     window.addEventListener('keydown', onKeyDown);
 

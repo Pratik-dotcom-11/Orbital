@@ -3,6 +3,7 @@ import type { VisualizationScaleMode } from '@/src/utils/orbitalMechanics';
 import type { NebulaFilterMode } from '@/src/data/nebulaData';
 import type { IdentifiedGeoPoint } from '@/src/data/earthGeographyData';
 import { setLiveSimTimeMs } from '@/src/utils/simClock';
+import { setLiveNebulaScrollProgress } from '@/src/utils/nebulaScrollState';
 
 export type ExplorationMode = 'solar-system' | 'earth' | 'nebulas' | 'milky-way' | 'deep-space';
 export type QualityLevel = 'cinematic' | 'high' | 'balanced' | 'performance' | 'medium' | 'low';
@@ -302,7 +303,8 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
 
   setHoveredBody: (id) => set({ hoveredBodyId: id }),
 
-  setActiveNebula: (id) =>
+  setActiveNebula: (id) => {
+    setLiveNebulaScrollProgress(0, false);
     set({
       mode: 'nebulas',
       activeNebulaId: id,
@@ -313,7 +315,8 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       selectedNebulaFeatureId: null,
       hoveredNebulaFeatureId: null,
       cameraCommand: { type: 'focus-region', targetId: id, nonce: nonceNow() },
-    }),
+    });
+  },
 
   setNebulaFilter: (nebulaFilter) => set({ nebulaFilter }),
   setNebulaBrightness: (nebulaBrightness) => set({ nebulaBrightness }),
@@ -326,22 +329,25 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       nebulaExploreMode,
       nebulaGuidedPaused: false,
     }),
-  setNebulaScrollProgress: (progress) =>
-    set({
-      nebulaScrollProgress: Math.max(0, Math.min(1, progress)),
-    }),
+  setNebulaScrollProgress: (progress) => {
+    const clamped = Math.max(0, Math.min(1, progress));
+    setLiveNebulaScrollProgress(clamped, true);
+    set({ nebulaScrollProgress: clamped });
+  },
   setNebulaGuidedPaused: (nebulaGuidedPaused) => set({ nebulaGuidedPaused }),
   selectNebulaFeature: (selectedNebulaFeatureId) => set({ selectedNebulaFeatureId }),
   setHoveredNebulaFeature: (hoveredNebulaFeatureId) => set({ hoveredNebulaFeatureId }),
   setNebulaMarkersVisible: (nebulaMarkersVisible) => set({ nebulaMarkersVisible }),
-  resetNebulaExploration: () =>
+  resetNebulaExploration: () => {
+    setLiveNebulaScrollProgress(0, false);
     set((s) => ({
       nebulaScrollProgress: 0,
       nebulaGuidedPaused: false,
       selectedNebulaFeatureId: null,
       hoveredNebulaFeatureId: null,
       cameraCommand: { type: 'focus-region', targetId: s.activeNebulaId, nonce: nonceNow() },
-    })),
+    }));
+  },
 
   setActiveMilkyWayRegion: (id) =>
     set({
