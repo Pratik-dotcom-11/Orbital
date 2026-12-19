@@ -215,21 +215,27 @@ export function TopNav() {
 
       {mobileMenuOpen && (
         <nav
-          className="lg:hidden border-t border-[#8057FF]/22 px-4 py-2 grid grid-cols-2 gap-1.5"
-          style={{ backgroundColor: 'rgba(7, 11, 28, 0.96)' }}
+          className="lg:hidden border-t border-[#8057FF]/28 px-4 py-3 grid grid-cols-2 gap-2 shadow-[0_18px_40px_rgba(2,3,12,0.72)]"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(10, 16, 38, 0.97) 0%, rgba(4, 6, 18, 0.98) 100%)',
+          }}
         >
           {navItems.map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={item.action}
-              className={`py-2.5 px-3 text-left text-xs font-medium tracking-[0.06em] uppercase border transition-colors ${
+              className={`min-h-[44px] py-2.5 px-3.5 text-left text-[11px] font-medium tracking-[0.09em] uppercase border transition-all flex items-center justify-between ${
                 item.active
-                  ? 'text-[#39CFFF] border-[#39CFFF]/55 bg-[#8057FF]/16'
-                  : 'text-[#EAF2FF]/82 border-[#EAF2FF]/10 hover:border-[#8057FF]/45 hover:text-[#C4B5FD]'
+                  ? 'text-[#39CFFF] border-[#39CFFF]/60 bg-gradient-to-r from-[#39CFFF]/16 to-[#8057FF]/18'
+                  : 'text-[#EAF2FF]/82 border-[#EAF2FF]/12 bg-[#070B1C]/60 hover:border-[#8057FF]/45 hover:text-[#C4B5FD]'
               }`}
             >
-              {item.label}
+              <span>{item.label}</span>
+              {item.active && (
+                <span className="h-1.5 w-1.5 rounded-full bg-[#39CFFF]" aria-hidden="true" />
+              )}
             </button>
           ))}
         </nav>

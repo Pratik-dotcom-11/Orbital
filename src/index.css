@@ -137,6 +137,17 @@
   .orbital-scroll::-webkit-scrollbar-thumb:hover {
     background: linear-gradient(180deg, rgba(57, 207, 255, 0.72), rgba(236, 72, 153, 0.62));
   }
+
+  /* Clean scrollbar-free horizontal touch-swipe strips for mobile */
+  .orbital-no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+  .orbital-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @keyframes orbital-gradient-shift {

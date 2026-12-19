@@ -146,8 +146,11 @@ function seeded(n: number) {
   return x - Math.floor(x);
 }
 
-/** Smooth cubic Hermite interpolation across the 5-stage scroll camera spline. */
-function sampleCameraKeyframe(progress: number) {
+/** Smooth cubic Hermite interpolation across the 5-stage scroll camera spline.
+ *  When aspect < 1 (portrait phones/tablets), smoothly pulls camera back and widens
+ *  vertical FOV so Earth, planets, all 8 nebulae, and the Milky Way fit comfortably
+ *  with zero clipping. On desktop (aspect >= 1), returns the exact original keyframes. */
+function sampleCameraKeyframe(progress: number, aspect: number) {
   const p = Math.max(0, Math.min(1, progress));
   let i = 0;
   while (i < CAMERA_KEYFRAMES.length - 2 && p > CAMERA_KEYFRAMES[i + 1].p) {
@@ -165,7 +168,46 @@ function sampleCameraKeyframe(progress: number) {
   _tB.set(...b.look);
   _camGoalPos.lerpVectors(_pA, _pB, t);
   _camGoalLook.lerpVectors(_tA, _tB, t);
-  return a.fov + (b.fov - a.fov) * t;
+  let fov = a.fov + (b.fov - a.fov) * t;
+
+  if (aspect < 1.0) {
+    // Smoothly 0 at square/desktop, 1.0 on tall portrait phone (~9:19.5)
+    const pm = THREE.MathUtils.clamp((1.0 - aspect) / 0.54, 0, 1);
+
+    // Stage-weighted pullback & vertical lift so every scene fills width generously
+    const s1 = 1 - THREE.MathUtils.smoothstep(p, 0.08, 0.24);
+    const s2 = THREE.MathUtils.smoothstep(p, 0.14, 0.28) * (1 - THREE.MathUtils.smoothstep(p, 0.40, 0.52));
+    const s3 = THREE.MathUtils.smoothstep(p, 0.42, 0.54) * (1 - THREE.MathUtils.smoothstep(p, 0.65, 0.76));
+    const s45 = THREE.MathUtils.smoothstep(p, 0.66, 0.80);
+
+    // Center X gently on portrait so nothing pushes off the side edges
+    _camGoalPos.x = THREE.MathUtils.lerp(_camGoalPos.x, _camGoalPos.x * 0.22, pm);
+    _camGoalLook.x = THREE.MathUtils.lerp(_camGoalLook.x, 0.0, pm);
+
+    // Stage 1: Frame Earth + Moon cleanly in the upper-center above the hero headline
+    _camGoalPos.z += s1 * pm * 7.8;
+    _camGoalPos.y += s1 * pm * 0.65;
+    _camGoalLook.y += s1 * pm * 0.3;
+
+    // Stage 2: Pull back so Mercury → Neptune + full orbital rings fit edge-to-edge
+    _camGoalPos.z += s2 * pm * 38.0;
+    _camGoalPos.y += s2 * pm * 22.0;
+    _camGoalLook.y -= s2 * pm * 1.4;
+
+    // Stage 3: Frame the entire 8-nebula depth constellation with generous margins
+    _camGoalPos.z += s3 * pm * 24.0;
+    _camGoalPos.y += s3 * pm * 1.8;
+
+    // Stage 4 & 5: Pull high and wide so all 4 spiral arms & galactic bar stay unclipped
+    _camGoalPos.z += s45 * pm * 44.0;
+    _camGoalPos.y += s45 * pm * 28.0;
+    _camGoalLook.y -= s45 * pm * 1.5;
+
+    // Widen vertical FOV modestly on portrait so horizontal view expands cleanly
+    fov = Math.min(64, fov + pm * 15.5);
+  }
+
+  return fov;
 }
 
 /** Hero floating cosmic dust stream with smooth mouse parallax drift. */
@@ -383,6 +425,9 @@ function HeroPlanet({
     };
   }, [sphereGeo, cloudGeo, atmosGeo, haloGeo, moonGeo, atmosMat, haloMat, nightMat]);
 
+  const { size } = useThree();
+  const isPortrait = size.width / Math.max(1, size.height) < 1.0;
+
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = clock.elapsedTime;
@@ -399,8 +444,12 @@ function HeroPlanet({
     haloMat.uniforms.uIntensity.value = 1.0 + hoverBoostRef.current * 0.52;
   });
 
+  // Desktop keeps exact [3.35, -0.35, 0.0] scale 1; portrait mobile centers Earth gracefully above the headline
+  const heroPos: [number, number, number] = isPortrait ? [0.0, 2.75, -0.6] : [3.35, -0.35, 0.0];
+  const heroScale = isPortrait ? 0.72 : 1.0;
+
   return (
-    <group ref={earthGroupRef} position={[3.35, -0.35, 0.0]} rotation={[0.08, -0.5, 0.409]}>
+    <group ref={earthGroupRef} position={heroPos} scale={heroScale} rotation={[0.08, -0.5, 0.409]}>
       <mesh
         ref={globeRef}
         geometry={sphereGeo}
@@ -746,18 +795,35 @@ function NebulaGalleryPlate({
 
 /** Stage 3: Curved 3D gallery displaying all 8 real NASA/ESA/Hubble/JWST nebulae in depth space. */
 function ShowcaseNebulas({ onOpenNebula }: { onOpenNebula: (id: string) => void }) {
+  const { size } = useThree();
+  const isPortrait = size.width / Math.max(1, size.height) < 1.0;
+
   const layout = useMemo(
-    () => [
-      { pos: [-11.5, 2.4, -128] as [number, number, number], rot: [0, 0.28, 0] as [number, number, number], scale: [9.5, 9.5] as [number, number] },
-      { pos: [-3.4, -1.5, -133] as [number, number, number], rot: [0, 0.1, 0] as [number, number, number], scale: [10.4, 10.4] as [number, number] },
-      { pos: [6.4, 2.2, -131] as [number, number, number], rot: [0, -0.18, 0] as [number, number, number], scale: [10.8, 7.6] as [number, number] },
-      { pos: [14.2, -2.0, -136] as [number, number, number], rot: [0, -0.32, 0] as [number, number, number], scale: [8.8, 8.8] as [number, number] },
-      { pos: [-9.2, -3.2, -139] as [number, number, number], rot: [0, 0.22, 0] as [number, number, number], scale: [8.4, 8.4] as [number, number] },
-      { pos: [0.6, 3.8, -142] as [number, number, number], rot: [0, -0.02, 0] as [number, number, number], scale: [8.6, 8.6] as [number, number] },
-      { pos: [10.5, 3.2, -145] as [number, number, number], rot: [0, -0.25, 0] as [number, number, number], scale: [8.6, 8.6] as [number, number] },
-      { pos: [-1.8, -3.4, -148] as [number, number, number], rot: [0, 0.08, 0] as [number, number, number], scale: [9.8, 8.0] as [number, number] },
-    ],
-    [],
+    () =>
+      isPortrait
+        ? [
+            // Balanced 2-column vertical constellation on portrait mobile so all 8 stay fully unclipped
+            { pos: [-5.6, 8.2, -129] as [number, number, number], rot: [0, 0.16, 0] as [number, number, number], scale: [9.4, 9.4] as [number, number] },
+            { pos: [5.4, 5.2, -131] as [number, number, number], rot: [0, -0.14, 0] as [number, number, number], scale: [9.6, 9.6] as [number, number] },
+            { pos: [-5.2, 2.0, -134] as [number, number, number], rot: [0, 0.14, 0] as [number, number, number], scale: [10.0, 7.2] as [number, number] },
+            { pos: [5.8, -1.2, -136] as [number, number, number], rot: [0, -0.16, 0] as [number, number, number], scale: [8.8, 8.8] as [number, number] },
+            { pos: [-5.4, -4.4, -138] as [number, number, number], rot: [0, 0.15, 0] as [number, number, number], scale: [8.8, 8.8] as [number, number] },
+            { pos: [5.2, -7.2, -141] as [number, number, number], rot: [0, -0.14, 0] as [number, number, number], scale: [8.8, 8.8] as [number, number] },
+            { pos: [-4.4, -10.2, -144] as [number, number, number], rot: [0, 0.12, 0] as [number, number, number], scale: [8.6, 8.6] as [number, number] },
+            { pos: [4.6, -12.6, -146] as [number, number, number], rot: [0, -0.12, 0] as [number, number, number], scale: [9.4, 7.8] as [number, number] },
+          ]
+        : [
+            // Exact original desktop layout
+            { pos: [-11.5, 2.4, -128] as [number, number, number], rot: [0, 0.28, 0] as [number, number, number], scale: [9.5, 9.5] as [number, number] },
+            { pos: [-3.4, -1.5, -133] as [number, number, number], rot: [0, 0.1, 0] as [number, number, number], scale: [10.4, 10.4] as [number, number] },
+            { pos: [6.4, 2.2, -131] as [number, number, number], rot: [0, -0.18, 0] as [number, number, number], scale: [10.8, 7.6] as [number, number] },
+            { pos: [14.2, -2.0, -136] as [number, number, number], rot: [0, -0.32, 0] as [number, number, number], scale: [8.8, 8.8] as [number, number] },
+            { pos: [-9.2, -3.2, -139] as [number, number, number], rot: [0, 0.22, 0] as [number, number, number], scale: [8.4, 8.4] as [number, number] },
+            { pos: [0.6, 3.8, -142] as [number, number, number], rot: [0, -0.02, 0] as [number, number, number], scale: [8.6, 8.6] as [number, number] },
+            { pos: [10.5, 3.2, -145] as [number, number, number], rot: [0, -0.25, 0] as [number, number, number], scale: [8.6, 8.6] as [number, number] },
+            { pos: [-1.8, -3.4, -148] as [number, number, number], rot: [0, 0.08, 0] as [number, number, number], scale: [9.8, 8.0] as [number, number] },
+          ],
+    [isPortrait],
   );
 
   return (
@@ -991,11 +1057,13 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
   const anisotropy = useMemo(() => Math.min(8, gl.capabilities.getMaxAnisotropy()), [gl]);
 
   useEffect(() => {
-    camera.position.set(...CAMERA_KEYFRAMES[0].pos);
-    _currentLook.set(...CAMERA_KEYFRAMES[0].look);
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const startFov = sampleCameraKeyframe(getHomeScrollProgress(), aspect);
+    camera.position.copy(_camGoalPos);
+    _currentLook.copy(_camGoalLook);
     camera.lookAt(_currentLook);
     if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = CAMERA_KEYFRAMES[0].fov;
+      camera.fov = startFov;
       camera.near = 0.1;
       camera.far = 900;
       camera.updateProjectionMatrix();
@@ -1075,15 +1143,18 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
     };
   }, [camera, scene]);
 
-  useFrame((_, delta) => {
+  useFrame(({ size }, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = getHomeScrollProgress();
     const ptr = getHomePointer();
+    const aspect = size.width / Math.max(1, size.height);
+    const isPortrait = aspect < 1.0;
 
-    const targetFov = sampleCameraKeyframe(p);
+    const targetFov = sampleCameraKeyframe(p, aspect);
 
     // Smooth parallax offset scaled gently so scene feels alive without shaking
-    const parScale = p < 0.25 ? 1.0 : 0.72;
+    // Reduced slightly on narrow portrait devices so touch-less drift never pushes planets near edges
+    const parScale = (p < 0.25 ? 1.0 : 0.72) * (isPortrait ? 0.35 : 1.0);
     const goalX = _camGoalPos.x + ptr.x * 1.15 * parScale;
     const goalY = _camGoalPos.y - ptr.y * 0.72 * parScale;
     const goalZ = _camGoalPos.z;
@@ -1092,8 +1163,8 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
     camera.position.y = THREE.MathUtils.damp(camera.position.y, goalY, 4.2, dt);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, goalZ, 4.2, dt);
 
-    const lookX = _camGoalLook.x + ptr.x * 0.45;
-    const lookY = _camGoalLook.y - ptr.y * 0.28;
+    const lookX = _camGoalLook.x + ptr.x * 0.45 * (isPortrait ? 0.3 : 1.0);
+    const lookY = _camGoalLook.y - ptr.y * 0.28 * (isPortrait ? 0.3 : 1.0);
     _currentLook.x = THREE.MathUtils.damp(_currentLook.x, lookX, 4.6, dt);
     _currentLook.y = THREE.MathUtils.damp(_currentLook.y, lookY, 4.6, dt);
     _currentLook.z = THREE.MathUtils.damp(_currentLook.z, _camGoalLook.z, 4.6, dt);

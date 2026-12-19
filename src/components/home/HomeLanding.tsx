@@ -109,22 +109,30 @@ export function HomeLanding() {
         aria-label="ORBITAL cinematic space journey"
       >
         {/* ================= STAGE 1: ENTER THE UNIVERSE (HERO) ================= */}
-        <section className="relative flex min-h-screen w-full flex-col justify-between px-6 sm:px-10 lg:px-16 pt-24 pb-10">
-          {/* Subtle readability scrim on the left side without dimming the glowing 3D Earth */}
+        <section className="relative flex min-h-screen w-full flex-col justify-between px-5 sm:px-10 lg:px-16 pt-20 sm:pt-24 pb-20 sm:pb-10">
+          {/* Desktop left readability scrim (unchanged) */}
           <div
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none absolute inset-0 hidden sm:block"
             style={{
               background:
                 'radial-gradient(ellipse 58% 72% at 18% 50%, rgba(3, 4, 11, 0.72) 0%, rgba(3, 4, 11, 0.25) 56%, transparent 80%)',
             }}
           />
+          {/* Mobile bottom readability scrim so the full glowing Earth remains luminous above */}
+          <div
+            className="pointer-events-none absolute inset-0 sm:hidden"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(3, 4, 11, 0.28) 0%, rgba(3, 4, 11, 0.0) 34%, rgba(3, 4, 11, 0.56) 58%, rgba(3, 4, 11, 0.90) 86%, rgba(3, 4, 11, 0.94) 100%)',
+            }}
+          />
 
-          <div className="relative z-10 my-auto max-w-[680px]">
+          <div className="relative z-10 mt-auto mb-6 sm:my-auto max-w-[680px]">
             <motion.p
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: introVisible ? 0 : 1, y: introVisible ? 12 : 0 }}
               transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
-              className="text-[11px] sm:text-xs font-mono tracking-[0.22em] text-[#39CFFF] uppercase"
+              className="text-[10px] sm:text-xs font-mono tracking-[0.2em] sm:tracking-[0.22em] text-[#39CFFF] uppercase"
             >
               An interactive journey through the cosmos
             </motion.p>
@@ -133,11 +141,11 @@ export function HomeLanding() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: introVisible ? 0 : 1, y: introVisible ? 20 : 0 }}
               transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.16 }}
-              className="mt-4 font-light tracking-[-0.02em] text-[#EAF2FF] leading-[0.96]"
+              className="mt-3 sm:mt-4 font-light tracking-[-0.02em] text-[#EAF2FF] leading-[0.95]"
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(3.2rem, 8.2vw, 6.8rem)',
-                textShadow: '0 8px 40px rgba(3, 4, 11, 0.65)',
+                fontSize: 'clamp(2.85rem, 8.2vw, 6.8rem)',
+                textShadow: '0 8px 40px rgba(3, 4, 11, 0.72)',
               }}
             >
               BEYOND
@@ -166,7 +174,7 @@ export function HomeLanding() {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: introVisible ? 0 : 1, y: introVisible ? 14 : 0 }}
               transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1], delay: 0.4 }}
-              className="mt-9 flex flex-wrap items-center gap-3.5"
+              className="mt-6 sm:mt-9 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3.5"
             >
               <button
                 type="button"
@@ -174,7 +182,7 @@ export function HomeLanding() {
                   playSubtleTone(540, 0.08);
                   setMode('solar-system');
                 }}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 text-xs font-medium tracking-[0.12em] uppercase text-[#03040B] bg-[#39CFFF] hover:bg-[#7DE0FF] transition-all duration-200 cursor-pointer whitespace-nowrap shadow-[0_0_28px_rgba(57,207,255,0.28)]"
+                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 min-h-[44px] text-xs font-medium tracking-[0.12em] uppercase text-[#03040B] bg-[#39CFFF] hover:bg-[#7DE0FF] transition-all duration-200 cursor-pointer whitespace-nowrap shadow-[0_0_28px_rgba(57,207,255,0.28)]"
               >
                 Begin Exploration
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -186,7 +194,7 @@ export function HomeLanding() {
                   playSubtleTone(460, 0.06);
                   scrollHomeToProgress(0.28);
                 }}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 text-xs font-medium tracking-[0.12em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#39CFFF] cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 min-h-[44px] text-xs font-medium tracking-[0.12em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#39CFFF] cursor-pointer whitespace-nowrap"
               >
                 Discover the Universe
                 <ArrowDown className="h-3.5 w-3.5" />
@@ -194,34 +202,34 @@ export function HomeLanding() {
             </motion.div>
           </div>
 
-          {/* Bottom Hero Strip: Clean unboxed live astronomical readout */}
+          {/* Bottom Hero Strip: Refined 2x2 grid on mobile, exact inline strip on desktop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: introVisible ? 0 : 1 }}
             transition={{ duration: 0.8, delay: 0.55 }}
-            className="relative z-10 flex flex-wrap items-end justify-between gap-4 border-t border-[#EAF2FF]/12 pt-5"
+            className="relative z-10 flex flex-wrap items-end justify-between gap-4 border-t border-[#EAF2FF]/12 pt-4 sm:pt-5"
           >
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-mono tabular-nums text-[#EAF2FF]/68">
-              <div>
-                <span className="text-[#EAF2FF]/42 mr-2">Destination</span>
-                <span className="text-[#EAF2FF]">{activeStage.destination}</span>
+            <div className="grid grid-cols-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center gap-x-6 gap-y-2.5 sm:gap-y-2 text-[10px] sm:text-[11px] font-mono tabular-nums text-[#EAF2FF]/68">
+              <div className="min-w-0">
+                <span className="block sm:inline text-[#EAF2FF]/42 sm:mr-2">Destination</span>
+                <span className="text-[#EAF2FF] truncate block sm:inline">{activeStage.destination}</span>
               </div>
               <span className="hidden sm:inline text-[#EAF2FF]/22" aria-hidden="true">·</span>
-              <div>
-                <span className="text-[#EAF2FF]/42 mr-2">Distance</span>
-                <span className="text-[#FFD166]">{activeStage.distance}</span>
+              <div className="min-w-0">
+                <span className="block sm:inline text-[#EAF2FF]/42 sm:mr-2">Distance</span>
+                <span className="text-[#FFD166] truncate block sm:inline">{activeStage.distance}</span>
               </div>
               <span className="hidden sm:inline text-[#EAF2FF]/22" aria-hidden="true">·</span>
-              <div>
-                <span className="text-[#EAF2FF]/42 mr-2">Object</span>
-                <span className="text-[#39CFFF]">
+              <div className="min-w-0">
+                <span className="block sm:inline text-[#EAF2FF]/42 sm:mr-2">Object</span>
+                <span className="text-[#39CFFF] truncate block sm:inline">
                   {selectedBody?.name ?? hovered?.name ?? 'Earth & Moon'}
                 </span>
               </div>
               <span className="hidden md:inline text-[#EAF2FF]/22" aria-hidden="true">·</span>
-              <div className="hidden md:block">
-                <span className="text-[#EAF2FF]/42 mr-2">Mode</span>
-                <span className="text-[#C4B5FD]">{activeStage.modeLabel}</span>
+              <div className="min-w-0 sm:hidden md:block">
+                <span className="block sm:inline text-[#EAF2FF]/42 sm:mr-2">Mode</span>
+                <span className="text-[#C4B5FD] truncate block sm:inline">{activeStage.modeLabel}</span>
               </div>
             </div>
 
@@ -237,24 +245,24 @@ export function HomeLanding() {
         </section>
 
         {/* ================= STAGE 2: SOLAR SYSTEM ================= */}
-        <section className="relative flex min-h-[115vh] w-full flex-col justify-between px-6 sm:px-10 lg:px-16 py-24">
+        <section className="relative flex min-h-[110vh] sm:min-h-[115vh] w-full flex-col justify-between px-5 sm:px-10 lg:px-16 pt-20 pb-24 sm:py-24">
           <div className="relative z-10 max-w-[540px]">
-            <p className="text-[11px] font-mono tracking-[0.2em] uppercase text-[#FFD166]">
+            <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#FFD166]">
               02 · Heliocentric System
             </p>
             <h2
-              className="mt-3 text-3xl sm:text-5xl font-light tracking-[-0.015em] text-[#EAF2FF] leading-[1.06]"
+              className="mt-2.5 sm:mt-3 text-[1.95rem] sm:text-5xl font-light tracking-[-0.015em] text-[#EAF2FF] leading-[1.06]"
               style={{ fontFamily: 'var(--font-display)', textWrap: 'balance' }}
             >
               Nine worlds bound in Keplerian motion.
             </h2>
-            <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#EAF2FF]/74">
+            <p className="mt-3 sm:mt-4 text-[13px] sm:text-[15px] leading-relaxed text-[#EAF2FF]/74">
               Click any planet in the 3D orbital plane—or pick a world below—to inspect its scientific profile, axial tilt, and real-time orbital parameters. Visual spacing is compressed for legibility; true linear AU scaling is available inside the simulator.
             </p>
           </div>
 
-          <div className="relative z-10 mt-12 flex flex-col gap-4 max-w-[920px]">
-            <div className="flex flex-wrap gap-1.5" data-home-ui="true">
+          <div className="relative z-10 mt-10 sm:mt-12 flex flex-col gap-3.5 sm:gap-4 max-w-[920px]">
+            <div className="flex flex-nowrap overflow-x-auto orbital-no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible gap-1.5" data-home-ui="true">
               {HERO_SOLAR_LIST.map((body) => {
                 const isSelected = homeSelectedObjectId === body.id;
                 return (
@@ -265,10 +273,10 @@ export function HomeLanding() {
                       playSubtleTone(540, 0.06);
                       setHomeSelectedObjectId(body.id);
                     }}
-                    className={`px-3 py-1.5 text-[11px] font-medium tracking-[0.06em] border transition-all cursor-pointer whitespace-nowrap ${
+                    className={`shrink-0 px-3.5 py-2 sm:px-3 sm:py-1.5 min-h-[40px] sm:min-h-0 text-[11px] font-medium tracking-[0.06em] border transition-all cursor-pointer whitespace-nowrap ${
                       isSelected
                         ? 'text-[#EAF2FF] border-[#39CFFF]/75 bg-[#39CFFF]/16'
-                        : 'text-[#EAF2FF]/72 border-[#EAF2FF]/14 bg-[#070B1C]/62 hover:border-[#8057FF]/60 hover:text-[#EAF2FF]'
+                        : 'text-[#EAF2FF]/78 border-[#EAF2FF]/16 bg-[#070B1C]/72 hover:border-[#8057FF]/60 hover:text-[#EAF2FF]'
                     }`}
                   >
                     {body.name}
@@ -284,7 +292,7 @@ export function HomeLanding() {
                   playSubtleTone(560, 0.08);
                   setMode('solar-system');
                 }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium tracking-[0.1em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#39CFFF] cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 min-h-[44px] sm:min-h-0 text-xs font-medium tracking-[0.1em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#39CFFF] cursor-pointer"
               >
                 Open Full Solar System Simulator
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -294,23 +302,23 @@ export function HomeLanding() {
         </section>
 
         {/* ================= STAGE 3: DEEP-SPACE NEBULAS ================= */}
-        <section className="relative flex min-h-[120vh] w-full flex-col justify-between px-6 sm:px-10 lg:px-16 py-24">
+        <section className="relative flex min-h-[112vh] sm:min-h-[120vh] w-full flex-col justify-between px-5 sm:px-10 lg:px-16 pt-20 pb-24 sm:py-24">
           <div className="relative z-10 max-w-[560px]">
-            <p className="text-[11px] font-mono tracking-[0.2em] uppercase text-[#EC4899]">
+            <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#EC4899]">
               03 · Deep-Space Nebulas
             </p>
             <h2
-              className="mt-3 text-3xl sm:text-5xl font-light tracking-[-0.015em] text-[#EAF2FF] leading-[1.06]"
+              className="mt-2.5 sm:mt-3 text-[1.95rem] sm:text-5xl font-light tracking-[-0.015em] text-[#EAF2FF] leading-[1.06]"
               style={{ fontFamily: 'var(--font-display)', textWrap: 'balance' }}
             >
               Stellar nurseries forged in light and dust.
             </h2>
-            <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#EAF2FF]/74">
+            <p className="mt-3 sm:mt-4 text-[13px] sm:text-[15px] leading-relaxed text-[#EAF2FF]/74">
               Explore all eight individually reconstructed nebulae built from genuine NASA/ESA Hubble, James Webb, and ESO observatory releases—complete with infrared filters and progressive 6-stage flythroughs.
             </p>
           </div>
 
-          <div className="relative z-10 mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-[1220px]" data-home-ui="true">
+          <div className="relative z-10 mt-8 sm:mt-10 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 max-w-[1220px]" data-home-ui="true">
             {NEBULA_CATALOG.map((neb) => (
               <button
                 key={neb.id}
@@ -319,7 +327,7 @@ export function HomeLanding() {
                   playSubtleTone(480, 0.08);
                   setActiveNebula(neb.id);
                 }}
-                className="group text-left orbital-panel p-2.5 hover:border-[#39CFFF]/60 transition-all cursor-pointer flex flex-col gap-2.5"
+                className="group text-left orbital-panel p-1.5 sm:p-2.5 hover:border-[#39CFFF]/60 transition-all cursor-pointer flex flex-col gap-1.5 sm:gap-2.5"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#050816]">
                   <img
@@ -332,10 +340,10 @@ export function HomeLanding() {
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#03040B]/70 via-transparent to-transparent" />
                 </div>
                 <div className="min-w-0 px-0.5 pb-0.5">
-                  <div className="text-sm font-medium text-[#EAF2FF] truncate group-hover:text-[#39CFFF] transition-colors" style={{ fontFamily: 'var(--font-display)' }}>
+                  <div className="text-xs sm:text-sm font-medium text-[#EAF2FF] truncate group-hover:text-[#39CFFF] transition-colors" style={{ fontFamily: 'var(--font-display)' }}>
                     {neb.name}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-mono text-[#EAF2FF]/54 truncate">
+                  <div className="mt-0.5 text-[10px] sm:text-[11px] font-mono text-[#EAF2FF]/54 truncate">
                     {neb.designation} · {neb.distanceLy}
                   </div>
                 </div>
@@ -345,24 +353,24 @@ export function HomeLanding() {
         </section>
 
         {/* ================= STAGE 4: MILKY WAY GALAXY ================= */}
-        <section className="relative flex min-h-[115vh] w-full flex-col justify-between px-6 sm:px-10 lg:px-16 py-24">
+        <section className="relative flex min-h-[110vh] sm:min-h-[115vh] w-full flex-col justify-between px-5 sm:px-10 lg:px-16 pt-20 pb-24 sm:py-24">
           <div className="relative z-10 max-w-[560px]">
-            <p className="text-[11px] font-mono tracking-[0.2em] uppercase text-[#39CFFF]">
+            <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#39CFFF]">
               04 · Milky Way Galaxy
             </p>
             <h2
-              className="mt-3 text-3xl sm:text-5xl font-light tracking-[-0.015em] text-[#EAF2FF] leading-[1.06]"
+              className="mt-2.5 sm:mt-3 text-[1.95rem] sm:text-5xl font-light tracking-[-0.015em] text-[#EAF2FF] leading-[1.06]"
               style={{ fontFamily: 'var(--font-display)', textWrap: 'balance' }}
             >
               A barred spiral of two hundred billion suns.
             </h2>
-            <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#EAF2FF]/74">
+            <p className="mt-3 sm:mt-4 text-[13px] sm:text-[15px] leading-relaxed text-[#EAF2FF]/74">
               Navigate a scientifically grounded 3D reconstruction featuring the elongated central bar, four major logarithmic spiral arms, interstellar dust lanes, our Orion Spur home, and Sagittarius A* at the dynamical core.
             </p>
           </div>
 
-          <div className="relative z-10 mt-10 flex flex-col gap-4 max-w-[820px]" data-home-ui="true">
-            <div className="flex flex-wrap gap-2">
+          <div className="relative z-10 mt-10 flex flex-col gap-3.5 sm:gap-4 max-w-[820px]" data-home-ui="true">
+            <div className="flex flex-nowrap overflow-x-auto orbital-no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible gap-2">
               {MILKY_WAY_REGIONS.map((reg) => (
                 <button
                   key={reg.id}
@@ -371,7 +379,7 @@ export function HomeLanding() {
                     playSubtleTone(430, 0.08);
                     setActiveMwRegion(reg.id);
                   }}
-                  className="px-3.5 py-2 text-xs font-medium text-[#EAF2FF]/82 orbital-btn hover:text-[#39CFFF] cursor-pointer whitespace-nowrap"
+                  className="shrink-0 px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium text-[#EAF2FF]/82 orbital-btn hover:text-[#39CFFF] cursor-pointer whitespace-nowrap"
                 >
                   {reg.name}
                 </button>
@@ -384,7 +392,7 @@ export function HomeLanding() {
                   playSubtleTone(420, 0.08);
                   setMode('milky-way');
                 }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium tracking-[0.1em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#FFD166] cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 min-h-[44px] sm:min-h-0 text-xs font-medium tracking-[0.1em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#FFD166] cursor-pointer"
               >
                 Enter Milky Way Reconstruction
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -394,33 +402,33 @@ export function HomeLanding() {
         </section>
 
         {/* ================= STAGE 5: CONTINUE EXPLORING ================= */}
-        <section className="relative flex min-h-screen w-full flex-col items-center justify-center px-6 sm:px-10 text-center py-24">
-          <div className="relative z-10 max-w-[740px]">
-            <p className="text-[11px] font-mono tracking-[0.24em] uppercase text-[#C4B5FD]">
+        <section className="relative flex min-h-screen w-full flex-col items-center justify-center px-5 sm:px-10 text-center pt-20 pb-28 sm:py-24">
+          <div className="relative z-10 max-w-[740px] w-full">
+            <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.24em] uppercase text-[#C4B5FD]">
               05 · Launch Sequence
             </p>
             <h2
-              className="mt-4 font-light tracking-[-0.02em] text-[#EAF2FF] leading-[1.02]"
+              className="mt-3 sm:mt-4 font-light tracking-[-0.02em] text-[#EAF2FF] leading-[1.02]"
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(2.4rem, 6vw, 5rem)',
+                fontSize: 'clamp(2.25rem, 6vw, 5rem)',
                 textWrap: 'balance',
               }}
             >
               THE UNIVERSE IS WAITING.
             </h2>
-            <p className="mx-auto mt-5 max-w-[520px] text-sm sm:text-base leading-relaxed text-[#EAF2FF]/72">
+            <p className="mx-auto mt-4 sm:mt-5 max-w-[520px] text-[13px] sm:text-base leading-relaxed text-[#EAF2FF]/72">
               Step into full interactive control—orbit planets in Keplerian time, slice through Earth’s terrain layers, journey inside Hubble nebulae, or chart the Milky Way core.
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+            <div className="mt-8 sm:mt-9 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-2.5 sm:gap-3.5">
               <button
                 type="button"
                 onClick={() => {
                   playSubtleTone(560, 0.09);
                   setMode('solar-system');
                 }}
-                className="inline-flex items-center gap-2.5 px-7 py-3.5 text-xs font-medium tracking-[0.14em] uppercase text-[#03040B] bg-[#39CFFF] hover:bg-[#7DE0FF] transition-all cursor-pointer shadow-[0_0_32px_rgba(57,207,255,0.3)]"
+                className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 min-h-[46px] sm:min-h-0 text-xs font-medium tracking-[0.14em] uppercase text-[#03040B] bg-[#39CFFF] hover:bg-[#7DE0FF] transition-all cursor-pointer shadow-[0_0_32px_rgba(57,207,255,0.3)]"
               >
                 Explore the Cosmos
                 <Compass className="h-4 w-4" />
@@ -431,27 +439,27 @@ export function HomeLanding() {
                   playSubtleTone(520, 0.07);
                   setMode('earth');
                 }}
-                className="inline-flex items-center gap-2 px-6 py-3.5 text-xs font-medium tracking-[0.12em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#38D9C8] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[46px] sm:min-h-0 text-xs font-medium tracking-[0.12em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#38D9C8] cursor-pointer"
               >
                 <Globe2 className="h-3.5 w-3.5" />
                 Inspect Earth Globe
               </button>
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] tracking-[0.1em] uppercase text-[#EAF2FF]/58">
-              <button type="button" onClick={() => setMode('nebulas')} className="hover:text-[#EC4899] transition-colors cursor-pointer">
+            <div className="mt-9 sm:mt-10 flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-6 gap-y-2.5 text-[11px] tracking-[0.1em] uppercase text-[#EAF2FF]/62">
+              <button type="button" onClick={() => setMode('nebulas')} className="hover:text-[#EC4899] transition-colors cursor-pointer py-1">
                 Nebulas
               </button>
-              <button type="button" onClick={() => setMode('milky-way')} className="hover:text-[#FFD166] transition-colors cursor-pointer">
+              <button type="button" onClick={() => setMode('milky-way')} className="hover:text-[#FFD166] transition-colors cursor-pointer py-1">
                 Milky Way
               </button>
-              <button type="button" onClick={() => setMode('deep-space')} className="hover:text-[#A855F7] transition-colors cursor-pointer">
+              <button type="button" onClick={() => setMode('deep-space')} className="hover:text-[#A855F7] transition-colors cursor-pointer py-1">
                 Deep Space
               </button>
-              <button type="button" onClick={() => setActivePanel('discoveries')} className="hover:text-[#39CFFF] transition-colors cursor-pointer">
+              <button type="button" onClick={() => setActivePanel('discoveries')} className="hover:text-[#39CFFF] transition-colors cursor-pointer py-1">
                 Discoveries
               </button>
-              <button type="button" onClick={() => setActivePanel('settings')} className="hover:text-[#C4B5FD] transition-colors cursor-pointer">
+              <button type="button" onClick={() => setActivePanel('settings')} className="hover:text-[#C4B5FD] transition-colors cursor-pointer py-1">
                 Settings
               </button>
             </div>
@@ -492,6 +500,42 @@ export function HomeLanding() {
         })}
       </nav>
 
+      {/* Mobile bottom compact stage navigator (hidden on desktop lg+) */}
+      {!selectedBody && activePanel === 'none' && (
+        <nav
+          aria-label="Mobile stage progress"
+          data-home-ui="true"
+          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 flex lg:hidden items-center gap-3 orbital-panel px-3.5 py-2"
+        >
+          <span className="text-[10px] font-mono tabular-nums text-[#39CFFF] whitespace-nowrap">
+            0{activeStage.index}/05
+          </span>
+          <div className="flex items-center gap-1.5">
+            {STAGES.map((st, idx) => {
+              const active = idx === stageIdx;
+              return (
+                <button
+                  key={st.label}
+                  type="button"
+                  onClick={() => scrollHomeToProgress(st.progress)}
+                  aria-label={`Jump to ${st.label}`}
+                  className="py-1.5 px-0.5 cursor-pointer"
+                >
+                  <span
+                    className={`block h-[2px] transition-all duration-300 ${
+                      active ? 'w-5 bg-[#39CFFF]' : 'w-2 bg-[#EAF2FF]/28'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#EAF2FF]/72 whitespace-nowrap">
+            {activeStage.label}
+          </span>
+        </nav>
+      )}
+
       {/* Interactive 3D Object Info Card when user clicks a planet on the landing page */}
       <AnimatePresence>
         {selectedBody && activePanel === 'none' && (
@@ -502,7 +546,7 @@ export function HomeLanding() {
             exit={{ opacity: 0, y: 18 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             data-home-ui="true"
-            className="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:w-[360px] z-30 orbital-panel overflow-hidden"
+            className="fixed bottom-[max(0.9rem,env(safe-area-inset-bottom))] left-3.5 right-3.5 sm:bottom-6 sm:left-auto sm:right-6 sm:w-[360px] z-30 orbital-panel overflow-hidden"
             style={{ borderColor: `${selectedBody.accentColor}55` }}
             aria-label={`${selectedBody.name} quick overview`}
           >
@@ -512,7 +556,7 @@ export function HomeLanding() {
                 background: `linear-gradient(90deg, ${selectedBody.accentColor}, #8057FF 65%, transparent)`,
               }}
             />
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-[10px] font-mono uppercase tracking-[0.12em]" style={{ color: selectedBody.accentColor }}>
