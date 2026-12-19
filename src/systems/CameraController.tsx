@@ -85,7 +85,6 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
         z: gz,
         duration,
         ease: 'power3.inOut',
-        onUpdate: () => controls.update(),
       }),
     ];
 
@@ -238,7 +237,6 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
           z: _zoomDir.z,
           duration: 0.6,
           ease: 'power2.out',
-          onUpdate: () => controls.update(),
           onComplete: () => {
             tweenRef.current = [];
           },

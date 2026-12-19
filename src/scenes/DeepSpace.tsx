@@ -6,11 +6,11 @@ import { ShootingStars } from '@/src/objects/ShootingStars';
 import {
   lensingRingFragmentShader,
   lensingRingVertexShader,
-  nebulaFragmentShader,
-  nebulaVertexShader,
 } from '@/src/shaders/spaceShaders';
-import { getSoftGlowTexture } from '@/src/utils/proceduralTextures';
+import { getNebulaCloudTexture, getSoftGlowTexture } from '@/src/utils/proceduralTextures';
 import type { getQualitySettings } from '@/src/utils/webgl';
+
+const noopRaycast = () => null;
 
 interface DeepSpaceProps {
   qualityProfile: ReturnType<typeof getQualitySettings>;
@@ -134,8 +134,8 @@ function SpiralGalaxy({
 
   return (
     <group rotation={[0.38, 0.12, -0.18]}>
-      <points ref={ref} geometry={geometry} material={material} />
-      <sprite scale={[18, 12, 1]}>
+      <points ref={ref} geometry={geometry} material={material} raycast={noopRaycast} />
+      <sprite scale={[18, 12, 1]} raycast={noopRaycast}>
         <spriteMaterial
           map={glowTex}
           color="#FFDDB8"
@@ -145,7 +145,7 @@ function SpiralGalaxy({
           blending={THREE.AdditiveBlending}
         />
       </sprite>
-      <sprite scale={[32, 22, 1]}>
+      <sprite scale={[32, 22, 1]} raycast={noopRaycast}>
         <spriteMaterial
           map={glowTex}
           color="#4F79C9"
@@ -156,46 +156,40 @@ function SpiralGalaxy({
         />
       </sprite>
       {/* Subtle gravitational lensing halo around the galactic nucleus */}
-      {lensingEnabled && <mesh ref={lensRef} geometry={lensGeo} material={lensMat} />}
+      {lensingEnabled && (
+        <mesh ref={lensRef} geometry={lensGeo} material={lensMat} raycast={noopRaycast} />
+      )}
     </group>
   );
 }
 
 function EmissionNebulaRegion() {
-  const matsRef = useRef<THREE.ShaderMaterial[]>([]);
   const planeGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
 
   const clouds = useMemo(
     () => [
-      { pos: [-44, 6, -18] as [number, number, number], rot: [0.1, 0.4, 0.2] as [number, number, number], scale: [46, 38, 1] as [number, number, number], cA: '#673C9B', cB: '#E06CA4', op: 0.48, seed: 2.1 },
-      { pos: [-40, 9, -22] as [number, number, number], rot: [-0.2, 0.25, -0.3] as [number, number, number], scale: [38, 30, 1] as [number, number, number], cA: '#173B75', cB: '#55C7FF', op: 0.36, seed: 6.4 },
-      { pos: [-48, 2, -14] as [number, number, number], rot: [0.15, 0.6, 0.45] as [number, number, number], scale: [42, 34, 1] as [number, number, number], cA: '#080D20', cB: '#673C9B', op: 0.42, seed: 10.8 },
+      { pos: [-44, 6, -18] as [number, number, number], rot: [0.1, 0.4, 0.2] as [number, number, number], scale: [46, 38, 1] as [number, number, number], cA: '#673C9B', cB: '#E06CA4', op: 0.56, seed: 2.1 },
+      { pos: [-40, 9, -22] as [number, number, number], rot: [-0.2, 0.25, -0.3] as [number, number, number], scale: [38, 30, 1] as [number, number, number], cA: '#173B75', cB: '#55C7FF', op: 0.42, seed: 6.4 },
+      { pos: [-48, 2, -14] as [number, number, number], rot: [0.15, 0.6, 0.45] as [number, number, number], scale: [42, 34, 1] as [number, number, number], cA: '#080D20', cB: '#673C9B', op: 0.48, seed: 10.8 },
     ],
     [],
   );
 
-  const materials = useMemo(() => {
-    const ms = clouds.map(
-      (c) =>
-        new THREE.ShaderMaterial({
-          vertexShader: nebulaVertexShader,
-          fragmentShader: nebulaFragmentShader,
-          uniforms: {
-            uTime: { value: 0 },
-            uColorA: { value: new THREE.Color(c.cA) },
-            uColorB: { value: new THREE.Color(c.cB) },
-            uOpacity: { value: c.op },
-            uSeed: { value: c.seed },
-          },
-          transparent: true,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending,
-        }),
-    );
-    matsRef.current = ms;
-    return ms;
-  }, [clouds]);
+  const materials = useMemo(
+    () =>
+      clouds.map(
+        (c) =>
+          new THREE.MeshBasicMaterial({
+            map: getNebulaCloudTexture(c.cA, c.cB, c.seed),
+            transparent: true,
+            opacity: c.op,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+          }),
+      ),
+    [clouds],
+  );
 
   useEffect(() => {
     return () => {
@@ -203,13 +197,6 @@ function EmissionNebulaRegion() {
       materials.forEach((m) => m.dispose());
     };
   }, [planeGeo, materials]);
-
-  useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    for (let i = 0; i < matsRef.current.length; i++) {
-      matsRef.current[i].uniforms.uTime.value = t;
-    }
-  });
 
   return (
     <group>
@@ -221,6 +208,7 @@ function EmissionNebulaRegion() {
           position={c.pos}
           rotation={c.rot}
           scale={c.scale}
+          raycast={noopRaycast}
         />
       ))}
     </group>
@@ -287,7 +275,7 @@ function OpenStarCluster() {
 
   return (
     <group>
-      <sprite position={[42, 8, -22]} scale={[38, 28, 1]}>
+      <sprite position={[42, 8, -22]} scale={[38, 28, 1]} raycast={noopRaycast}>
         <spriteMaterial
           map={glowTex}
           color="#3A7BE0"
@@ -297,7 +285,7 @@ function OpenStarCluster() {
           blending={THREE.AdditiveBlending}
         />
       </sprite>
-      <points geometry={geometry} material={material} />
+      <points geometry={geometry} material={material} raycast={noopRaycast} />
     </group>
   );
 }
@@ -320,7 +308,7 @@ function DistantFieldGalaxies() {
   return (
     <group>
       {items.map((g, i) => (
-        <sprite key={i} position={g.pos} scale={g.scale}>
+        <sprite key={i} position={g.pos} scale={g.scale} raycast={noopRaycast}>
           <spriteMaterial
             map={glowTex}
             color={g.color}

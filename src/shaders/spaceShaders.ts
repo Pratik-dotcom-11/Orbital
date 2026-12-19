@@ -192,7 +192,7 @@ export const starfieldVertexShader = /* glsl */ `
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPosition;
     float dist = max(-mvPosition.z, 1.0);
-    gl_PointSize = clamp(aSize * uPixelRatio * (185.0 / dist), 1.0, 14.0);
+    gl_PointSize = clamp(aSize * uPixelRatio * (185.0 / dist), 1.0, 10.0);
   }
 `;
 
@@ -202,11 +202,14 @@ export const starfieldFragmentShader = /* glsl */ `
 
   void main() {
     vec2 center = gl_PointCoord - vec2(0.5);
-    float d = length(center);
-    if (d > 0.5) discard;
+    float r2 = dot(center, center);
+    if (r2 > 0.25) discard;
 
-    float core = exp(-d * d * 28.0);
-    float halo = exp(-d * 6.5) * 0.42;
+    float d = sqrt(r2);
+    float core = max(0.0, 1.0 - r2 * 16.0);
+    core = core * core * core;
+    float halo = max(0.0, 1.0 - d * 2.0);
+    halo = halo * halo * 0.4;
     float alpha = (core + halo) * vTwinkle;
 
     vec3 finalColor = mix(vColor, vec3(1.0), core * 0.6);

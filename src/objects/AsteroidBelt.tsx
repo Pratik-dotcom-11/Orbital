@@ -10,6 +10,7 @@ interface AsteroidBeltProps {
 
 const _dummy = new THREE.Object3D();
 const _color = new THREE.Color();
+const noopRaycast = () => null;
 
 export function AsteroidBelt({
   count = 260,
@@ -82,6 +83,7 @@ export function AsteroidBelt({
       key={count}
       args={[geometry, material, count]}
       frustumCulled={false}
+      raycast={noopRaycast}
     />
   );
 }

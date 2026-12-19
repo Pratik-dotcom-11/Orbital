@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CelestialBodyData } from '@/src/data/celestialData';
@@ -34,7 +34,7 @@ interface PlanetProps {
   isHovered: boolean;
 }
 
-export function Planet({
+export const Planet = memo(function Planet({
   data,
   segments = 56,
   textureSize = 512,
@@ -414,4 +414,4 @@ export function Planet({
       </group>
     </group>
   );
-}
+});

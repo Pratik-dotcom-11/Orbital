@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { CELESTIAL_BODIES } from '@/src/data/celestialData';
 import { Planet } from '@/src/objects/Planet';
 import { Moon } from '@/src/objects/Moon';
@@ -21,14 +22,20 @@ export function MainUniverse({ qualityProfile }: MainUniverseProps) {
   const selectBody = useOrbitalStore((s) => s.selectBody);
   const setHoveredBody = useOrbitalStore((s) => s.setHoveredBody);
 
-  const handleSelect = (id: string) => {
-    playSubtleTone(620, 0.11);
-    selectBody(id);
-  };
+  const handleSelect = useCallback(
+    (id: string) => {
+      playSubtleTone(620, 0.11);
+      selectBody(id);
+    },
+    [selectBody],
+  );
 
-  const handleHover = (id: string | null) => {
-    setHoveredBody(id);
-  };
+  const handleHover = useCallback(
+    (id: string | null) => {
+      setHoveredBody(id);
+    },
+    [setHoveredBody],
+  );
 
   return (
     <group>

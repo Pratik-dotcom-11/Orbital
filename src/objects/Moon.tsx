@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CelestialBodyData } from '@/src/data/celestialData';
@@ -8,6 +8,7 @@ import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 
 const _parentPos = new THREE.Vector3();
 const _worldPos = new THREE.Vector3();
+const noopRaycast = () => null;
 
 interface MoonProps {
   data: CelestialBodyData;
@@ -20,7 +21,7 @@ interface MoonProps {
   isHovered: boolean;
 }
 
-export function Moon({
+export const Moon = memo(function Moon({
   data,
   segments = 44,
   textureSize = 512,
@@ -97,7 +98,7 @@ export function Moon({
   return (
     <group>
       {showOrbit && (
-        <lineLoop ref={orbitRingRef} rotation={[0.14, 0, 0.08]} raycast={() => null}>
+        <lineLoop ref={orbitRingRef} rotation={[0.14, 0, 0.08]} raycast={noopRaycast}>
           <primitive object={orbitGeo} attach="geometry" />
           <lineBasicMaterial
             color={isSelected || isHovered ? data.accentColor : '#6B8AB8'}
@@ -144,7 +145,7 @@ export function Moon({
           geometry={reticleGeo}
           visible={isHovered || isSelected}
           renderOrder={5}
-          raycast={() => null}
+          raycast={noopRaycast}
         >
           <meshBasicMaterial
             color={data.accentColor}
@@ -157,4 +158,4 @@ export function Moon({
       </group>
     </group>
   );
-}
+});

@@ -5,6 +5,7 @@ import { sunFragmentShader, sunVertexShader } from '@/src/shaders/spaceShaders';
 import { getSoftGlowTexture } from '@/src/utils/proceduralTextures';
 
 export const SUN_POSITION: [number, number, number] = [68, 28, -52];
+const noopRaycast = () => null;
 
 export function DistantSun() {
   const { sunGeo, sunMat, glowTex } = useMemo(() => {
@@ -33,8 +34,8 @@ export function DistantSun() {
 
   return (
     <group position={SUN_POSITION}>
-      <mesh geometry={sunGeo} material={sunMat} />
-      <sprite scale={[32, 32, 1]}>
+      <mesh geometry={sunGeo} material={sunMat} raycast={noopRaycast} />
+      <sprite scale={[32, 32, 1]} raycast={noopRaycast}>
         <spriteMaterial
           map={glowTex}
           color="#FFD8A8"
@@ -44,7 +45,7 @@ export function DistantSun() {
           blending={THREE.AdditiveBlending}
         />
       </sprite>
-      <sprite scale={[64, 64, 1]}>
+      <sprite scale={[64, 64, 1]} raycast={noopRaycast}>
         <spriteMaterial
           map={glowTex}
           color="#8AB4FF"

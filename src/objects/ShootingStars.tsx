@@ -25,6 +25,8 @@ function randRange(min: number, max: number) {
  * Lightweight occasional shooting star streaks crossing the distant deep-space shell.
  * Automatically disabled on Low quality and software WebGL.
  */
+const noopRaycast = () => null;
+
 export function ShootingStars({ enabled = true, count = 4 }: ShootingStarsProps) {
   const linesRef = useRef<THREE.LineSegments>(null);
 
@@ -131,5 +133,13 @@ export function ShootingStars({ enabled = true, count = 4 }: ShootingStarsProps)
 
   if (!enabled) return null;
 
-  return <lineSegments ref={linesRef} geometry={geometry} material={material} frustumCulled={false} />;
+  return (
+    <lineSegments
+      ref={linesRef}
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      raycast={noopRaycast}
+    />
+  );
 }

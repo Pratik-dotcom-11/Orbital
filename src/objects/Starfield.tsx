@@ -24,6 +24,8 @@ function seededRandom(seed: number) {
   return x - Math.floor(x);
 }
 
+const noopRaycast = () => null;
+
 export function Starfield({ count = 5200, spread = 240, galacticBand = true }: StarfieldProps) {
   const pointsRef = useRef<THREE.Points>(null);
   const { gl } = useThree();
@@ -125,5 +127,13 @@ export function Starfield({ count = 5200, spread = 240, galacticBand = true }: S
     }
   });
 
-  return <points ref={pointsRef} geometry={geometry} material={material} frustumCulled={false} />;
+  return (
+    <points
+      ref={pointsRef}
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      raycast={noopRaycast}
+    />
+  );
 }
