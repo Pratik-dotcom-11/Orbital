@@ -1,3 +1,4 @@
+import { RotateCcw, Info } from 'lucide-react';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { NEBULA_CATALOG, NEBULA_FILTER_MODES } from '@/src/data/nebulaData';
 import { DEEP_SPACE_REGIONS, MILKY_WAY_REGIONS } from '@/src/data/galaxyData';
@@ -14,8 +15,17 @@ export function ModeExplorerBar() {
 
   const activeNebulaId = useOrbitalStore((s) => s.activeNebulaId);
   const nebulaFilter = useOrbitalStore((s) => s.nebulaFilter);
+  const nebulaBrightness = useOrbitalStore((s) => s.nebulaBrightness);
+  const nebulaStarDensity = useOrbitalStore((s) => s.nebulaStarDensity);
+  const nebulaParticleDensity = useOrbitalStore((s) => s.nebulaParticleDensity);
+  const nebulaInfoVisible = useOrbitalStore((s) => s.nebulaInfoVisible);
   const setActiveNebula = useOrbitalStore((s) => s.setActiveNebula);
   const setNebulaFilter = useOrbitalStore((s) => s.setNebulaFilter);
+  const setNebulaBrightness = useOrbitalStore((s) => s.setNebulaBrightness);
+  const setNebulaStarDensity = useOrbitalStore((s) => s.setNebulaStarDensity);
+  const setNebulaParticleDensity = useOrbitalStore((s) => s.setNebulaParticleDensity);
+  const setNebulaInfoVisible = useOrbitalStore((s) => s.setNebulaInfoVisible);
+  const triggerCamera = useOrbitalStore((s) => s.triggerCamera);
 
   const activeMwId = useOrbitalStore((s) => s.activeMilkyWayRegionId);
   const setActiveMw = useOrbitalStore((s) => s.setActiveMilkyWayRegion);
@@ -28,7 +38,11 @@ export function ModeExplorerBar() {
 
   return (
     <aside
-      className="fixed top-[68px] left-4 sm:left-6 z-20 w-[calc(100vw-2rem)] sm:w-[258px] max-h-[calc(100vh-11.5rem)] overflow-y-auto orbital-scroll border border-[#EAF3FF]/14 p-3 space-y-3"
+      className={`fixed top-[68px] left-4 sm:left-6 z-20 w-[calc(100vw-2rem)] sm:w-[264px] ${
+        mode === 'nebulas' && nebulaInfoVisible
+          ? 'max-h-[42vh] sm:max-h-[calc(100vh-11.5rem)]'
+          : 'max-h-[calc(100vh-11.5rem)]'
+      } overflow-y-auto orbital-scroll border border-[#EAF3FF]/14 p-3 space-y-3`}
       style={{ backgroundColor: 'rgba(8, 13, 32, 0.88)' }}
     >
       {mode === 'nebulas' && (
@@ -59,8 +73,8 @@ export function ModeExplorerBar() {
             ))}
           </div>
 
-          <div className="border-t border-[#EAF3FF]/10 pt-2.5">
-            <div className="text-[10px] uppercase tracking-[0.08em] text-[#EAF3FF]/50 mb-1.5">
+          <div className="border-t border-[#EAF3FF]/10 pt-2.5 space-y-1.5">
+            <div className="text-[10px] uppercase tracking-[0.08em] text-[#EAF3FF]/50">
               Spectral Filter
             </div>
             <div className="grid grid-cols-2 gap-1">
@@ -80,6 +94,97 @@ export function ModeExplorerBar() {
                 </button>
               ))}
             </div>
+            <div className="text-[9px] text-[#EAF3FF]/42">
+              Illustrative spectral visualizations
+            </div>
+          </div>
+
+          <div className="border-t border-[#EAF3FF]/10 pt-2.5 space-y-2.5">
+            <label className="block space-y-1">
+              <div className="flex items-center justify-between text-[10px] text-[#EAF3FF]/65">
+                <span className="uppercase tracking-[0.06em]">Brightness</span>
+                <span className="font-mono tabular-nums text-[#EAF3FF]/85">
+                  {Math.round(nebulaBrightness * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.5}
+                max={1.6}
+                step={0.05}
+                value={nebulaBrightness}
+                onChange={(e) => setNebulaBrightness(parseFloat(e.target.value))}
+                className="w-full h-1 accent-[#55C7FF] bg-[#EAF3FF]/14 cursor-pointer"
+                aria-label="Nebula brightness"
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <div className="flex items-center justify-between text-[10px] text-[#EAF3FF]/65">
+                <span className="uppercase tracking-[0.06em]">Star Density</span>
+                <span className="font-mono tabular-nums text-[#EAF3FF]/85">
+                  {Math.round(nebulaStarDensity * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.4}
+                max={1.6}
+                step={0.05}
+                value={nebulaStarDensity}
+                onChange={(e) => setNebulaStarDensity(parseFloat(e.target.value))}
+                className="w-full h-1 accent-[#55C7FF] bg-[#EAF3FF]/14 cursor-pointer"
+                aria-label="Star density"
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <div className="flex items-center justify-between text-[10px] text-[#EAF3FF]/65">
+                <span className="uppercase tracking-[0.06em]">Gas / Particles</span>
+                <span className="font-mono tabular-nums text-[#EAF3FF]/85">
+                  {Math.round(nebulaParticleDensity * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.4}
+                max={1.6}
+                step={0.05}
+                value={nebulaParticleDensity}
+                onChange={(e) => setNebulaParticleDensity(parseFloat(e.target.value))}
+                className="w-full h-1 accent-[#55C7FF] bg-[#EAF3FF]/14 cursor-pointer"
+                aria-label="Gas and particle density"
+              />
+            </label>
+          </div>
+
+          <div className="border-t border-[#EAF3FF]/10 pt-2.5 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                playSubtleTone(460, 0.06);
+                triggerCamera({ type: 'focus-region', targetId: activeNebulaId });
+              }}
+              className="flex items-center justify-center gap-1.5 px-2 py-1.5 text-[10px] uppercase tracking-[0.05em] border border-[#EAF3FF]/16 text-[#EAF3FF]/78 hover:border-[#55C7FF]/55 hover:text-[#55C7FF] cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Reset View
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSubtleTone(420, 0.05);
+                setNebulaInfoVisible(!nebulaInfoVisible);
+              }}
+              className={`flex items-center justify-center gap-1.5 px-2 py-1.5 text-[10px] uppercase tracking-[0.05em] border cursor-pointer ${
+                nebulaInfoVisible
+                  ? 'border-[#55C7FF]/55 bg-[#55C7FF]/14 text-[#55C7FF]'
+                  : 'border-[#EAF3FF]/16 text-[#EAF3FF]/78 hover:border-[#55C7FF]/55 hover:text-[#55C7FF]'
+              }`}
+            >
+              <Info className="h-3 w-3" />
+              {nebulaInfoVisible ? 'Hide Info' : 'Show Info'}
+            </button>
           </div>
         </>
       )}

@@ -13,6 +13,7 @@ import { detectSoftwareGl, getQualitySettings, isWebGLAvailable } from '@/src/ut
 import { disposePlanetTextures } from '@/src/utils/proceduralTextures';
 import { disposeScientificTextures } from '@/src/utils/planetTextures';
 import { disposeEarthTextures } from '@/src/utils/earthTextures';
+import { disposeNebulaEngineTextures } from '@/src/nebulae/nebulaEngine';
 import { WebGLFallback } from '@/src/components/loading/WebGLFallback';
 
 interface ErrorBoundaryState {
@@ -85,6 +86,7 @@ export function OrbitalCanvas() {
     disposePlanetTextures();
     disposeScientificTextures();
     disposeEarthTextures();
+    disposeNebulaEngineTextures();
     setWebglError(!isWebGLAvailable());
     setContextLost(false);
     setSceneReady(false);

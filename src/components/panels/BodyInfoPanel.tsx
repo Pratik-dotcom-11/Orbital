@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Globe2, Eye, X, Info } from 'lucide-react';
+import { ArrowLeft, Globe2, Eye, X, Info, Crosshair } from 'lucide-react';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { getMoonsForBody, getSolarBodyById } from '@/src/data/solarSystemData';
 import { getNebulaById } from '@/src/data/nebulaData';
@@ -38,18 +38,21 @@ export function BodyInfoPanel() {
   const unitSystem = useOrbitalStore((s) => s.unitSystem);
   const simDateMs = useOrbitalStore((s) => s.simDateMs);
   const venusSurfaceView = useOrbitalStore((s) => s.venusSurfaceView);
+  const nebulaInfoVisible = useOrbitalStore((s) => s.nebulaInfoVisible);
 
   const selectBody = useOrbitalStore((s) => s.selectBody);
   const setMode = useOrbitalStore((s) => s.setMode);
   const setUnitSystem = useOrbitalStore((s) => s.setUnitSystem);
   const setVenusSurfaceView = useOrbitalStore((s) => s.setVenusSurfaceView);
+  const setNebulaInfoVisible = useOrbitalStore((s) => s.setNebulaInfoVisible);
+  const triggerCamera = useOrbitalStore((s) => s.triggerCamera);
 
   const [tab, setTab] = useState<InfoTab>('overview');
 
   if (introVisible || activePanel !== 'none' || mode === 'earth') return null;
 
   const body = mode === 'solar-system' ? getSolarBodyById(selectedBodyId) : undefined;
-  const nebula = mode === 'nebulas' ? getNebulaById(activeNebulaId) : undefined;
+  const nebula = mode === 'nebulas' && nebulaInfoVisible ? getNebulaById(activeNebulaId) : undefined;
   const mwRegion = mode === 'milky-way' ? getMilkyWayRegionById(activeMwId) : undefined;
   const dsRegion = mode === 'deep-space' ? getDeepSpaceRegionById(activeDsId) : undefined;
 
@@ -71,7 +74,11 @@ export function BodyInfoPanel() {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 24 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed top-[68px] right-4 sm:right-6 z-20 w-[calc(100vw-2rem)] sm:w-[356px] max-h-[calc(100vh-11.5rem)] overflow-y-auto orbital-scroll border border-[#EAF3FF]/14 p-4 sm:p-5"
+          className={`fixed right-4 sm:right-6 z-20 w-[calc(100vw-2rem)] sm:w-[356px] overflow-y-auto orbital-scroll border border-[#EAF3FF]/14 p-4 sm:p-5 ${
+            mode === 'nebulas'
+              ? 'bottom-20 sm:bottom-auto sm:top-[68px] max-h-[38vh] sm:max-h-[calc(100vh-11.5rem)]'
+              : 'top-[68px] max-h-[calc(100vh-11.5rem)]'
+          }`}
           style={{ backgroundColor: 'rgba(8, 13, 32, 0.92)' }}
           aria-label="Astronomical object information"
         >
@@ -368,13 +375,58 @@ export function BodyInfoPanel() {
           {/* ================= NEBULA ================= */}
           {nebula && (
             <>
-              <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]">
-                {nebula.classification} · {nebula.designation}
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.08em] text-[#55C7FF]">
+                    {nebula.classification} · {nebula.designation}
+                  </div>
+                  <h2 className="mt-1 text-2xl font-medium text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
+                    {nebula.name}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSubtleTone(400, 0.05);
+                    setNebulaInfoVisible(false);
+                  }}
+                  aria-label="Hide nebula info"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[#EAF3FF]/65 hover:text-[#EAF3FF] hover:bg-[#EAF3FF]/8 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <h2 className="mt-1 text-2xl font-medium text-[#EAF3FF]" style={{ fontFamily: 'var(--font-display)' }}>
-                {nebula.name}
-              </h2>
               <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">{nebula.description}</p>
+
+              {nebula.features.length > 0 && (
+                <div className="mt-3 border-t border-[#EAF3FF]/10 pt-3">
+                  <div className="text-[10px] uppercase tracking-[0.08em] text-[#EAF3FF]/50 mb-1.5">
+                    Feature Focus
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {nebula.features.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        title={f.hint}
+                        onClick={() => {
+                          playSubtleTone(540, 0.06);
+                          triggerCamera({
+                            type: 'focus-custom',
+                            position: f.cameraPosition,
+                            target: f.position,
+                          });
+                        }}
+                        className="flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] border border-[#55C7FF]/35 bg-[#55C7FF]/10 text-[#EAF3FF] hover:border-[#55C7FF]/70 hover:bg-[#55C7FF]/20 hover:text-[#55C7FF] cursor-pointer transition-colors"
+                      >
+                        <Crosshair className="h-3 w-3 shrink-0 text-[#55C7FF]" />
+                        <span className="truncate">{f.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#EAF3FF]/10 pt-3 text-xs">
                 <div>
                   <div className="text-[10px] text-[#EAF3FF]/48">Constellation</div>
@@ -385,10 +437,14 @@ export function BodyInfoPanel() {
                   <div className="font-mono text-[#EAF3FF]">{nebula.distanceLy}</div>
                 </div>
                 <div>
+                  <div className="text-[10px] text-[#EAF3FF]/48">Angular Size</div>
+                  <div className="font-mono text-[#EAF3FF]">{nebula.angularSize}</div>
+                </div>
+                <div>
                   <div className="text-[10px] text-[#EAF3FF]/48">Physical Span</div>
                   <div className="font-mono text-[#EAF3FF]">{nebula.physicalSpan}</div>
                 </div>
-                <div>
+                <div className="col-span-2">
                   <div className="text-[10px] text-[#EAF3FF]/48">Coordinates</div>
                   <div className="font-mono text-[10px] text-[#EAF3FF]/80">{nebula.coordinates}</div>
                 </div>
@@ -396,7 +452,15 @@ export function BodyInfoPanel() {
               <ul className="mt-3 border-t border-[#EAF3FF]/10 pt-3 space-y-1.5 text-xs text-[#EAF3FF]/70">
                 {nebula.physicalCharacteristics.map((c, i) => <li key={i}>• {c}</li>)}
               </ul>
-              <div className="mt-3 border-t border-[#EAF3FF]/10 pt-2.5 text-[11px] text-[#55C7FF]/75">
+              <div className="mt-3 border-t border-[#EAF3FF]/10 pt-2.5 text-[11px] leading-relaxed text-[#EAF3FF]/62">
+                <span className="text-[#EAF3FF]/45">Discovery: </span>
+                {nebula.discoveryInfo}
+              </div>
+              <div className="mt-2.5 text-[10px] text-[#EAF3FF]/50">
+                <span className="uppercase tracking-[0.06em] text-[#EAF3FF]/40">References: </span>
+                {nebula.referenceSources.join(' · ')}
+              </div>
+              <div className="mt-2.5 border-t border-[#EAF3FF]/10 pt-2.5 text-[11px] text-[#55C7FF]/75">
                 {nebula.imageryDisclaimer}
               </div>
             </>

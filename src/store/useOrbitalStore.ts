@@ -21,10 +21,19 @@ export interface EarthLayerState {
 }
 
 export interface CameraCommand {
-  type: 'focus-body' | 'reset' | 'zoom-in' | 'zoom-out' | 'focus-region' | 'focus-earth-point';
+  type:
+    | 'focus-body'
+    | 'reset'
+    | 'zoom-in'
+    | 'zoom-out'
+    | 'focus-region'
+    | 'focus-earth-point'
+    | 'focus-custom';
   targetId?: string;
   lat?: number;
   lon?: number;
+  position?: [number, number, number];
+  target?: [number, number, number];
   nonce: number;
 }
 
@@ -71,6 +80,10 @@ interface OrbitalState {
   hoveredBodyId: string | null;
   activeNebulaId: string;
   nebulaFilter: NebulaFilterMode;
+  nebulaBrightness: number;
+  nebulaStarDensity: number;
+  nebulaParticleDensity: number;
+  nebulaInfoVisible: boolean;
   activeMilkyWayRegionId: string;
   activeDeepSpaceId: string;
   activePanel: ActivePanel;
@@ -116,6 +129,10 @@ interface OrbitalState {
   setHoveredBody: (id: string | null) => void;
   setActiveNebula: (id: string) => void;
   setNebulaFilter: (filter: NebulaFilterMode) => void;
+  setNebulaBrightness: (value: number) => void;
+  setNebulaStarDensity: (value: number) => void;
+  setNebulaParticleDensity: (value: number) => void;
+  setNebulaInfoVisible: (visible: boolean) => void;
   setActiveMilkyWayRegion: (id: string) => void;
   setActiveDeepSpace: (id: string) => void;
   setActivePanel: (panel: ActivePanel) => void;
@@ -165,6 +182,10 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
   hoveredBodyId: null,
   activeNebulaId: 'orion-m42',
   nebulaFilter: 'visible',
+  nebulaBrightness: 1.0,
+  nebulaStarDensity: 1.0,
+  nebulaParticleDensity: 1.0,
+  nebulaInfoVisible: true,
   activeMilkyWayRegionId: 'mw-overview',
   activeDeepSpaceId: 'black-hole',
   activePanel: 'none',
@@ -269,6 +290,10 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
     }),
 
   setNebulaFilter: (nebulaFilter) => set({ nebulaFilter }),
+  setNebulaBrightness: (nebulaBrightness) => set({ nebulaBrightness }),
+  setNebulaStarDensity: (nebulaStarDensity) => set({ nebulaStarDensity }),
+  setNebulaParticleDensity: (nebulaParticleDensity) => set({ nebulaParticleDensity }),
+  setNebulaInfoVisible: (nebulaInfoVisible) => set({ nebulaInfoVisible }),
 
   setActiveMilkyWayRegion: (id) =>
     set({

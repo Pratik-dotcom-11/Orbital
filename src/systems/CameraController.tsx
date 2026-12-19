@@ -240,7 +240,7 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     } else if (cameraCommand.type === 'focus-region') {
       if (mode === 'nebulas') {
         const neb = getNebulaById(cameraCommand.targetId ?? 'orion-m42');
-        animateCamera(neb.cameraPosition, [0, 0, 0], 1.4, true);
+        animateCamera(neb.cameraPosition, neb.cameraTarget, 1.4, true);
       } else if (mode === 'milky-way') {
         const reg = getMilkyWayRegionById(cameraCommand.targetId ?? 'mw-overview');
         animateCamera(reg.cameraPosition, reg.position, 1.5, true);
@@ -248,6 +248,12 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
         const ds = getDeepSpaceRegionById(cameraCommand.targetId ?? 'black-hole');
         animateCamera(ds.cameraPosition, ds.cameraTarget, 1.45, true);
       }
+    } else if (
+      cameraCommand.type === 'focus-custom' &&
+      cameraCommand.position &&
+      cameraCommand.target
+    ) {
+      animateCamera(cameraCommand.position, cameraCommand.target, 1.3, true);
     } else if (
       cameraCommand.type === 'focus-earth-point' &&
       typeof cameraCommand.lat === 'number' &&
