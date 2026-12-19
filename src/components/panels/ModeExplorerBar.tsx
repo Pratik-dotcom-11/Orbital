@@ -26,7 +26,7 @@ export function ModeExplorerBar() {
   const setNebulaStarDensity = useOrbitalStore((s) => s.setNebulaStarDensity);
   const setNebulaParticleDensity = useOrbitalStore((s) => s.setNebulaParticleDensity);
   const setNebulaInfoVisible = useOrbitalStore((s) => s.setNebulaInfoVisible);
-  const triggerCamera = useOrbitalStore((s) => s.triggerCamera);
+  const resetNebulaExploration = useOrbitalStore((s) => s.resetNebulaExploration);
 
   const activeMwId = useOrbitalStore((s) => s.activeMilkyWayRegionId);
   const setActiveMw = useOrbitalStore((s) => s.setActiveMilkyWayRegion);
@@ -176,7 +176,7 @@ export function ModeExplorerBar() {
               type="button"
               onClick={() => {
                 playSubtleTone(460, 0.06);
-                triggerCamera({ type: 'focus-region', targetId: activeNebulaId });
+                resetNebulaExploration();
               }}
               className="flex items-center justify-center gap-1.5 px-2 py-1.5 text-[10px] uppercase tracking-[0.05em] border border-[#EAF3FF]/16 text-[#EAF3FF]/78 hover:border-[#55C7FF]/55 hover:text-[#55C7FF] cursor-pointer"
             >

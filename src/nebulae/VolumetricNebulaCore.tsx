@@ -14,6 +14,7 @@ import {
   type NebulaEnvProps,
 } from './nebulaEngine';
 import { NEBULA_RELIEF_FRAGMENT, NEBULA_RELIEF_VERTEX } from './nebulaShaders';
+import { NebulaFeatureMarkers } from './NebulaFeatureMarkers';
 
 interface EmbeddedStarSpec {
   pos: [number, number, number];
@@ -58,8 +59,19 @@ export function VolumetricNebulaCore({
 }: VolumetricNebulaCoreProps) {
   const { gl } = useThree();
   const groupRef = useRef<THREE.Group>(null);
+  const backVeilRef = useRef<THREE.Mesh>(null);
+  const frontVeilRef = useRef<THREE.Mesh>(null);
   const fadeRef = useRef(0);
   const irMixRef = useRef(filter === 'infrared' && spec.irImageUrl ? 1 : 0);
+  const highlightStrengthRef = useRef(0);
+  const highlightPosRef = useRef(new THREE.Vector3(0, 0, 0));
+  const highlightRadiusRef = useRef(1.8);
+  const reducedMotion = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    [],
+  );
 
   const maxAniso = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
   const glowTex = useMemo(() => getSoftGlowTexture(), []);
@@ -166,6 +178,10 @@ export function VolumetricNebulaCore({
         uParallaxSteps: { value: veilRole === 0 ? parallaxSteps : 0.0 },
         uAspectScale: { value: new THREE.Vector2(aspectScale[0], aspectScale[1]) },
         uAccentTint: { value: accentVec.clone() },
+        uDetailReveal: { value: 1.0 },
+        uHighlightPos: { value: new THREE.Vector3(0, 0, 0) },
+        uHighlightRadius: { value: 1.8 },
+        uHighlightStrength: { value: 0.0 },
       },
       transparent: true,
       depthWrite: false,
@@ -265,6 +281,40 @@ export function VolumetricNebulaCore({
     const depthEffective = depthAmplitude * (0.45 + 0.55 * particleDensity);
     const hasIrVal = irTex && spec.irImageUrl && filter === 'infrared' ? 1.0 : 0.0;
 
+    const stateStore = useOrbitalStore.getState();
+    const isGuided = stateStore.nebulaExploreMode === 'guided';
+    const progress = stateStore.nebulaScrollProgress;
+
+    // Progressive reveal factors (in Free mode everything stays cleanly revealed at 1.0)
+    const backReveal = isGuided ? THREE.MathUtils.smoothstep(progress, 0.0, 0.32) * 0.45 + 0.55 : 1.0;
+    const frontReveal = isGuided ? THREE.MathUtils.smoothstep(progress, 0.16, 0.56) * 0.58 + 0.42 : 1.0;
+    const detailReveal = isGuided ? THREE.MathUtils.smoothstep(progress, 0.05, 0.72) : 0.85;
+
+    // Localized highlight for ONLY the hovered or selected feature
+    const activeFeatureId = stateStore.selectedNebulaFeatureId ?? stateStore.hoveredNebulaFeatureId;
+    const activeFeature = activeFeatureId
+      ? spec.features.find((f) => f.id === activeFeatureId)
+      : undefined;
+    const targetHStrength = activeFeature ? (stateStore.selectedNebulaFeatureId ? 1.0 : 0.65) : 0.0;
+    highlightStrengthRef.current = THREE.MathUtils.damp(
+      highlightStrengthRef.current,
+      targetHStrength,
+      6.0,
+      dt,
+    );
+    if (activeFeature) {
+      highlightPosRef.current.lerp(
+        new THREE.Vector3(activeFeature.position[0], activeFeature.position[1], activeFeature.position[2]),
+        Math.min(1, dt * 8.0),
+      );
+      highlightRadiusRef.current = THREE.MathUtils.damp(
+        highlightRadiusRef.current,
+        activeFeature.radius,
+        6.0,
+        dt,
+      );
+    }
+
     const mats = [backMat, coreMat, frontMat];
     for (let i = 0; i < mats.length; i++) {
       const m = mats[i];
@@ -272,25 +322,39 @@ export function VolumetricNebulaCore({
       if (irTex) m.uniforms.uIrMap.value = irTex;
       m.uniforms.uHasIr.value = hasIrVal;
       m.uniforms.uIrMix.value = irMixRef.current;
-      m.uniforms.uTime.value = t;
+      m.uniforms.uTime.value = reducedMotion ? t * 0.25 : t;
       m.uniforms.uBrightness.value = brightness;
       m.uniforms.uFilterMode.value = filterModeId;
-      m.uniforms.uDepthScale.value = depthEffective;
+      m.uniforms.uDepthScale.value = depthEffective * (isGuided ? 0.82 + 0.26 * detailReveal : 1.0);
       m.uniforms.uParallaxSteps.value = i === 1 ? parallaxSteps : 0;
       m.uniforms.uAspectScale.value.set(aspectScale[0], aspectScale[1]);
+      m.uniforms.uDetailReveal.value = detailReveal;
+      m.uniforms.uHighlightPos.value.copy(highlightPosRef.current);
+      m.uniforms.uHighlightRadius.value = highlightRadiusRef.current;
+      m.uniforms.uHighlightStrength.value = highlightStrengthRef.current;
       m.uniforms.uOpacity.value =
         i === 0
-          ? fadeRef.current * (0.65 + 0.35 * particleDensity)
+          ? fadeRef.current * (0.65 + 0.35 * particleDensity) * backReveal
           : i === 1
             ? fadeRef.current
-            : fadeRef.current * Math.min(1, 0.5 + 0.5 * particleDensity);
+            : fadeRef.current * Math.min(1, 0.5 + 0.5 * particleDensity) * frontReveal;
+    }
+
+    // Subtle parallax layer separation as user dives deeper into the nebula
+    const sep = isGuided ? progress * 0.65 : 0.22;
+    if (backVeilRef.current) {
+      backVeilRef.current.position.z = -2.0 - sep * 0.9;
+    }
+    if (frontVeilRef.current) {
+      frontVeilRef.current.position.z = 1.55 + sep * 0.7;
     }
 
     if (groupRef.current) {
+      const sway = reducedMotion ? swayAmplitude * 0.15 : swayAmplitude;
       groupRef.current.rotation.y =
-        tilt[1] + Math.sin(t * 0.14) * swayAmplitude;
+        tilt[1] + Math.sin(t * 0.14) * sway;
       groupRef.current.rotation.x =
-        tilt[0] + Math.cos(t * 0.11) * (swayAmplitude * 0.42);
+        tilt[0] + Math.cos(t * 0.11) * (sway * 0.42);
       groupRef.current.rotation.z = tilt[2];
     }
   });
@@ -300,6 +364,7 @@ export function VolumetricNebulaCore({
       {/* Deep background atmospheric emission veil (softened real-photo haze) */}
       {veilLayers >= 2 && (
         <mesh
+          ref={backVeilRef}
           geometry={veilGeo}
           material={backMat}
           position={[0, 0, -2.0]}
@@ -320,6 +385,7 @@ export function VolumetricNebulaCore({
       {/* Subtle foreground wispy ionized gas veil for genuine depth parallax */}
       {veilLayers >= 3 && (
         <mesh
+          ref={frontVeilRef}
           geometry={veilGeo}
           material={frontMat}
           position={[0, 0, 1.55]}
@@ -355,6 +421,9 @@ export function VolumetricNebulaCore({
           />
         </sprite>
       ))}
+
+      {/* Interactive raycastable 3D feature markers aligned directly to nebula local space */}
+      <NebulaFeatureMarkers spec={spec} reducedMotion={reducedMotion} />
 
       {children}
     </group>

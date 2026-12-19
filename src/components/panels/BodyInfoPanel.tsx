@@ -45,6 +45,9 @@ export function BodyInfoPanel() {
   const setUnitSystem = useOrbitalStore((s) => s.setUnitSystem);
   const setVenusSurfaceView = useOrbitalStore((s) => s.setVenusSurfaceView);
   const setNebulaInfoVisible = useOrbitalStore((s) => s.setNebulaInfoVisible);
+  const selectedNebulaFeatureId = useOrbitalStore((s) => s.selectedNebulaFeatureId);
+  const selectNebulaFeature = useOrbitalStore((s) => s.selectNebulaFeature);
+  const resetNebulaExploration = useOrbitalStore((s) => s.resetNebulaExploration);
   const triggerCamera = useOrbitalStore((s) => s.triggerCamera);
 
   const [tab, setTab] = useState<InfoTab>('overview');
@@ -76,7 +79,7 @@ export function BodyInfoPanel() {
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
           className={`fixed right-4 sm:right-6 z-20 w-[calc(100vw-2rem)] sm:w-[356px] overflow-y-auto orbital-scroll border border-[#EAF3FF]/14 p-4 sm:p-5 ${
             mode === 'nebulas'
-              ? 'bottom-20 sm:bottom-auto sm:top-[68px] max-h-[38vh] sm:max-h-[calc(100vh-11.5rem)]'
+              ? 'bottom-[176px] sm:bottom-auto sm:top-[68px] max-h-[30vh] sm:max-h-[calc(100vh-11.5rem)]'
               : 'top-[68px] max-h-[calc(100vh-11.5rem)]'
           }`}
           style={{ backgroundColor: 'rgba(8, 13, 32, 0.92)' }}
@@ -398,31 +401,104 @@ export function BodyInfoPanel() {
               </div>
               <p className="mt-3 text-[13px] leading-relaxed text-[#EAF3FF]/78">{nebula.description}</p>
 
+              {(() => {
+                const selectedFeature = selectedNebulaFeatureId
+                  ? nebula.features.find((f) => f.id === selectedNebulaFeatureId)
+                  : undefined;
+
+                if (!selectedFeature) return null;
+
+                return (
+                  <div className="mt-3 border border-[#55C7FF]/45 bg-[#55C7FF]/8 p-3 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-[9px] uppercase tracking-[0.08em] text-[#55C7FF]">
+                          Stage {selectedFeature.stage} · {selectedFeature.kind}
+                        </div>
+                        <div className="text-sm font-medium text-[#EAF3FF]">
+                          {selectedFeature.label}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => selectNebulaFeature(null)}
+                        aria-label="Close feature details"
+                        className="text-[#EAF3FF]/55 hover:text-[#EAF3FF] cursor-pointer p-0.5"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-[#EAF3FF]/82">
+                      {selectedFeature.description}
+                    </p>
+                    <p className="text-[10px] leading-relaxed text-[#EAF3FF]/62 border-t border-[#EAF3FF]/10 pt-1.5">
+                      <span className="uppercase tracking-[0.06em] text-[#55C7FF]/80">Significance: </span>
+                      {selectedFeature.significance}
+                    </p>
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSubtleTone(560, 0.06);
+                          triggerCamera({
+                            type: 'focus-custom',
+                            position: selectedFeature.cameraPosition,
+                            target: selectedFeature.position,
+                          });
+                        }}
+                        className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-[10px] uppercase tracking-[0.05em] border border-[#55C7FF]/60 bg-[#55C7FF]/18 text-[#EAF3FF] hover:bg-[#55C7FF]/28 cursor-pointer"
+                      >
+                        <Crosshair className="h-3 w-3 text-[#55C7FF]" />
+                        Explore Feature
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSubtleTone(440, 0.06);
+                          resetNebulaExploration();
+                        }}
+                        className="px-2 py-1.5 text-[10px] uppercase tracking-[0.05em] border border-[#EAF3FF]/20 text-[#EAF3FF]/78 hover:border-[#55C7FF]/55 hover:text-[#55C7FF] cursor-pointer"
+                      >
+                        Overview
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {nebula.features.length > 0 && (
                 <div className="mt-3 border-t border-[#EAF3FF]/10 pt-3">
                   <div className="text-[10px] uppercase tracking-[0.08em] text-[#EAF3FF]/50 mb-1.5">
-                    Feature Focus
+                    Interactive Structures ({nebula.features.length})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    {nebula.features.map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        title={f.hint}
-                        onClick={() => {
-                          playSubtleTone(540, 0.06);
-                          triggerCamera({
-                            type: 'focus-custom',
-                            position: f.cameraPosition,
-                            target: f.position,
-                          });
-                        }}
-                        className="flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] border border-[#55C7FF]/35 bg-[#55C7FF]/10 text-[#EAF3FF] hover:border-[#55C7FF]/70 hover:bg-[#55C7FF]/20 hover:text-[#55C7FF] cursor-pointer transition-colors"
-                      >
-                        <Crosshair className="h-3 w-3 shrink-0 text-[#55C7FF]" />
-                        <span className="truncate">{f.label}</span>
-                      </button>
-                    ))}
+                    {nebula.features.map((f) => {
+                      const active = selectedNebulaFeatureId === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          title={f.hint}
+                          onClick={() => {
+                            playSubtleTone(540, 0.06);
+                            selectNebulaFeature(f.id);
+                            triggerCamera({
+                              type: 'focus-custom',
+                              position: f.cameraPosition,
+                              target: f.position,
+                            });
+                          }}
+                          className={`flex items-center justify-start gap-1.5 px-2 py-1.5 text-[11px] border cursor-pointer transition-colors ${
+                            active
+                              ? 'border-[#55C7FF]/85 bg-[#55C7FF]/22 text-[#EAF3FF]'
+                              : 'border-[#55C7FF]/28 bg-[#55C7FF]/8 text-[#EAF3FF]/88 hover:border-[#55C7FF]/65 hover:bg-[#55C7FF]/18 hover:text-[#55C7FF]'
+                          }`}
+                        >
+                          <Crosshair className="h-3 w-3 shrink-0 text-[#55C7FF]" />
+                          <span className="truncate">{f.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}

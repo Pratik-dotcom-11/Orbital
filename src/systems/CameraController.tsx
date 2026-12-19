@@ -20,6 +20,13 @@ const _sunDir = new THREE.Vector3();
 const _camGoal = new THREE.Vector3();
 const _sideVec = new THREE.Vector3();
 const _zoomDir = new THREE.Vector3();
+const _guidedPos = new THREE.Vector3();
+const _guidedTarget = new THREE.Vector3();
+const _guidedOffsetDelta = new THREE.Vector3();
+const _pA = new THREE.Vector3();
+const _pB = new THREE.Vector3();
+const _tA = new THREE.Vector3();
+const _tB = new THREE.Vector3();
 
 interface CameraControllerProps {
   isSoftwareGl?: boolean;
@@ -39,6 +46,8 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
   const scaleMode = useOrbitalStore((s) => s.scaleMode);
   const trueScaleDistances = useOrbitalStore((s) => s.trueScaleDistances);
   const parallaxEnabled = useOrbitalStore((s) => s.parallaxEnabled);
+  const nebulaExploreMode = useOrbitalStore((s) => s.nebulaExploreMode);
+  const nebulaGuidedPaused = useOrbitalStore((s) => s.nebulaGuidedPaused);
 
   const tweenRef = useRef<gsap.core.Tween[]>([]);
   const pointerRef = useRef({ x: 0, y: 0 });
@@ -47,6 +56,9 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
   const parallaxBaseTargetRef = useRef(new THREE.Vector3(...DEFAULT_SOLAR_CAMERA.target));
   const minDistanceRef = useRef(4.8);
   const hasInteractedRef = useRef(false);
+  const lastGuidedProgressRef = useRef(0);
+  const guidedDragActiveRef = useRef(false);
+  const guidedManualOverrideRef = useRef(false);
 
   const killTweens = () => {
     tweenRef.current.forEach((tw) => tw.kill());
@@ -122,11 +134,19 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     const onStart = () => {
       userInteractingRef.current = true;
       hasInteractedRef.current = true;
+      guidedDragActiveRef.current = true;
+      if (
+        useOrbitalStore.getState().mode === 'nebulas' &&
+        useOrbitalStore.getState().nebulaExploreMode === 'guided'
+      ) {
+        guidedManualOverrideRef.current = true;
+      }
       killTweens();
       if (useOrbitalStore.getState().cinematicMode) setCinematicMode(false);
     };
     const onEnd = () => {
       userInteractingRef.current = false;
+      guidedDragActiveRef.current = false;
       parallaxBaseTargetRef.current.copy(controls.target);
     };
     controls.addEventListener('start', onStart);
@@ -143,7 +163,9 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       minDistanceRef.current = 4.25;
     } else if (mode === 'milky-way') {
       minDistanceRef.current = 8.0;
-    } else if (mode === 'nebulas' || mode === 'deep-space') {
+    } else if (mode === 'nebulas') {
+      minDistanceRef.current = 2.2;
+    } else if (mode === 'deep-space') {
       minDistanceRef.current = 6.5;
     } else if (selectedBodyId) {
       const body = getSolarBodyById(selectedBodyId);
@@ -240,6 +262,8 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     } else if (cameraCommand.type === 'focus-region') {
       if (mode === 'nebulas') {
         const neb = getNebulaById(cameraCommand.targetId ?? 'orion-m42');
+        guidedManualOverrideRef.current = false;
+        lastGuidedProgressRef.current = useOrbitalStore.getState().nebulaScrollProgress;
         animateCamera(neb.cameraPosition, neb.cameraTarget, 1.4, true);
       } else if (mode === 'milky-way') {
         const reg = getMilkyWayRegionById(cameraCommand.targetId ?? 'mw-overview');
@@ -253,6 +277,9 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       cameraCommand.position &&
       cameraCommand.target
     ) {
+      if (mode === 'nebulas') {
+        guidedManualOverrideRef.current = true;
+      }
       animateCamera(cameraCommand.position, cameraCommand.target, 1.3, true);
     } else if (
       cameraCommand.type === 'focus-earth-point' &&
@@ -316,6 +343,59 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       lastTrackedTargetRef.current.copy(_targetVec);
     }
 
+    // Guided 6-stage progressive Nebula camera interpolation (scroll forward OR reverse)
+    if (
+      mode === 'nebulas' &&
+      !introVisible &&
+      tweenRef.current.length === 0
+    ) {
+      const s = useOrbitalStore.getState();
+      if (s.nebulaExploreMode === 'guided' && !s.nebulaGuidedPaused) {
+        const progress = s.nebulaScrollProgress;
+        const progressDelta = Math.abs(progress - lastGuidedProgressRef.current);
+
+        // If user scrolls or scrubs the progress bar, seamlessly resume guided camera control
+        if (progressDelta > 0.0025) {
+          guidedManualOverrideRef.current = false;
+          lastGuidedProgressRef.current = progress;
+        }
+
+        if (!userInteractingRef.current && !guidedDragActiveRef.current && !guidedManualOverrideRef.current) {
+          const neb = getNebulaById(s.activeNebulaId);
+          const stages = neb.explorationStages;
+          if (stages.length >= 2) {
+            // Compute piecewise smooth spline across the 6 stage anchor poses
+            const scaled = progress * (stages.length - 1);
+            const idx = Math.min(stages.length - 2, Math.max(0, Math.floor(scaled)));
+            const rawT = scaled - idx;
+            const t = rawT * rawT * (3 - 2 * rawT);
+
+            const stA = stages[idx];
+            const stB = stages[idx + 1];
+            _pA.set(...stA.cameraPosition);
+            _pB.set(...stB.cameraPosition);
+            _tA.set(...stA.cameraTarget);
+            _tB.set(...stB.cameraTarget);
+
+            _guidedPos.lerpVectors(_pA, _pB, t);
+            _guidedTarget.lerpVectors(_tA, _tB, t);
+
+            // Subtle breathing arc depth so transitions feel organic and cinematic
+            _guidedOffsetDelta.subVectors(_guidedPos, camera.position);
+            if (_guidedOffsetDelta.lengthSq() > 0.0001) {
+              const dampLambda = isSoftwareGl ? 10 : 5.2;
+              camera.position.x = THREE.MathUtils.damp(camera.position.x, _guidedPos.x, dampLambda, dt);
+              camera.position.y = THREE.MathUtils.damp(camera.position.y, _guidedPos.y, dampLambda, dt);
+              camera.position.z = THREE.MathUtils.damp(camera.position.z, _guidedPos.z, dampLambda, dt);
+            }
+            controls.target.x = THREE.MathUtils.damp(controls.target.x, _guidedTarget.x, 6.0, dt);
+            controls.target.y = THREE.MathUtils.damp(controls.target.y, _guidedTarget.y, 6.0, dt);
+            controls.target.z = THREE.MathUtils.damp(controls.target.z, _guidedTarget.z, 6.0, dt);
+          }
+        }
+      }
+    }
+
     if (cinematicMode && !userInteractingRef.current && tweenRef.current.length === 0) {
       const offset = _camGoal.subVectors(camera.position, controls.target);
       const angle = dt * 0.1;
@@ -346,6 +426,12 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     controls.update();
   });
 
+  const enableZoom = !(
+    mode === 'nebulas' &&
+    nebulaExploreMode === 'guided' &&
+    !nebulaGuidedPaused
+  );
+
   return (
     <OrbitControls
       ref={controlsRef}
@@ -353,12 +439,12 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       enableDamping={!isSoftwareGl}
       dampingFactor={0.055}
       enableRotate
-      enableZoom
+      enableZoom={enableZoom}
       enablePan
       panSpeed={0.65}
       rotateSpeed={0.55}
       zoomSpeed={0.85}
-      minDistance={4.25}
+      minDistance={mode === 'nebulas' ? 2.2 : 4.25}
       maxDistance={220}
       minPolarAngle={0.06}
       maxPolarAngle={Math.PI - 0.06}

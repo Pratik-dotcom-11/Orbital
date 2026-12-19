@@ -4,6 +4,8 @@ import { AudioSystem, playSubtleTone } from '@/src/systems/AudioSystem';
 import { TopNav } from '@/src/components/navigation/TopNav';
 import { BottomDock } from '@/src/components/controls/BottomDock';
 import { TimeControlBar } from '@/src/components/controls/TimeControlBar';
+import { NebulaExplorationBar } from '@/src/components/controls/NebulaExplorationBar';
+import { NebulaScrollEngine } from '@/src/systems/NebulaScrollEngine';
 import { EarthControlPanel } from '@/src/components/panels/EarthControlPanel';
 import { ModeExplorerBar } from '@/src/components/panels/ModeExplorerBar';
 import { BodyInfoPanel } from '@/src/components/panels/BodyInfoPanel';
@@ -55,7 +57,7 @@ export default function App() {
           playSubtleTone(440, 0.07);
           if (state.mode === 'solar-system') selectBody(null);
           else if (state.mode === 'earth') state.triggerCamera({ type: 'reset' });
-          else if (state.mode === 'nebulas') state.triggerCamera({ type: 'focus-region', targetId: state.activeNebulaId });
+          else if (state.mode === 'nebulas') state.resetNebulaExploration();
           else if (state.mode === 'milky-way') state.triggerCamera({ type: 'focus-region', targetId: state.activeMilkyWayRegionId });
           else state.triggerCamera({ type: 'focus-region', targetId: state.activeDeepSpaceId });
         }
@@ -92,6 +94,8 @@ export default function App() {
       <DiscoverPanel />
       <SettingsPanel />
       <BodyInfoPanel />
+      <NebulaScrollEngine />
+      <NebulaExplorationBar />
       <BottomDock />
 
       <IntroSequence />

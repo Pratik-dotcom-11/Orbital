@@ -23,6 +23,7 @@ export const NEBULA_RELIEF_VERTEX = /* glsl */ `
 
   varying vec2 vUv;
   varying vec3 vWorldPos;
+  varying vec3 vLocalPos;
   varying vec3 vViewDir;
   varying float vHeight;
   varying float vEdgeMask;
@@ -176,6 +177,7 @@ export const NEBULA_RELIEF_VERTEX = /* glsl */ `
     pos.z += h * dispScale * (0.28 + 0.72 * cornerFade);
 
     vHeight = h;
+    vLocalPos = pos;
     vec4 worldPos = modelMatrix * vec4(pos, 1.0);
     vWorldPos = worldPos.xyz;
     vViewDir = normalize(cameraPosition - worldPos.xyz);
@@ -200,9 +202,14 @@ export const NEBULA_RELIEF_FRAGMENT = /* glsl */ `
   uniform float uParallaxSteps;
   uniform vec2 uAspectScale; // keeps edge feather circular/balanced
   uniform vec3 uAccentTint;
+  uniform float uDetailReveal;
+  uniform vec3 uHighlightPos;
+  uniform float uHighlightRadius;
+  uniform float uHighlightStrength;
 
   varying vec2 vUv;
   varying vec3 vWorldPos;
+  varying vec3 vLocalPos;
   varying vec3 vViewDir;
   varying float vHeight;
   varying float vEdgeMask;
@@ -361,7 +368,18 @@ export const NEBULA_RELIEF_FRAGMENT = /* glsl */ `
 
     // Deep blacks stay clean without crushing fine molecular cloud wisps
     float lum = dot(col, vec3(0.299, 0.587, 0.114));
-    vec3 lit = col * mix(0.88, 1.12, diff) + uAccentTint * rim * smoothstep(0.12, 0.58, lum) * 0.085;
+    float detailLift = mix(0.92, 1.06, clamp(uDetailReveal, 0.0, 1.0));
+    vec3 lit = col * mix(0.88, 1.12, diff) * mix(1.0, detailLift, smoothstep(0.14, 0.72, lum))
+      + uAccentTint * rim * smoothstep(0.12, 0.58, lum) * (0.085 + 0.045 * clamp(uDetailReveal, 0.0, 1.0));
+
+    // Localized soft highlight around currently hovered or selected feature ONLY (never global wash)
+    if (uHighlightStrength > 0.001 && uVeilRole > -0.5) {
+      float hd = length(vLocalPos.xy - uHighlightPos.xy);
+      float hRad = max(0.35, uHighlightRadius);
+      float localGlow = exp(-(hd * hd) / (hRad * hRad * 0.55));
+      float hRing = exp(-pow((hd - hRad * 0.72) / (hRad * 0.16), 2.0));
+      lit += uAccentTint * (localGlow * 0.16 + hRing * 0.14) * uHighlightStrength * smoothstep(0.03, 0.35, rawLum + 0.08);
+    }
 
     // Organic, zero-hard-edge vignette feathering around the photo perimeter
     vec2 p = (vUv * 2.0 - 1.0) * uAspectScale;

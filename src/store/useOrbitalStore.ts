@@ -85,6 +85,12 @@ interface OrbitalState {
   nebulaParticleDensity: number;
   nebulaInfoVisible: boolean;
   nebulaLoading: boolean;
+  nebulaExploreMode: 'guided' | 'free';
+  nebulaScrollProgress: number;
+  nebulaGuidedPaused: boolean;
+  selectedNebulaFeatureId: string | null;
+  hoveredNebulaFeatureId: string | null;
+  nebulaMarkersVisible: boolean;
   activeMilkyWayRegionId: string;
   activeDeepSpaceId: string;
   activePanel: ActivePanel;
@@ -135,6 +141,13 @@ interface OrbitalState {
   setNebulaParticleDensity: (value: number) => void;
   setNebulaInfoVisible: (visible: boolean) => void;
   setNebulaLoading: (loading: boolean) => void;
+  setNebulaExploreMode: (exploreMode: 'guided' | 'free') => void;
+  setNebulaScrollProgress: (progress: number) => void;
+  setNebulaGuidedPaused: (paused: boolean) => void;
+  selectNebulaFeature: (featureId: string | null) => void;
+  setHoveredNebulaFeature: (featureId: string | null) => void;
+  setNebulaMarkersVisible: (visible: boolean) => void;
+  resetNebulaExploration: () => void;
   setActiveMilkyWayRegion: (id: string) => void;
   setActiveDeepSpace: (id: string) => void;
   setActivePanel: (panel: ActivePanel) => void;
@@ -189,6 +202,12 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
   nebulaParticleDensity: 1.0,
   nebulaInfoVisible: true,
   nebulaLoading: false,
+  nebulaExploreMode: 'guided',
+  nebulaScrollProgress: 0,
+  nebulaGuidedPaused: false,
+  selectedNebulaFeatureId: null,
+  hoveredNebulaFeatureId: null,
+  nebulaMarkersVisible: true,
   activeMilkyWayRegionId: 'mw-overview',
   activeDeepSpaceId: 'black-hole',
   activePanel: 'none',
@@ -289,6 +308,10 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       activeNebulaId: id,
       selectedBodyId: null,
       cinematicMode: false,
+      nebulaScrollProgress: 0,
+      nebulaGuidedPaused: false,
+      selectedNebulaFeatureId: null,
+      hoveredNebulaFeatureId: null,
       cameraCommand: { type: 'focus-region', targetId: id, nonce: nonceNow() },
     }),
 
@@ -298,6 +321,27 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
   setNebulaParticleDensity: (nebulaParticleDensity) => set({ nebulaParticleDensity }),
   setNebulaInfoVisible: (nebulaInfoVisible) => set({ nebulaInfoVisible }),
   setNebulaLoading: (nebulaLoading) => set({ nebulaLoading }),
+  setNebulaExploreMode: (nebulaExploreMode) =>
+    set({
+      nebulaExploreMode,
+      nebulaGuidedPaused: false,
+    }),
+  setNebulaScrollProgress: (progress) =>
+    set({
+      nebulaScrollProgress: Math.max(0, Math.min(1, progress)),
+    }),
+  setNebulaGuidedPaused: (nebulaGuidedPaused) => set({ nebulaGuidedPaused }),
+  selectNebulaFeature: (selectedNebulaFeatureId) => set({ selectedNebulaFeatureId }),
+  setHoveredNebulaFeature: (hoveredNebulaFeatureId) => set({ hoveredNebulaFeatureId }),
+  setNebulaMarkersVisible: (nebulaMarkersVisible) => set({ nebulaMarkersVisible }),
+  resetNebulaExploration: () =>
+    set((s) => ({
+      nebulaScrollProgress: 0,
+      nebulaGuidedPaused: false,
+      selectedNebulaFeatureId: null,
+      hoveredNebulaFeatureId: null,
+      cameraCommand: { type: 'focus-region', targetId: s.activeNebulaId, nonce: nonceNow() },
+    })),
 
   setActiveMilkyWayRegion: (id) =>
     set({
