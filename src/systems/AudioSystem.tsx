@@ -8,6 +8,7 @@ import { useOrbitalStore } from '@/src/store/useOrbitalStore';
  */
 
 let sharedCtx: AudioContext | null = null;
+let sharedMasterGain: GainNode | null = null;
 
 function ensureContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -18,6 +19,97 @@ function ensureContext(): AudioContext | null {
     sharedCtx = new AudioCtor();
   }
   return sharedCtx;
+}
+
+export function getSharedAudioContext(): AudioContext | null {
+  return ensureContext();
+}
+
+export function getSharedMasterGain(): GainNode | null {
+  return sharedMasterGain;
+}
+
+/**
+ * Plays a delicate, spatially panned harmonic chime scaled to the astronomical feature kind.
+ * Completely silent unless audio is explicitly enabled and unmuted by the user.
+ */
+export function playSpatialFeatureChime(
+  kind: 'star' | 'cloud' | 'pillar' | 'filament' | 'core' | 'cavity' | 'dust' | 'rim',
+  worldX = 0,
+) {
+  const { audioEnabled, audioMuted, audioVolume } = useOrbitalStore.getState();
+  if (!audioEnabled || audioMuted) return;
+  const ctx = ensureContext();
+  if (!ctx || ctx.state !== 'running') return;
+
+  const now = ctx.currentTime;
+  const pan = Math.max(-0.85, Math.min(0.85, worldX / 8.0));
+
+  let baseFreq = 523.25; // C5
+  let harmRatio = 1.5;   // pure fifth
+  let dur = 1.35;
+  let peak = 0.055;
+
+  if (kind === 'star' || kind === 'core') {
+    baseFreq = 659.25; // E5 crystalline
+    harmRatio = 1.5;
+    dur = 1.75;
+    peak = 0.05;
+  } else if (kind === 'pillar' || kind === 'dust') {
+    baseFreq = 196.0; // G3 warm resonant
+    harmRatio = 1.498;
+    dur = 1.85;
+    peak = 0.065;
+  } else if (kind === 'filament' || kind === 'rim') {
+    baseFreq = 587.33; // D5 delicate shimmer
+    harmRatio = 2.0;
+    dur = 1.3;
+    peak = 0.04;
+  } else {
+    baseFreq = 329.63; // E4 airy cloud/cavity
+    harmRatio = 1.5;
+    dur = 1.6;
+    peak = 0.048;
+  }
+
+  const out: AudioNode = ctx.destination;
+  const gain = ctx.createGain();
+  const vol = Math.max(0.001, audioVolume * peak);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(vol, now + 0.06);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(kind === 'dust' || kind === 'pillar' ? 680 : 1900, now);
+
+  if (typeof ctx.createStereoPanner === 'function') {
+    const panner = ctx.createStereoPanner();
+    panner.pan.setValueAtTime(pan, now);
+    gain.connect(filter);
+    filter.connect(panner);
+    panner.connect(out);
+  } else {
+    gain.connect(filter);
+    filter.connect(out);
+  }
+
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const osc2Gain = ctx.createGain();
+  osc1.type = 'sine';
+  osc2.type = 'triangle';
+  osc1.frequency.setValueAtTime(baseFreq, now);
+  osc2.frequency.setValueAtTime(baseFreq * harmRatio, now);
+  osc2Gain.gain.setValueAtTime(0.32, now);
+
+  osc1.connect(gain);
+  osc2.connect(osc2Gain);
+  osc2Gain.connect(gain);
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + dur + 0.08);
+  osc2.stop(now + dur + 0.08);
 }
 
 export function playSubtleTone(freq = 520, duration = 0.08) {
@@ -66,6 +158,7 @@ export function AudioSystem() {
       master.gain.setValueAtTime(0.0001, ctx.currentTime);
       master.connect(ctx.destination);
       masterGainRef.current = master;
+      sharedMasterGain = master;
 
       // Deep harmonic sub-drone (warm fifth chord: C1/G1/D2)
       const filter = ctx.createBiquadFilter();
@@ -163,6 +256,7 @@ export function AudioSystem() {
         }
       });
       nodesRef.current = [];
+      sharedMasterGain = null;
       runningRef.current = false;
     };
   }, []);

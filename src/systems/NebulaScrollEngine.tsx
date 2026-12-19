@@ -5,6 +5,7 @@ import {
   getLiveNebulaScrollProgress,
   setLiveNebulaScrollProgress,
 } from '@/src/utils/nebulaScrollState';
+import { playSpatialFeatureChime } from './AudioSystem';
 
 /**
  * Zero-lag scroll-to-reveal engine for Guided Nebula Exploration.
@@ -79,6 +80,10 @@ export function NebulaScrollEngine() {
             lastStageIdRef.current = stage.id;
             if (stage.focusFeatureId && stage.id >= 2 && stage.id <= 5) {
               store.selectNebulaFeature(stage.focusFeatureId);
+              const feat = spec.features.find((f) => f.id === stage.focusFeatureId);
+              if (feat) {
+                playSpatialFeatureChime(feat.kind, feat.position[0]);
+              }
             } else if (stage.id === 1) {
               store.selectNebulaFeature(null);
             }

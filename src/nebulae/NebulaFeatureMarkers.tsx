@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { NebulaFeature, NebulaSpec } from '@/src/data/nebulaData';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { getLiveNebulaScrollProgress } from '@/src/utils/nebulaScrollState';
-import { playSubtleTone } from '@/src/systems/AudioSystem';
+import { playSpatialFeatureChime, playSubtleTone } from '@/src/systems/AudioSystem';
 
 interface NebulaFeatureMarkersProps {
   spec: NebulaSpec;
@@ -118,7 +118,7 @@ function SingleFeatureMarker({
   });
 
   const focusCamera = () => {
-    playSubtleTone(560, 0.06);
+    playSpatialFeatureChime(feature.kind, feature.position[0]);
     selectFeature(feature.id);
     setNebulaInfoVisible(true);
     triggerCamera({
@@ -135,7 +135,8 @@ function SingleFeatureMarker({
       // Double-click / double-tap smoothly focuses the camera right on this structure
       focusCamera();
     } else {
-      playSubtleTone(520, 0.05);
+      playSpatialFeatureChime(feature.kind, feature.position[0]);
+      playSubtleTone(520, 0.04);
       selectFeature(feature.id);
       setNebulaInfoVisible(true);
     }

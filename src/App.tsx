@@ -6,6 +6,7 @@ import { BottomDock } from '@/src/components/controls/BottomDock';
 import { TimeControlBar } from '@/src/components/controls/TimeControlBar';
 import { NebulaExplorationBar } from '@/src/components/controls/NebulaExplorationBar';
 import { NebulaScrollEngine } from '@/src/systems/NebulaScrollEngine';
+import { NebulaAudioEngine } from '@/src/systems/NebulaAudioEngine';
 import { EarthControlPanel } from '@/src/components/panels/EarthControlPanel';
 import { ModeExplorerBar } from '@/src/components/panels/ModeExplorerBar';
 import { BodyInfoPanel } from '@/src/components/panels/BodyInfoPanel';
@@ -95,6 +96,7 @@ export default function App() {
       <SettingsPanel />
       <BodyInfoPanel />
       <NebulaScrollEngine />
+      <NebulaAudioEngine />
       <NebulaExplorationBar />
       <BottomDock />
 

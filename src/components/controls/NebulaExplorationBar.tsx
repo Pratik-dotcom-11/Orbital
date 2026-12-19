@@ -18,7 +18,7 @@ import {
   setLiveNebulaScrollProgress,
   subscribeLiveNebulaScroll,
 } from '@/src/utils/nebulaScrollState';
-import { playSubtleTone } from '@/src/systems/AudioSystem';
+import { playSpatialFeatureChime } from '@/src/systems/AudioSystem';
 
 /**
  * Compact, non-obstructive Nebula Exploration HUD docked neatly above BottomDock.
@@ -104,7 +104,7 @@ export function NebulaExplorationBar() {
     if (features.length === 0) return;
     const wrapped = (idx + features.length) % features.length;
     const feat = features[wrapped];
-    playSubtleTone(540, 0.06);
+    playSpatialFeatureChime(feat.kind, feat.position[0]);
     selectFeature(feat.id);
     setNebulaInfoVisible(true);
     triggerCamera({
@@ -117,7 +117,7 @@ export function NebulaExplorationBar() {
   const handleExploreCurrent = () => {
     const target = activeFeature ?? features[0];
     if (!target) return;
-    playSubtleTone(580, 0.07);
+    playSpatialFeatureChime(target.kind, target.position[0]);
     selectFeature(target.id);
     setNebulaInfoVisible(true);
     triggerCamera({
@@ -162,7 +162,6 @@ export function NebulaExplorationBar() {
           <button
             type="button"
             onClick={() => {
-              playSubtleTone(480, 0.05);
               setExploreMode('guided');
             }}
             className={`flex items-center gap-1 px-2 py-1 text-[10px] uppercase tracking-[0.06em] border cursor-pointer transition-colors ${
@@ -178,7 +177,6 @@ export function NebulaExplorationBar() {
           <button
             type="button"
             onClick={() => {
-              playSubtleTone(520, 0.05);
               // Switching Guided -> Free preserves exact current camera pose
               setExploreMode('free');
             }}
@@ -197,7 +195,6 @@ export function NebulaExplorationBar() {
             <button
               type="button"
               onClick={() => {
-                playSubtleTone(440, 0.05);
                 setGuidedPaused(!guidedPaused);
               }}
               aria-label={guidedPaused ? 'Resume guided exploration' : 'Pause guided exploration'}
@@ -275,7 +272,6 @@ export function NebulaExplorationBar() {
           <button
             type="button"
             onClick={() => {
-              playSubtleTone(440, 0.06);
               resetNebulaExploration();
             }}
             aria-label="Return to overview"
