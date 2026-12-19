@@ -1,0 +1,1161 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { getEarthTextures } from '@/src/utils/earthTextures';
+import { getScientificBodyTextures } from '@/src/utils/planetTextures';
+import {
+  getDistantGalaxyTexture,
+  getNebulaCloudTexture,
+  getSoftGlowTexture,
+} from '@/src/utils/proceduralTextures';
+import {
+  atmosphereFragmentShader,
+  atmosphereVertexShader,
+  nightLightsFragmentShader,
+  nightLightsVertexShader,
+  outerGlowFragmentShader,
+  outerGlowVertexShader,
+} from '@/src/shaders/spaceShaders';
+import { NEBULA_CATALOG } from '@/src/data/nebulaData';
+import type { BodyTextureKind } from '@/src/data/solarSystemData';
+import { Starfield } from '@/src/objects/Starfield';
+import { DeepSpaceSky } from '@/src/objects/DeepSpaceSky';
+import { useOrbitalStore } from '@/src/store/useOrbitalStore';
+import {
+  getHomePointer,
+  getHomeScrollProgress,
+  setHomeHoverInfo,
+} from '@/src/utils/homeScrollState';
+import { playSubtleTone } from '@/src/systems/AudioSystem';
+import type { getQualitySettings } from '@/src/utils/webgl';
+
+interface HomeHeroSceneProps {
+  qualityProfile: ReturnType<typeof getQualitySettings>;
+}
+
+const noopRaycast = () => null;
+const HERO_SUN_DIR = new THREE.Vector3(-0.78, 0.32, 0.54).normalize();
+
+// Pre-allocated math helpers (zero GC inside useFrame)
+const _camGoalPos = new THREE.Vector3();
+const _camGoalLook = new THREE.Vector3();
+const _currentLook = new THREE.Vector3(0.4, 0, 0);
+const _pA = new THREE.Vector3();
+const _pB = new THREE.Vector3();
+const _tA = new THREE.Vector3();
+const _tB = new THREE.Vector3();
+const _planetWorldPos = new THREE.Vector3();
+const _raycaster = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+
+interface HomeTargetMeta {
+  id: string;
+  name: string;
+  subtitle: string;
+  accentColor: string;
+  kind: 'planet' | 'star' | 'nebula' | 'galaxy';
+}
+
+// Camera keyframes along normalized native scroll [0..1]
+const CAMERA_KEYFRAMES: Array<{
+  p: number;
+  pos: [number, number, number];
+  look: [number, number, number];
+  fov: number;
+}> = [
+  // Stage 1: Enter the Universe (Hero Earth right of center)
+  { p: 0.0, pos: [-0.8, 0.45, 11.4], look: [0.45, 0.0, 0.0], fov: 44 },
+  { p: 0.14, pos: [1.4, 1.1, 4.8], look: [1.8, -0.1, -18.0], fov: 47 },
+  // Stage 2: Solar System showcase (centered at z = -64)
+  { p: 0.28, pos: [0.0, 9.8, -34.0], look: [0.0, -0.8, -64.0], fov: 46 },
+  { p: 0.42, pos: [11.5, 6.2, -48.5], look: [-1.5, -0.6, -64.0], fov: 45 },
+  // Stage 3: Deep-Space Nebulas (3D curved gallery centered at z = -132)
+  { p: 0.55, pos: [-2.0, 1.6, -109.0], look: [0.5, 0.2, -134.0], fov: 46 },
+  { p: 0.67, pos: [2.4, -0.8, -121.0], look: [-0.8, 0.2, -136.0], fov: 45 },
+  // Stage 4: Milky Way Barred-Spiral Galaxy (centered at z = -208)
+  { p: 0.80, pos: [0.0, 18.5, -171.0], look: [0.0, -1.5, -208.0], fov: 46 },
+  { p: 0.90, pos: [12.0, 11.5, -184.0], look: [-1.5, -1.2, -208.0], fov: 45 },
+  // Stage 5: Continue Exploring (vast panoramic horizon)
+  { p: 1.0, pos: [0.0, 24.5, -190.0], look: [0.0, -3.5, -228.0], fov: 48 },
+];
+
+// Showcase Solar System layout (ordered accurately Mercury -> Neptune)
+const SHOWCASE_PLANETS: Array<{
+  id: BodyTextureKind;
+  name: string;
+  subtitle: string;
+  orbitRadius: number;
+  radius: number;
+  speed: number;
+  phase: number;
+  tilt: number;
+  accent: string;
+  hasRings?: boolean;
+  ringInner?: number;
+  ringOuter?: number;
+  ringColor?: string;
+}> = [
+  { id: 'mercury', name: 'Mercury', subtitle: 'Innermost rocky world · 0.39 AU', orbitRadius: 5.2, radius: 0.34, speed: 0.28, phase: 0.6, tilt: 0.03, accent: '#B5A99B' },
+  { id: 'venus', name: 'Venus', subtitle: 'Dense sulfuric atmosphere · 0.72 AU', orbitRadius: 7.4, radius: 0.56, speed: 0.21, phase: 2.3, tilt: 3.09, accent: '#FFD166' },
+  { id: 'earth', name: 'Earth', subtitle: 'Ocean world & biosphere · 1.00 AU', orbitRadius: 9.8, radius: 0.62, speed: 0.17, phase: 4.1, tilt: 0.41, accent: '#39CFFF' },
+  { id: 'mars', name: 'Mars', subtitle: 'Red iron-oxide desert · 1.52 AU', orbitRadius: 12.2, radius: 0.44, speed: 0.135, phase: 5.4, tilt: 0.44, accent: '#E66E45' },
+  { id: 'jupiter', name: 'Jupiter', subtitle: 'Largest gas giant · 5.20 AU', orbitRadius: 16.0, radius: 1.38, speed: 0.08, phase: 1.35, tilt: 0.05, accent: '#E3B484' },
+  { id: 'saturn', name: 'Saturn', subtitle: 'Iconic icy ring system · 9.58 AU', orbitRadius: 20.6, radius: 1.12, speed: 0.06, phase: 3.55, tilt: 0.47, accent: '#F0D594', hasRings: true, ringInner: 1.48, ringOuter: 2.75, ringColor: '#E5CFA2' },
+  { id: 'uranus', name: 'Uranus', subtitle: 'Tilted ice giant · 19.2 AU', orbitRadius: 24.4, radius: 0.78, speed: 0.045, phase: 0.25, tilt: 1.71, accent: '#4FE3EE', hasRings: true, ringInner: 1.12, ringOuter: 1.42, ringColor: '#7BD8E8' },
+  { id: 'neptune', name: 'Neptune', subtitle: 'Deep sapphire ice giant · 30.1 AU', orbitRadius: 27.6, radius: 0.75, speed: 0.036, phase: 2.75, tilt: 0.49, accent: '#4F96FF' },
+];
+
+// Soft-feathered radial GLSL mask for genuine NASA/ESA nebula photographs in Stage 3
+const NEBULA_PLATE_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const NEBULA_PLATE_FRAG = /* glsl */ `
+  precision mediump float;
+  uniform sampler2D uMap;
+  uniform float uHover;
+  uniform float uOpacity;
+  uniform vec3 uTint;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 centered = vUv - 0.5;
+    float dist = length(centered * vec2(1.0, 1.08));
+    // Smooth elliptical edge feather so zero hard rectangular corners ever show
+    float edgeMask = 1.0 - smoothstep(0.24, 0.52, dist);
+    edgeMask = pow(max(edgeMask, 0.0), 1.45);
+
+    vec4 tex = texture2D(uMap, vUv);
+    vec3 col = tex.rgb * (0.94 + uHover * 0.28);
+    // Gentle rim luminescence on hover
+    float rim = smoothstep(0.20, 0.42, dist) * (1.0 - smoothstep(0.42, 0.52, dist));
+    col += uTint * rim * (0.14 + uHover * 0.42);
+
+    float lum = dot(col, vec3(0.299, 0.587, 0.114));
+    float alpha = edgeMask * clamp(smoothstep(0.03, 0.36, lum) * 0.92 + 0.12, 0.0, 0.96) * uOpacity;
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+function seeded(n: number) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+/** Smooth cubic Hermite interpolation across the 5-stage scroll camera spline. */
+function sampleCameraKeyframe(progress: number) {
+  const p = Math.max(0, Math.min(1, progress));
+  let i = 0;
+  while (i < CAMERA_KEYFRAMES.length - 2 && p > CAMERA_KEYFRAMES[i + 1].p) {
+    i++;
+  }
+  const a = CAMERA_KEYFRAMES[i];
+  const b = CAMERA_KEYFRAMES[i + 1];
+  const span = Math.max(0.0001, b.p - a.p);
+  const raw = Math.max(0, Math.min(1, (p - a.p) / span));
+  const t = raw * raw * (3 - 2 * raw);
+
+  _pA.set(...a.pos);
+  _pB.set(...b.pos);
+  _tA.set(...a.look);
+  _tB.set(...b.look);
+  _camGoalPos.lerpVectors(_pA, _pB, t);
+  _camGoalLook.lerpVectors(_tA, _tB, t);
+  return a.fov + (b.fov - a.fov) * t;
+}
+
+/** Hero floating cosmic dust stream with smooth mouse parallax drift. */
+function InteractiveCosmicDust({ count }: { count: number }) {
+  const pointsRef = useRef<THREE.Points>(null);
+
+  const { geometry, material } = useMemo(() => {
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const palette = [
+      new THREE.Color('#39CFFF'),
+      new THREE.Color('#A855F7'),
+      new THREE.Color('#EAF2FF'),
+      new THREE.Color('#FFD166'),
+      new THREE.Color('#EC4899'),
+    ];
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (seeded(i * 1.17) - 0.5) * 62;
+      positions[i * 3 + 1] = (seeded(i * 2.31) - 0.5) * 32;
+      // Spread continuously across all 5 scroll depth stages
+      positions[i * 3 + 2] = 16 - seeded(i * 3.73) * 265;
+      const c = palette[Math.floor(seeded(i * 5.09) * palette.length)];
+      const dim = 0.45 + seeded(i * 7.13) * 0.55;
+      colors[i * 3] = c.r * dim;
+      colors[i * 3 + 1] = c.g * dim;
+      colors[i * 3 + 2] = c.b * dim;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.PointsMaterial({
+      size: 0.22,
+      map: getSoftGlowTexture(),
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+    });
+    return { geometry: geo, material: mat };
+  }, [count]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (!pointsRef.current) return;
+    const ptr = getHomePointer();
+    pointsRef.current.position.x = THREE.MathUtils.damp(pointsRef.current.position.x, ptr.x * -1.4, 2.0, dt);
+    pointsRef.current.position.y = THREE.MathUtils.damp(pointsRef.current.position.y, ptr.y * 0.9, 2.0, dt);
+    pointsRef.current.rotation.z = Math.sin(clock.elapsedTime * 0.04) * 0.025;
+  });
+
+  return <points ref={pointsRef} geometry={geometry} material={material} raycast={noopRaycast} />;
+}
+
+/** Layered volumetric nebula billboards and distant spiral galaxies providing true Z parallax. */
+function AtmosphericBackdrops() {
+  const texBlue = useMemo(() => getNebulaCloudTexture('#102B55', '#39CFFF', 1.7), []);
+  const texViolet = useMemo(() => getNebulaCloudTexture('#3B1D8C', '#8057FF', 3.4), []);
+  const texMagenta = useMemo(() => getNebulaCloudTexture('#6B1B68', '#EC4899', 5.2), []);
+  const texCyan = useMemo(() => getNebulaCloudTexture('#0C4D6E', '#38D9C8', 7.9), []);
+  const galaxyTex = useMemo(() => getDistantGalaxyTexture(), []);
+
+  const clouds = useMemo(
+    () => [
+      { pos: [-14, 5, -24] as [number, number, number], scale: 36, tex: texBlue, opacity: 0.26, rot: 0.4 },
+      { pos: [16, -4, -30] as [number, number, number], scale: 34, tex: texViolet, opacity: 0.24, rot: 1.8 },
+      { pos: [-10, -6, -92] as [number, number, number], scale: 48, tex: texMagenta, opacity: 0.20, rot: 0.9 },
+      { pos: [18, 8, -104] as [number, number, number], scale: 52, tex: texCyan, opacity: 0.18, rot: 2.4 },
+      { pos: [-22, 6, -168] as [number, number, number], scale: 58, tex: texViolet, opacity: 0.22, rot: 1.2 },
+      { pos: [20, -5, -182] as [number, number, number], scale: 56, tex: texBlue, opacity: 0.22, rot: 3.1 },
+    ],
+    [texBlue, texViolet, texMagenta, texCyan],
+  );
+
+  const galaxies = useMemo(
+    () => [
+      { pos: [-15, 7.2, -32] as [number, number, number], scale: 6.5, rot: 0.42, opacity: 0.42 },
+      { pos: [18, 9.4, -76] as [number, number, number], scale: 9.2, rot: -0.65, opacity: 0.36 },
+      { pos: [-24, -8.5, -155] as [number, number, number], scale: 12.0, rot: 0.28, opacity: 0.34 },
+      { pos: [28, 12.0, -238] as [number, number, number], scale: 15.0, rot: -0.35, opacity: 0.38 },
+    ],
+    [],
+  );
+
+  return (
+    <group raycast={noopRaycast}>
+      {clouds.map((c, i) => (
+        <sprite key={`cloud-${i}`} position={c.pos} scale={[c.scale, c.scale * 0.72, 1]}>
+          <spriteMaterial
+            map={c.tex}
+            transparent
+            opacity={c.opacity}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+            rotation={c.rot}
+          />
+        </sprite>
+      ))}
+      {galaxies.map((g, i) => (
+        <sprite key={`gal-${i}`} position={g.pos} scale={[g.scale, g.scale * 0.56, 1]}>
+          <spriteMaterial
+            map={galaxyTex}
+            transparent
+            opacity={g.opacity}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+            rotation={g.rot}
+          />
+        </sprite>
+      ))}
+    </group>
+  );
+}
+
+/** Stage 1 Hero rotating Earth + Moon + atmospheric scattering + interactive hover/click. */
+function HeroPlanet({
+  anisotropy,
+  segments,
+  onSelectObject,
+}: {
+  anisotropy: number;
+  segments: number;
+  onSelectObject: (id: string) => void;
+}) {
+  const earthGroupRef = useRef<THREE.Group>(null);
+  const globeRef = useRef<THREE.Mesh>(null);
+  const cloudsRef = useRef<THREE.Mesh>(null);
+  const moonRef = useRef<THREE.Mesh>(null);
+  const hoverBoostRef = useRef(0);
+  const isHoveredRef = useRef(false);
+
+  const earthTex = useMemo(() => getEarthTextures(1024, anisotropy), [anisotropy]);
+  const moonTex = useMemo(() => getScientificBodyTextures('moon', anisotropy), [anisotropy]);
+
+  const { sphereGeo, cloudGeo, atmosGeo, haloGeo, moonGeo, atmosMat, haloMat, nightMat } = useMemo(() => {
+    const r = 3.15;
+    const sGeo = new THREE.SphereGeometry(r, segments, segments);
+    const cGeo = new THREE.SphereGeometry(r * 1.016, segments, segments);
+    const aGeo = new THREE.SphereGeometry(r * 1.036, segments, segments);
+    const hGeo = new THREE.SphereGeometry(r * 1.24, 36, 36);
+    const mGeo = new THREE.SphereGeometry(0.56, 32, 32);
+
+    const aMat = new THREE.ShaderMaterial({
+      vertexShader: atmosphereVertexShader,
+      fragmentShader: atmosphereFragmentShader,
+      uniforms: {
+        uColor: { value: new THREE.Color('#39CFFF') },
+        uSunDirection: { value: HERO_SUN_DIR.clone() },
+        uIntensity: { value: 1.15 },
+        uPower: { value: 2.9 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const hMat = new THREE.ShaderMaterial({
+      vertexShader: outerGlowVertexShader,
+      fragmentShader: outerGlowFragmentShader,
+      uniforms: {
+        uColor: { value: new THREE.Color('#4B9BFF') },
+        uSunDirection: { value: HERO_SUN_DIR.clone() },
+        uIntensity: { value: 1.0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const nMat = new THREE.ShaderMaterial({
+      vertexShader: nightLightsVertexShader,
+      fragmentShader: nightLightsFragmentShader,
+      uniforms: {
+        uLightsMap: { value: earthTex.lightsMap },
+        uSunDirection: { value: HERO_SUN_DIR.clone() },
+        uOpacity: { value: 0.95 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    return {
+      sphereGeo: sGeo,
+      cloudGeo: cGeo,
+      atmosGeo: aGeo,
+      haloGeo: hGeo,
+      moonGeo: mGeo,
+      atmosMat: aMat,
+      haloMat: hMat,
+      nightMat: nMat,
+    };
+  }, [segments, earthTex.lightsMap]);
+
+  useEffect(() => {
+    return () => {
+      sphereGeo.dispose();
+      cloudGeo.dispose();
+      atmosGeo.dispose();
+      haloGeo.dispose();
+      moonGeo.dispose();
+      atmosMat.dispose();
+      haloMat.dispose();
+      nightMat.dispose();
+    };
+  }, [sphereGeo, cloudGeo, atmosGeo, haloGeo, moonGeo, atmosMat, haloMat, nightMat]);
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const t = clock.elapsedTime;
+    if (globeRef.current) globeRef.current.rotation.y += dt * 0.055;
+    if (cloudsRef.current) cloudsRef.current.rotation.y += dt * 0.072;
+    if (moonRef.current) {
+      const a = t * 0.14 + 0.55;
+      moonRef.current.position.set(Math.cos(a) * 6.2, Math.sin(a * 0.7) * 1.15, Math.sin(a) * 5.8 - 1.2);
+      moonRef.current.rotation.y = -a;
+    }
+    const targetBoost = isHoveredRef.current ? 1 : 0;
+    hoverBoostRef.current = THREE.MathUtils.damp(hoverBoostRef.current, targetBoost, 5.5, dt);
+    atmosMat.uniforms.uIntensity.value = 1.15 + hoverBoostRef.current * 0.42;
+    haloMat.uniforms.uIntensity.value = 1.0 + hoverBoostRef.current * 0.52;
+  });
+
+  return (
+    <group ref={earthGroupRef} position={[3.35, -0.35, 0.0]} rotation={[0.08, -0.5, 0.409]}>
+      <mesh
+        ref={globeRef}
+        geometry={sphereGeo}
+        userData={{
+          homeTarget: {
+            id: 'earth',
+            name: 'Earth',
+            subtitle: 'Home world · Click to inspect',
+            accentColor: '#39CFFF',
+            kind: 'planet',
+          } as HomeTargetMeta,
+          onHover: (active: boolean) => {
+            isHoveredRef.current = active;
+          },
+          onSelect: () => onSelectObject('earth'),
+        }}
+      >
+        <meshStandardMaterial
+          map={earthTex.dayMap}
+          bumpMap={earthTex.bumpMap}
+          bumpScale={0.075}
+          roughnessMap={earthTex.roughnessMap}
+          roughness={0.78}
+          metalness={0.08}
+        />
+      </mesh>
+      <mesh geometry={sphereGeo} material={nightMat} scale={1.002} raycast={noopRaycast} />
+      <mesh ref={cloudsRef} geometry={cloudGeo} raycast={noopRaycast}>
+        <meshStandardMaterial
+          map={earthTex.cloudsMap}
+          transparent
+          opacity={0.78}
+          depthWrite={false}
+          roughness={0.9}
+        />
+      </mesh>
+      <mesh geometry={atmosGeo} material={atmosMat} raycast={noopRaycast} />
+      <mesh geometry={haloGeo} material={haloMat} raycast={noopRaycast} />
+
+      {/* Orbiting Cratered Moon */}
+      <mesh
+        ref={moonRef}
+        geometry={moonGeo}
+        userData={{
+          homeTarget: {
+            id: 'moon',
+            name: 'The Moon',
+            subtitle: '384,400 km from Earth · Click to inspect',
+            accentColor: '#C8D6E8',
+            kind: 'planet',
+          } as HomeTargetMeta,
+          onSelect: () => onSelectObject('moon'),
+        }}
+      >
+        <meshStandardMaterial
+          map={moonTex.map}
+          bumpMap={moonTex.bumpMap}
+          bumpScale={0.04}
+          roughness={0.92}
+          metalness={0.0}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/** Stage 2: Interactive 9-body Solar System orbital showcase centered at [0, -0.6, -64]. */
+function ShowcaseSolarSystem({
+  anisotropy,
+  onSelectObject,
+}: {
+  anisotropy: number;
+  onSelectObject: (id: string) => void;
+}) {
+  const planetRefs = useRef<Array<THREE.Group | null>>([]);
+  const haloRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const hoveredIdRef = useRef<string | null>(null);
+  const sunGlowTex = useMemo(() => getSoftGlowTexture(), []);
+  const sunTex = useMemo(() => getScientificBodyTextures('sun', anisotropy), [anisotropy]);
+
+  const bodyTexMap = useMemo(() => {
+    const out: Record<string, ReturnType<typeof getScientificBodyTextures>> = {};
+    SHOWCASE_PLANETS.forEach((p) => {
+      out[p.id] = getScientificBodyTextures(p.id, anisotropy);
+    });
+    return out;
+  }, [anisotropy]);
+
+  const orbitLines = useMemo(() => {
+    return SHOWCASE_PLANETS.map((p) => {
+      const pts: THREE.Vector3[] = [];
+      const segs = 128;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * p.orbitRadius, 0, Math.sin(a) * p.orbitRadius));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color: p.accent,
+        transparent: true,
+        opacity: 0.2,
+      });
+      return { id: p.id, line: new THREE.Line(geo, mat), geo, mat };
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      orbitLines.forEach((o) => {
+        o.geo.dispose();
+        o.mat.dispose();
+      });
+    };
+  }, [orbitLines]);
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const t = clock.elapsedTime;
+    SHOWCASE_PLANETS.forEach((p, i) => {
+      const grp = planetRefs.current[i];
+      if (!grp) return;
+      const angle = p.phase + t * p.speed;
+      grp.position.set(Math.cos(angle) * p.orbitRadius, 0, Math.sin(angle) * p.orbitRadius);
+      grp.rotation.y += dt * (p.id === 'jupiter' || p.id === 'saturn' ? 0.35 : 0.16);
+      const halo = haloRefs.current[i];
+      if (halo) {
+        const active = hoveredIdRef.current === p.id ? 0.55 : 0.0;
+        const m = halo.material as THREE.MeshBasicMaterial;
+        m.opacity = THREE.MathUtils.damp(m.opacity, active, 6, dt);
+      }
+    });
+  });
+
+  return (
+    <group position={[0, -0.6, -64]} rotation={[0.09, 0, 0.03]}>
+      <pointLight intensity={120} decay={1.25} distance={95} color="#FFF0D2" />
+
+      {/* Central Sun */}
+      <mesh
+        userData={{
+          homeTarget: {
+            id: 'sun',
+            name: 'The Sun',
+            subtitle: 'G-type main-sequence star · 1.00 AU',
+            accentColor: '#FFD166',
+            kind: 'star',
+          } as HomeTargetMeta,
+          onHover: (active: boolean) => {
+            hoveredIdRef.current = active ? 'sun' : null;
+          },
+          onSelect: () => onSelectObject('sun'),
+        }}
+      >
+        <sphereGeometry args={[2.8, 40, 40]} />
+        <meshBasicMaterial map={sunTex.map} color="#FFF3CC" />
+      </mesh>
+      <sprite scale={[12.5, 12.5, 1]} raycast={noopRaycast}>
+        <spriteMaterial
+          map={sunGlowTex}
+          color="#FFB347"
+          transparent
+          opacity={0.72}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
+      <sprite scale={[22.0, 22.0, 1]} raycast={noopRaycast}>
+        <spriteMaterial
+          map={sunGlowTex}
+          color="#FFD166"
+          transparent
+          opacity={0.22}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
+
+      {/* Elliptical Orbital Paths */}
+      {orbitLines.map((o) => (
+        <primitive key={o.id} object={o.line} raycast={noopRaycast} />
+      ))}
+
+      {/* All 8 Planets (Mercury → Neptune) */}
+      {SHOWCASE_PLANETS.map((p, idx) => {
+        const tex = bodyTexMap[p.id];
+        return (
+          <group
+            key={p.id}
+            ref={(el) => {
+              planetRefs.current[idx] = el;
+            }}
+            rotation={[0, 0, p.tilt]}
+          >
+            <mesh
+              userData={{
+                homeTarget: {
+                  id: p.id,
+                  name: p.name,
+                  subtitle: p.subtitle,
+                  accentColor: p.accent,
+                  kind: 'planet',
+                } as HomeTargetMeta,
+                onHover: (active: boolean) => {
+                  hoveredIdRef.current = active ? p.id : null;
+                },
+                onSelect: () => onSelectObject(p.id),
+              }}
+            >
+              <sphereGeometry args={[p.radius, 32, 32]} />
+              <meshStandardMaterial
+                map={tex.map}
+                bumpMap={tex.bumpMap}
+                bumpScale={p.id === 'jupiter' || p.id === 'saturn' ? 0.01 : 0.035}
+                roughness={p.id === 'earth' ? 0.72 : 0.85}
+                metalness={0.04}
+              />
+            </mesh>
+            {/* Hover Atmospheric Glow Halo */}
+            <mesh
+              ref={(el) => {
+                haloRefs.current[idx] = el;
+              }}
+              raycast={noopRaycast}
+            >
+              <sphereGeometry args={[p.radius * 1.38, 20, 20]} />
+              <meshBasicMaterial
+                color={p.accent}
+                transparent
+                opacity={0}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+                side={THREE.BackSide}
+              />
+            </mesh>
+            {p.hasRings && (
+              <mesh rotation={[-Math.PI / 2, 0, 0]} raycast={noopRaycast}>
+                <ringGeometry args={[p.ringInner ?? p.radius * 1.4, p.ringOuter ?? p.radius * 2.3, 64]} />
+                <meshBasicMaterial
+                  color={p.ringColor ?? '#E5CFA2'}
+                  side={THREE.DoubleSide}
+                  transparent
+                  opacity={p.id === 'saturn' ? 0.72 : 0.28}
+                  depthWrite={false}
+                />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** Single volumetric-feathered plate showing a genuine NASA/ESA/Hubble/JWST nebula image. */
+function NebulaGalleryPlate({
+  spec,
+  position,
+  rotation,
+  scale,
+  onOpenNebula,
+}: {
+  spec: (typeof NEBULA_CATALOG)[number];
+  position: [number, number, number];
+  rotation: [number, number, number];
+  scale: [number, number];
+  onOpenNebula: (id: string) => void;
+}) {
+  const matRef = useRef<THREE.ShaderMaterial | null>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
+  const hoveredRef = useRef(false);
+
+  const texture = useMemo(() => {
+    const loader = new THREE.TextureLoader();
+    const tex = loader.load(spec.imageUrl);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, [spec.imageUrl]);
+
+  const shaderMat = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      vertexShader: NEBULA_PLATE_VERT,
+      fragmentShader: NEBULA_PLATE_FRAG,
+      uniforms: {
+        uMap: { value: texture },
+        uHover: { value: 0 },
+        uOpacity: { value: 0.92 },
+        uTint: { value: new THREE.Color(spec.accentColor) },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+  }, [texture, spec.accentColor]);
+
+  useEffect(() => {
+    matRef.current = shaderMat;
+    return () => {
+      texture.dispose();
+      shaderMat.dispose();
+    };
+  }, [texture, shaderMat]);
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (matRef.current) {
+      matRef.current.uniforms.uHover.value = THREE.MathUtils.damp(
+        matRef.current.uniforms.uHover.value,
+        hoveredRef.current ? 1 : 0,
+        5.5,
+        dt,
+      );
+    }
+    if (meshRef.current) {
+      meshRef.current.position.y = position[1] + Math.sin(clock.elapsedTime * 0.35 + spec.seed) * 0.25;
+    }
+  });
+
+  return (
+    <mesh
+      ref={meshRef}
+      position={position}
+      rotation={rotation}
+      scale={[scale[0], scale[1], 1]}
+      material={shaderMat}
+      userData={{
+        homeTarget: {
+          id: spec.id,
+          name: spec.name,
+          subtitle: `${spec.designation} · ${spec.distanceLy}`,
+          accentColor: spec.accentColor,
+          kind: 'nebula',
+        } as HomeTargetMeta,
+        onHover: (active: boolean) => {
+          hoveredRef.current = active;
+        },
+        onSelect: () => onOpenNebula(spec.id),
+      }}
+    >
+      <planeGeometry args={[1, 1, 1, 1]} />
+    </mesh>
+  );
+}
+
+/** Stage 3: Curved 3D gallery displaying all 8 real NASA/ESA/Hubble/JWST nebulae in depth space. */
+function ShowcaseNebulas({ onOpenNebula }: { onOpenNebula: (id: string) => void }) {
+  const layout = useMemo(
+    () => [
+      { pos: [-11.5, 2.4, -128] as [number, number, number], rot: [0, 0.28, 0] as [number, number, number], scale: [9.5, 9.5] as [number, number] },
+      { pos: [-3.4, -1.5, -133] as [number, number, number], rot: [0, 0.1, 0] as [number, number, number], scale: [10.4, 10.4] as [number, number] },
+      { pos: [6.4, 2.2, -131] as [number, number, number], rot: [0, -0.18, 0] as [number, number, number], scale: [10.8, 7.6] as [number, number] },
+      { pos: [14.2, -2.0, -136] as [number, number, number], rot: [0, -0.32, 0] as [number, number, number], scale: [8.8, 8.8] as [number, number] },
+      { pos: [-9.2, -3.2, -139] as [number, number, number], rot: [0, 0.22, 0] as [number, number, number], scale: [8.4, 8.4] as [number, number] },
+      { pos: [0.6, 3.8, -142] as [number, number, number], rot: [0, -0.02, 0] as [number, number, number], scale: [8.6, 8.6] as [number, number] },
+      { pos: [10.5, 3.2, -145] as [number, number, number], rot: [0, -0.25, 0] as [number, number, number], scale: [8.6, 8.6] as [number, number] },
+      { pos: [-1.8, -3.4, -148] as [number, number, number], rot: [0, 0.08, 0] as [number, number, number], scale: [9.8, 8.0] as [number, number] },
+    ],
+    [],
+  );
+
+  return (
+    <group>
+      {NEBULA_CATALOG.slice(0, 8).map((spec, idx) => (
+        <NebulaGalleryPlate
+          key={spec.id}
+          spec={spec}
+          position={layout[idx].pos}
+          rotation={layout[idx].rot}
+          scale={layout[idx].scale}
+          onOpenNebula={onOpenNebula}
+        />
+      ))}
+    </group>
+  );
+}
+
+/** Stage 4: Scientifically inspired barred-spiral Milky Way galaxy centered at [0, -1.2, -208]. */
+function ShowcaseMilkyWay({
+  starBudget,
+  onOpenMilkyWay,
+}: {
+  starBudget: number;
+  onOpenMilkyWay: () => void;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const glowTex = useMemo(() => getSoftGlowTexture(), []);
+
+  const { geo, mat, hiiGeo, hiiMat } = useMemo(() => {
+    const count = Math.min(26000, Math.max(9000, starBudget * 3));
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const cCore = new THREE.Color('#FFF0C9');
+    const cBar = new THREE.Color('#FFB347');
+    const cArmBlue = new THREE.Color('#5AC8FF');
+    const cArmViolet = new THREE.Color('#8057FF');
+    const cOuter = new THREE.Color('#3C6CE6');
+    const tmp = new THREE.Color();
+
+    const arms = 4;
+    const barAngle = 0.46; // ~27° tilt
+    for (let i = 0; i < count; i++) {
+      const r1 = seeded(i * 1.13 + 7);
+      const r2 = seeded(i * 2.41 + 13);
+      const r3 = seeded(i * 3.79 + 19);
+      const r4 = seeded(i * 5.23 + 29);
+
+      let x = 0;
+      let y = 0;
+      let z = 0;
+
+      if (r4 < 0.20) {
+        // Central triaxial bulge & elongated galactic bar
+        const rad = Math.pow(r1, 1.55) * 6.8;
+        const th = r2 * Math.PI * 2;
+        const bx = Math.cos(th) * rad * 1.85;
+        const bz = Math.sin(th) * rad * 0.58;
+        x = bx * Math.cos(barAngle) - bz * Math.sin(barAngle);
+        z = bx * Math.sin(barAngle) + bz * Math.cos(barAngle);
+        y = (r3 - 0.5) * (2.6 / (1 + rad * 0.35));
+        tmp.copy(cCore).lerp(cBar, Math.min(1, rad / 5.5));
+      } else {
+        // 4 logarithmic spiral arms (Scutum–Centaurus, Perseus, Sagittarius, Norma–Outer)
+        const armIdx = Math.floor(r4 * arms * 10) % arms;
+        const radius = 3.2 + Math.pow(r1, 0.88) * 26.0;
+        const spin = radius * 0.23;
+        const baseAngle = (armIdx / arms) * Math.PI * 2;
+        const scatter = (r2 - 0.5) * (0.48 + radius * 0.015) * (seeded(i * 9.1) < 0.65 ? 0.55 : 1.5);
+        const angle = baseAngle + spin + scatter;
+
+        x = Math.cos(angle) * radius;
+        z = Math.sin(angle) * radius;
+        y = (r3 - 0.5) * (0.95 + Math.exp(-radius * 0.08) * 1.6);
+
+        const normR = Math.min(1, (radius - 3.2) / 26.0);
+        tmp.copy(cBar).lerp(cArmBlue, Math.min(1, normR * 1.4));
+        if (normR > 0.42) tmp.lerp(cArmViolet, (normR - 0.42) * 0.65);
+        if (normR > 0.72) tmp.lerp(cOuter, (normR - 0.72) * 0.9);
+      }
+
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
+      const bright = 0.58 + seeded(i * 11.7) * 0.42;
+      colors[i * 3] = tmp.r * bright;
+      colors[i * 3 + 1] = tmp.g * bright;
+      colors[i * 3 + 2] = tmp.b * bright;
+    }
+
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const starMat = new THREE.PointsMaterial({
+      size: 0.34,
+      map: glowTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+    });
+
+    // Magenta/cyan H II star-forming knots along spiral arms
+    const hCount = 260;
+    const hPos = new Float32Array(hCount * 3);
+    const hCol = new Float32Array(hCount * 3);
+    const pink = new THREE.Color('#EC4899');
+    const cyan = new THREE.Color('#39CFFF');
+    for (let i = 0; i < hCount; i++) {
+      const arm = i % arms;
+      const rad = 6.5 + seeded(i * 4.3 + 2) * 20.0;
+      const ang = (arm / arms) * Math.PI * 2 + rad * 0.23 + (seeded(i * 8.1) - 0.5) * 0.3;
+      hPos[i * 3] = Math.cos(ang) * rad;
+      hPos[i * 3 + 1] = (seeded(i * 6.9) - 0.5) * 0.55;
+      hPos[i * 3 + 2] = Math.sin(ang) * rad;
+      const c = i % 3 === 0 ? cyan : pink;
+      hCol[i * 3] = c.r;
+      hCol[i * 3 + 1] = c.g;
+      hCol[i * 3 + 2] = c.b;
+    }
+    const knotGeo = new THREE.BufferGeometry();
+    knotGeo.setAttribute('position', new THREE.BufferAttribute(hPos, 3));
+    knotGeo.setAttribute('color', new THREE.BufferAttribute(hCol, 3));
+    const knotMat = new THREE.PointsMaterial({
+      size: 1.55,
+      map: glowTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+    });
+
+    return { geo: starGeo, mat: starMat, hiiGeo: knotGeo, hiiMat: knotMat };
+  }, [starBudget, glowTex]);
+
+  useEffect(() => {
+    return () => {
+      geo.dispose();
+      mat.dispose();
+      hiiGeo.dispose();
+      hiiMat.dispose();
+    };
+  }, [geo, mat, hiiGeo, hiiMat]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (groupRef.current) {
+      groupRef.current.rotation.y += dt * 0.032;
+    }
+  });
+
+  return (
+    <group
+      ref={groupRef}
+      position={[0, -1.2, -208]}
+      rotation={[0.36, 0.18, -0.14]}
+    >
+      <mesh
+        raycast={undefined}
+        userData={{
+          homeTarget: {
+            id: 'milky-way',
+            name: 'Milky Way Galaxy',
+            subtitle: 'SBbc Barred Spiral · Open 3D Map',
+            accentColor: '#FFD166',
+            kind: 'galaxy',
+          } as HomeTargetMeta,
+          onSelect: () => onOpenMilkyWay(),
+        }}
+      >
+        <cylinderGeometry args={[28, 28, 3.2, 24]} />
+        <meshBasicMaterial visible={false} />
+      </mesh>
+      <points geometry={geo} material={mat} raycast={noopRaycast} />
+      <points geometry={hiiGeo} material={hiiMat} raycast={noopRaycast} />
+      {/* Sagittarius A* luminous core halo */}
+      <sprite scale={[10.5, 10.5, 1]} raycast={noopRaycast}>
+        <spriteMaterial
+          map={glowTex}
+          color="#FFD166"
+          transparent
+          opacity={0.78}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
+      <sprite scale={[22.0, 22.0, 1]} raycast={noopRaycast}>
+        <spriteMaterial
+          map={glowTex}
+          color="#A855F7"
+          transparent
+          opacity={0.28}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
+      {/* Orion Spur / Solar System Beacon */}
+      <sprite position={[8.6, 0.18, 6.2]} scale={[1.8, 1.8, 1]} raycast={noopRaycast}>
+        <spriteMaterial
+          map={glowTex}
+          color="#39CFFF"
+          transparent
+          opacity={0.92}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
+    </group>
+  );
+}
+
+/**
+ * Full-screen interactive 5-stage 3D cinematic landing scene driven by native scroll
+ * progress + damped mouse parallax + cursor-responsive lighting.
+ */
+export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
+  const { camera, gl, scene } = useThree();
+  const cursorLightRef = useRef<THREE.PointLight>(null);
+  const rootGroupRef = useRef<THREE.Group>(null);
+  const activeHoverMeshRef = useRef<THREE.Object3D | null>(null);
+
+  const setHomeSelectedObjectId = useOrbitalStore((s) => s.setHomeSelectedObjectId);
+  const setActiveNebula = useOrbitalStore((s) => s.setActiveNebula);
+  const setMode = useOrbitalStore((s) => s.setMode);
+
+  const anisotropy = useMemo(() => Math.min(8, gl.capabilities.getMaxAnisotropy()), [gl]);
+
+  useEffect(() => {
+    camera.position.set(...CAMERA_KEYFRAMES[0].pos);
+    _currentLook.set(...CAMERA_KEYFRAMES[0].look);
+    camera.lookAt(_currentLook);
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = CAMERA_KEYFRAMES[0].fov;
+      camera.near = 0.1;
+      camera.far = 900;
+      camera.updateProjectionMatrix();
+    }
+
+    const isDomInteractive = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      return Boolean(
+        target.closest('header, button, a, input, select, aside, [data-home-ui="true"]'),
+      );
+    };
+
+    const pickTarget = (clientX: number, clientY: number): THREE.Object3D | null => {
+      const root = rootGroupRef.current;
+      if (!root) return null;
+      _ndc.x = (clientX / window.innerWidth) * 2 - 1;
+      _ndc.y = -(clientY / window.innerHeight) * 2 + 1;
+      _raycaster.setFromCamera(_ndc, camera);
+      const targets: THREE.Object3D[] = [];
+      root.traverse((obj) => {
+        if (obj.userData?.homeTarget) targets.push(obj);
+      });
+      const hits = _raycaster.intersectObjects(targets, false);
+      return hits.length > 0 ? hits[0].object : null;
+    };
+
+    let lastPickTime = 0;
+    const onPointerMove = (e: PointerEvent) => {
+      if (useOrbitalStore.getState().mode !== 'home') return;
+      if (isDomInteractive(e.target)) {
+        if (activeHoverMeshRef.current) {
+          activeHoverMeshRef.current.userData?.onHover?.(false);
+          activeHoverMeshRef.current = null;
+          setHomeHoverInfo(null);
+          document.body.style.cursor = '';
+        }
+        return;
+      }
+      const now = performance.now();
+      if (now - lastPickTime < 34) return;
+      lastPickTime = now;
+
+      const hit = pickTarget(e.clientX, e.clientY);
+      if (hit !== activeHoverMeshRef.current) {
+        activeHoverMeshRef.current?.userData?.onHover?.(false);
+        activeHoverMeshRef.current = hit;
+        if (hit) {
+          hit.userData?.onHover?.(true);
+          setHomeHoverInfo(hit.userData.homeTarget as HomeTargetMeta);
+          document.body.style.cursor = 'pointer';
+        } else {
+          setHomeHoverInfo(null);
+          document.body.style.cursor = '';
+        }
+      }
+    };
+
+    const onClick = (e: MouseEvent) => {
+      if (useOrbitalStore.getState().mode !== 'home') return;
+      if (useOrbitalStore.getState().introVisible || useOrbitalStore.getState().activePanel !== 'none') return;
+      if (isDomInteractive(e.target)) return;
+      const hit = pickTarget(e.clientX, e.clientY);
+      if (hit?.userData?.onSelect) {
+        playSubtleTone(560, 0.07);
+        hit.userData.onSelect();
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('click', onClick);
+
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('click', onClick);
+      document.body.style.cursor = '';
+      setHomeHoverInfo(null);
+    };
+  }, [camera, scene]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const p = getHomeScrollProgress();
+    const ptr = getHomePointer();
+
+    const targetFov = sampleCameraKeyframe(p);
+
+    // Smooth parallax offset scaled gently so scene feels alive without shaking
+    const parScale = p < 0.25 ? 1.0 : 0.72;
+    const goalX = _camGoalPos.x + ptr.x * 1.15 * parScale;
+    const goalY = _camGoalPos.y - ptr.y * 0.72 * parScale;
+    const goalZ = _camGoalPos.z;
+
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, goalX, 4.2, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, goalY, 4.2, dt);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, goalZ, 4.2, dt);
+
+    const lookX = _camGoalLook.x + ptr.x * 0.45;
+    const lookY = _camGoalLook.y - ptr.y * 0.28;
+    _currentLook.x = THREE.MathUtils.damp(_currentLook.x, lookX, 4.6, dt);
+    _currentLook.y = THREE.MathUtils.damp(_currentLook.y, lookY, 4.6, dt);
+    _currentLook.z = THREE.MathUtils.damp(_currentLook.z, _camGoalLook.z, 4.6, dt);
+    camera.lookAt(_currentLook);
+
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const nextFov = THREE.MathUtils.damp(camera.fov, targetFov, 4.0, dt);
+      if (Math.abs(nextFov - camera.fov) > 0.01) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
+    }
+
+    if (cursorLightRef.current) {
+      _planetWorldPos.set(
+        camera.position.x + ptr.x * 6.5,
+        camera.position.y - ptr.y * 4.5,
+        camera.position.z - 8.5,
+      );
+      cursorLightRef.current.position.lerp(_planetWorldPos, Math.min(1, dt * 6));
+    }
+  });
+
+  const handleSelectObject = (id: string) => {
+    setHomeSelectedObjectId(id);
+  };
+
+  return (
+    <group ref={rootGroupRef}>
+      <DeepSpaceSky />
+      <ambientLight intensity={0.14} color="#5D7EB8" />
+      <hemisphereLight args={['#4D8DFF', '#0B0F26', 0.34]} />
+
+      {/* Warm Sunlight Key illuminating the hero Earth terminator */}
+      <directionalLight position={[-18, 7, 12]} intensity={3.2} color="#FFF3DC" />
+      {/* Cool violet nebula rim light */}
+      <directionalLight position={[14, -6, -12]} intensity={0.72} color="#8057FF" />
+      {/* Cursor-responsive cyan accent light */}
+      <pointLight ref={cursorLightRef} intensity={16} distance={28} decay={2} color="#39CFFF" />
+
+      <Starfield count={qualityProfile.starCount} spread={360} galacticBand />
+      <InteractiveCosmicDust count={Math.min(1600, Math.max(480, qualityProfile.dustCount))} />
+      <AtmosphericBackdrops />
+
+      {/* Stage 1: Hero Earth & Moon */}
+      <HeroPlanet
+        anisotropy={anisotropy}
+        segments={Math.max(48, qualityProfile.sphereSegments)}
+        onSelectObject={handleSelectObject}
+      />
+
+      {/* Stage 2: Solar System (Mercury → Neptune) */}
+      <ShowcaseSolarSystem anisotropy={anisotropy} onSelectObject={handleSelectObject} />
+
+      {/* Stage 3: Deep-Space Nebulas (all 8 real observatory photographs) */}
+      <ShowcaseNebulas onOpenNebula={(id) => setActiveNebula(id)} />
+
+      {/* Stage 4: Milky Way Barred-Spiral Galaxy */}
+      <ShowcaseMilkyWay
+        starBudget={qualityProfile.starCount}
+        onOpenMilkyWay={() => setMode('milky-way')}
+      />
+    </group>
+  );
+}

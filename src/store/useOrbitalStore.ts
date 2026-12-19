@@ -5,7 +5,7 @@ import type { IdentifiedGeoPoint } from '@/src/data/earthGeographyData';
 import { setLiveSimTimeMs } from '@/src/utils/simClock';
 import { setLiveNebulaScrollProgress } from '@/src/utils/nebulaScrollState';
 
-export type ExplorationMode = 'solar-system' | 'earth' | 'nebulas' | 'milky-way' | 'deep-space';
+export type ExplorationMode = 'home' | 'solar-system' | 'earth' | 'nebulas' | 'milky-way' | 'deep-space';
 export type QualityLevel = 'cinematic' | 'high' | 'balanced' | 'performance' | 'medium' | 'low';
 export type ActivePanel = 'none' | 'discoveries' | 'settings';
 export type UnitSystem = 'metric' | 'imperial' | 'au';
@@ -79,6 +79,7 @@ interface OrbitalState {
   mode: ExplorationMode;
   selectedBodyId: string | null;
   hoveredBodyId: string | null;
+  homeSelectedObjectId: string | null;
   activeNebulaId: string;
   nebulaFilter: NebulaFilterMode;
   nebulaBrightness: number;
@@ -135,6 +136,7 @@ interface OrbitalState {
   setMode: (mode: ExplorationMode) => void;
   selectBody: (id: string | null, openEarthExplorer?: boolean) => void;
   setHoveredBody: (id: string | null) => void;
+  setHomeSelectedObjectId: (id: string | null) => void;
   setActiveNebula: (id: string) => void;
   setNebulaFilter: (filter: NebulaFilterMode) => void;
   setNebulaBrightness: (value: number) => void;
@@ -193,9 +195,10 @@ interface OrbitalState {
 const nonceNow = () => Date.now() + Math.random();
 
 export const useOrbitalStore = create<OrbitalState>((set, get) => ({
-  mode: 'solar-system',
+  mode: 'home',
   selectedBodyId: null,
   hoveredBodyId: null,
+  homeSelectedObjectId: null,
   activeNebulaId: 'orion-m42',
   nebulaFilter: 'visible',
   nebulaBrightness: 1.0,
@@ -256,23 +259,27 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       mode,
       selectedBodyId: null,
       hoveredBodyId: null,
+      homeSelectedObjectId: null,
       cinematicMode: false,
       activePanel: 'none',
-      cameraCommand: {
-        type:
-          mode === 'solar-system' || mode === 'earth'
-            ? 'reset'
-            : 'focus-region',
-        targetId:
-          mode === 'nebulas'
-            ? get().activeNebulaId
-            : mode === 'milky-way'
-              ? get().activeMilkyWayRegionId
-              : mode === 'deep-space'
-                ? get().activeDeepSpaceId
-                : undefined,
-        nonce: nonceNow(),
-      },
+      cameraCommand:
+        mode === 'home'
+          ? null
+          : {
+              type:
+                mode === 'solar-system' || mode === 'earth'
+                  ? 'reset'
+                  : 'focus-region',
+              targetId:
+                mode === 'nebulas'
+                  ? get().activeNebulaId
+                  : mode === 'milky-way'
+                    ? get().activeMilkyWayRegionId
+                    : mode === 'deep-space'
+                      ? get().activeDeepSpaceId
+                      : undefined,
+              nonce: nonceNow(),
+            },
     }),
 
   selectBody: (id, openEarthExplorer = false) =>
@@ -302,6 +309,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
     }),
 
   setHoveredBody: (id) => set({ hoveredBodyId: id }),
+  setHomeSelectedObjectId: (homeSelectedObjectId) => set({ homeSelectedObjectId }),
 
   setActiveNebula: (id) => {
     setLiveNebulaScrollProgress(0, false);
@@ -433,10 +441,11 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       introVisible: true,
       introProgress: 0,
       selectedBodyId: null,
-      mode: 'solar-system',
+      homeSelectedObjectId: null,
+      mode: 'home',
       activePanel: 'none',
       cinematicMode: false,
-      cameraCommand: { type: 'reset', nonce: nonceNow() },
+      cameraCommand: null,
     }),
 
   setQuality: (quality) => {

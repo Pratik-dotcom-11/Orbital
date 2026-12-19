@@ -2,6 +2,7 @@ import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from 
 import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SolarSystemScene } from './SolarSystemScene';
+import { HomeHeroScene } from './HomeHeroScene';
 import { EarthExplorerScene } from './EarthExplorerScene';
 import { NebulaExplorerScene } from './NebulaExplorerScene';
 import { MilkyWayScene } from './MilkyWayScene';
@@ -142,9 +143,10 @@ export function OrbitalCanvas() {
         >
           <color attach="background" args={['#03040A']} />
           <DynamicDpr dpr={qualityProfile.dpr} />
-          <CameraController isSoftwareGl={isSoftwareGl} />
+          {mode !== 'home' && <CameraController isSoftwareGl={isSoftwareGl} />}
 
           {/* Lazy-mount ONLY the active environment for maximum GPU/RAM efficiency */}
+          {mode === 'home' && <HomeHeroScene qualityProfile={qualityProfile} />}
           {mode === 'solar-system' && <SolarSystemScene qualityProfile={qualityProfile} />}
           {mode === 'earth' && <EarthExplorerScene qualityProfile={qualityProfile} />}
           {mode === 'nebulas' && <NebulaExplorerScene qualityProfile={qualityProfile} />}

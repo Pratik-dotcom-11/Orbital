@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Volume2, VolumeX, Menu, X } from 'lucide-react';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
+import { resetHomeScrollImmediate, subscribeHomeScroll } from '@/src/utils/homeScrollState';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
 
 export function TopNav() {
@@ -18,24 +19,36 @@ export function TopNav() {
   const toggleAudio = useOrbitalStore((s) => s.toggleAudio);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [homeScrolled, setHomeScrolled] = useState(false);
+
+  useEffect(() => {
+    if (mode !== 'home') {
+      setHomeScrolled(false);
+      return;
+    }
+    return subscribeHomeScroll((p) => {
+      const next = p > 0.04;
+      setHomeScrolled((prev) => (prev === next ? prev : next));
+    });
+  }, [mode]);
 
   if (introVisible) return null;
 
   const navItems: Array<{ label: string; active: boolean; action: () => void }> = [
     {
       label: 'Home',
-      active: mode === 'solar-system' && activePanel === 'none' && !selectedBodyId,
+      active: mode === 'home' && activePanel === 'none',
       action: () => {
         playSubtleTone(460, 0.06);
         setActivePanel('none');
-        setMode('solar-system');
-        selectBody(null);
+        setMode('home');
+        resetHomeScrollImmediate();
         setMobileMenuOpen(false);
       },
     },
     {
       label: 'Solar System',
-      active: mode === 'solar-system' && activePanel === 'none' && Boolean(selectedBodyId),
+      active: mode === 'solar-system' && activePanel === 'none',
       action: () => {
         playSubtleTone(500, 0.06);
         setActivePanel('none');
@@ -105,12 +118,19 @@ export function TopNav() {
 
   const soundOn = audioEnabled && !audioMuted;
 
+  const isTransparentHero = mode === 'home' && !homeScrolled && !mobileMenuOpen && activePanel === 'none';
+
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-30 border-b border-[#8057FF]/22"
+      className={`fixed top-0 left-0 right-0 z-30 transition-all duration-300 ${
+        isTransparentHero
+          ? 'border-b border-transparent'
+          : 'border-b border-[#8057FF]/22'
+      }`}
       style={{
-        background:
-          'linear-gradient(180deg, rgba(16, 43, 85, 0.30) 0%, rgba(5, 8, 22, 0.88) 100%)',
+        background: isTransparentHero
+          ? 'linear-gradient(180deg, rgba(3, 4, 11, 0.55) 0%, rgba(3, 4, 11, 0) 100%)'
+          : 'linear-gradient(180deg, rgba(16, 43, 85, 0.34) 0%, rgba(5, 8, 22, 0.90) 100%)',
       }}
     >
       <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -118,8 +138,9 @@ export function TopNav() {
           type="button"
           onClick={() => {
             setActivePanel('none');
-            setMode('solar-system');
-            selectBody(null);
+            setMode('home');
+            resetHomeScrollImmediate();
+            setMobileMenuOpen(false);
           }}
           className="inline-flex items-center gap-2 text-base sm:text-lg font-medium tracking-[0.26em] text-[#EAF2FF] hover:text-[#39CFFF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           style={{ fontFamily: 'var(--font-display)' }}
@@ -186,7 +207,11 @@ export function TopNav() {
           </button>
         </div>
       </div>
-      <div className="h-[1px] w-full orbital-panel-accent-line opacity-65 pointer-events-none" />
+      <div
+        className={`h-[1px] w-full orbital-panel-accent-line pointer-events-none transition-opacity duration-300 ${
+          isTransparentHero ? 'opacity-0' : 'opacity-65'
+        }`}
+      />
 
       {mobileMenuOpen && (
         <nav

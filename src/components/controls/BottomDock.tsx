@@ -43,7 +43,7 @@ export function BottomDock() {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  if (introVisible) return null;
+  if (introVisible || mode === 'home') return null;
 
   const locationLabel =
     mode === 'earth'
