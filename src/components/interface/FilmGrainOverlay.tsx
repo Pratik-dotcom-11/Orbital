@@ -34,6 +34,7 @@ function getCachedGrainDataUrl(): string | null {
  */
 export function FilmGrainOverlay() {
   const quality = useOrbitalStore((s) => s.quality);
+  const introVisible = useOrbitalStore((s) => s.introVisible);
   const isSoftwareGl = useMemo(() => detectSoftwareGl(), []);
   const isMobile = useMemo(() => isMobileViewport(), []);
   const grainUrl = useMemo(() => {
@@ -41,7 +42,7 @@ export function FilmGrainOverlay() {
     return getCachedGrainDataUrl();
   }, [isSoftwareGl, isMobile, quality]);
 
-  if (!grainUrl) return null;
+  if (introVisible || !grainUrl) return null;
 
   return (
     <div

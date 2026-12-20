@@ -21,6 +21,7 @@ import { disposeScientificTextures } from '@/src/utils/planetTextures';
 import { disposeEarthTextures } from '@/src/utils/earthTextures';
 import { disposeNebulaEngineTextures } from '@/src/nebulae/nebulaEngine';
 import { WebGLFallback } from '@/src/components/loading/WebGLFallback';
+import { subscribeIntroDissolve } from '@/src/components/loading/OrbitalIntro';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -44,11 +45,13 @@ class SceneErrorBoundary extends Component<
 }
 
 function SceneReadySignal() {
+  const { invalidate } = useThree();
   const setSceneReady = useOrbitalStore((s) => s.setSceneReady);
   useEffect(() => {
-    const timer = window.setTimeout(() => setSceneReady(true), 120);
-    return () => window.clearTimeout(timer);
-  }, [setSceneReady]);
+    // Render one warm-up frame so Earth & Moon shaders compile cleanly before the dissolve
+    invalidate();
+    setSceneReady(true);
+  }, [invalidate, setSceneReady]);
   return null;
 }
 
@@ -129,8 +132,14 @@ export function OrbitalCanvas() {
   const [contextLost, setContextLost] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
   const [canvasReady, setCanvasReady] = useState(() => !useOrbitalStore.getState().introVisible);
+  const [introOpaque, setIntroOpaque] = useState(() => useOrbitalStore.getState().introVisible);
 
   const listenerCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (!introOpaque) return;
+    return subscribeIntroDissolve(() => setIntroOpaque(false));
+  }, [introOpaque]);
 
   useEffect(() => {
     if (canvasReady) return;
@@ -181,6 +190,7 @@ export function OrbitalCanvas() {
       <SceneErrorBoundary onError={() => setWebglError(true)}>
         <Canvas
           key={retryKey}
+          frameloop={introOpaque ? 'demand' : 'always'}
           dpr={qualityProfile.dpr}
           shadows={false}
           camera={{
