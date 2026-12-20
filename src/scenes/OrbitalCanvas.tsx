@@ -128,8 +128,21 @@ export function OrbitalCanvas() {
   const [webglError, setWebglError] = useState(() => !isWebGLAvailable());
   const [contextLost, setContextLost] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+  const [canvasReady, setCanvasReady] = useState(() => !useOrbitalStore.getState().introVisible);
 
   const listenerCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (canvasReady) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => setCanvasReady(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [canvasReady]);
 
   useEffect(() => {
     return () => {
@@ -164,6 +177,7 @@ export function OrbitalCanvas() {
 
   return (
     <div className="relative h-full w-full bg-[#03040A]">
+      {canvasReady && (
       <SceneErrorBoundary onError={() => setWebglError(true)}>
         <Canvas
           key={retryKey}
@@ -220,6 +234,7 @@ export function OrbitalCanvas() {
           <SceneReadySignal />
         </Canvas>
       </SceneErrorBoundary>
+      )}
     </div>
   );
 }

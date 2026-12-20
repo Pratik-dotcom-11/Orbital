@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getEarthTextures } from '@/src/utils/earthTextures';
@@ -355,10 +355,12 @@ function AtmosphericBackdrops() {
 /** Stage 1 Hero rotating Earth + Moon + atmospheric scattering + interactive hover/click. */
 function HeroPlanet({
   anisotropy,
+  texSize,
   segments,
   onSelectObject,
 }: {
   anisotropy: number;
+  texSize: number;
   segments: number;
   onSelectObject: (id: string) => void;
 }) {
@@ -369,7 +371,7 @@ function HeroPlanet({
   const hoverBoostRef = useRef(0);
   const isHoveredRef = useRef(false);
 
-  const earthTex = useMemo(() => getEarthTextures(1024, anisotropy), [anisotropy]);
+  const earthTex = useMemo(() => getEarthTextures(texSize, anisotropy), [texSize, anisotropy]);
   const moonTex = useMemo(() => getScientificBodyTextures('moon', anisotropy), [anisotropy]);
 
   const { sphereGeo, cloudGeo, atmosGeo, haloGeo, moonGeo, atmosMat, haloMat, nightMat } = useMemo(() => {
@@ -1350,13 +1352,31 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
   const setHomeSelectedObjectId = useOrbitalStore((s) => s.setHomeSelectedObjectId);
   const setActiveNebula = useOrbitalStore((s) => s.setActiveNebula);
   const setMode = useOrbitalStore((s) => s.setMode);
+  const introVisible = useOrbitalStore((s) => s.introVisible);
+
+  // Mount only Stage 1 (Earth & Moon) during the intro so Stages 2–5 never block t=0 startup.
+  const [mountedStage, setMountedStage] = useState(() =>
+    getHomeScrollProgress() > 0.04 ? 5 : 1,
+  );
+  const forcedAllStagesRef = useRef(mountedStage >= 5);
 
   const isMobile = useMemo(() => isMobileViewport(), []);
   const anisotropy = useMemo(
     () => (isMobile ? 1 : Math.min(8, gl.capabilities.getMaxAnisotropy())),
     [gl, isMobile],
   );
+  const earthTexSize = isMobile ? 512 : 1024;
 
+  // Progressively mount Stages 2 → 5 in tiny idle slices after the intro finishes
+  useEffect(() => {
+    if (introVisible || mountedStage >= 5) return;
+    const timer = window.setTimeout(() => {
+      setMountedStage((prev) => Math.min(5, prev + 1));
+    }, 160);
+    return () => window.clearTimeout(timer);
+  }, [introVisible, mountedStage]);
+
+  // Refresh cached raycast target list whenever a new stage mounts
   useEffect(() => {
     const startP = getHomeScrollProgress();
     if (stage1Ref.current) stage1Ref.current.visible = startP < 0.22;
@@ -1372,6 +1392,10 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
       });
     }
     targetsRef.current = cachedTargets;
+  }, [mountedStage]);
+
+  useEffect(() => {
+    const startP = getHomeScrollProgress();
 
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     const startFov = sampleCameraKeyframe(startP, aspect);
@@ -1474,6 +1498,10 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
   useFrame(({ size }, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = getHomeScrollProgress();
+    if (p > 0.04 && !forcedAllStagesRef.current) {
+      forcedAllStagesRef.current = true;
+      setMountedStage(5);
+    }
     if (stage1Ref.current) stage1Ref.current.visible = p < 0.22;
     if (stage2Ref.current) stage2Ref.current.visible = p > 0.08 && p < 0.44;
     if (stage3Ref.current) stage3Ref.current.visible = p > 0.26 && p < 0.64;
@@ -1542,37 +1570,46 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
       <InteractiveCosmicDust count={Math.min(1100, Math.max(260, qualityProfile.dustCount))} />
       <AtmosphericBackdrops />
 
-      {/* Stage 1: Hero Earth & Moon */}
+      {/* Stage 1: Hero Earth & Moon (always mounted immediately for instant reveal) */}
       <group ref={stage1Ref}>
         <HeroPlanet
           anisotropy={anisotropy}
+          texSize={earthTexSize}
           segments={Math.max(48, qualityProfile.sphereSegments)}
           onSelectObject={handleSelectObject}
         />
       </group>
 
       {/* Stage 2: Solar System (Mercury → Neptune) */}
-      <group ref={stage2Ref}>
-        <ShowcaseSolarSystem anisotropy={anisotropy} onSelectObject={handleSelectObject} />
-      </group>
+      {mountedStage >= 2 && (
+        <group ref={stage2Ref}>
+          <ShowcaseSolarSystem anisotropy={anisotropy} onSelectObject={handleSelectObject} />
+        </group>
+      )}
 
       {/* Stage 3: Deep-Space Nebulas (all 8 real observatory photographs) */}
-      <group ref={stage3Ref}>
-        <ShowcaseNebulas onOpenNebula={(id) => setActiveNebula(id)} />
-      </group>
+      {mountedStage >= 3 && (
+        <group ref={stage3Ref}>
+          <ShowcaseNebulas onOpenNebula={(id) => setActiveNebula(id)} />
+        </group>
+      )}
 
       {/* Stage 4: Milky Way Barred-Spiral Galaxy */}
-      <group ref={stage4Ref}>
-        <ShowcaseMilkyWay
-          starBudget={qualityProfile.starCount}
-          onOpenMilkyWay={() => setMode('milky-way')}
-        />
-      </group>
+      {mountedStage >= 4 && (
+        <group ref={stage4Ref}>
+          <ShowcaseMilkyWay
+            starBudget={qualityProfile.starCount}
+            onOpenMilkyWay={() => setMode('milky-way')}
+          />
+        </group>
+      )}
 
       {/* Stage 5: Sagittarius A* Supermassive Black Hole */}
-      <group ref={stage5Ref}>
-        <ShowcaseBlackHole onSelectObject={handleSelectObject} />
-      </group>
+      {mountedStage >= 5 && (
+        <group ref={stage5Ref}>
+          <ShowcaseBlackHole onSelectObject={handleSelectObject} />
+        </group>
+      )}
     </group>
   );
 }

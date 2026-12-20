@@ -302,45 +302,44 @@ export function OrbitalIntro() {
       // Continuous motion clock across full 2.50s
       tl.to(state, { time: INTRO_DURATION_S, duration: INTRO_DURATION_S, ease: 'none' }, 0);
 
-      // ===== PHASE 1: 0.00s – 0.45s — Entering the cosmos =====
-      tl.to(state, { starAlpha: 1, duration: 0.42, ease: 'power2.out' }, 0.0);
-      tl.to(state, { nebulaAlpha: 1, duration: 0.55, ease: 'power2.out' }, 0.02);
+      // ===== PHASE 1: 0.00s – 0.45s — Instant cosmic awakening (zero start pause) =====
+      tl.to(state, { starAlpha: 1, duration: 0.36, ease: 'power2.out' }, 0.0);
+      tl.to(state, { nebulaAlpha: 1, duration: 0.48, ease: 'power2.out' }, 0.0);
 
       if (streakRef.current) {
         tl.fromTo(
           streakRef.current,
-          { xPercent: -120, scaleX: 0.45, opacity: 0 },
-          { xPercent: 120, scaleX: 1.25, opacity: 0.95, duration: 0.48, ease: 'power2.inOut' },
-          0.02,
+          { xPercent: -85, scaleX: 0.6, opacity: 0.15 },
+          { xPercent: 115, scaleX: 1.28, opacity: 0.96, duration: 0.50, ease: 'power2.out' },
+          0.0,
         );
-        tl.to(streakRef.current, { opacity: 0, duration: 0.16, ease: 'power1.out' }, 0.38);
+        tl.to(streakRef.current, { opacity: 0, duration: 0.16, ease: 'power1.out' }, 0.36);
       }
 
-      // ===== PHASE 2: Continuous uninterrupted orbital ring formation (0.28s – 2.04s) =====
-      // Single fluid curve — NEVER freezes mid-circle!
-      tl.to(state, { orbitParticlesAlpha: 1, duration: 0.52, ease: 'power2.out' }, 0.28);
-      tl.to(state, { ringProgress: 1.0, duration: 1.72, ease: 'power2.inOut' }, 0.28);
-      tl.to(state, { cometOpacity: 1, duration: 0.18, ease: 'power2.out' }, 0.28);
+      // ===== PHASE 2: Continuous orbital ring formation starting immediately at t=0 =====
+      tl.to(state, { orbitParticlesAlpha: 1, duration: 0.48, ease: 'power2.out' }, 0.0);
+      tl.to(state, { ringProgress: 1.0, duration: 2.02, ease: 'sine.out' }, 0.0);
+      tl.to(state, { cometOpacity: 1, duration: 0.12, ease: 'power2.out' }, 0.0);
       tl.to(state, { cometOpacity: 0, duration: 0.24, ease: 'power2.out' }, 1.80);
 
       if (primaryCircle) {
-        tl.to(primaryCircle, { strokeDashoffset: 0, duration: 1.72, ease: 'power2.inOut' }, 0.28);
+        tl.to(primaryCircle, { strokeDashoffset: 0, duration: 2.02, ease: 'sine.out' }, 0.0);
       }
       if (primaryGlowCircle) {
-        tl.to(primaryGlowCircle, { strokeDashoffset: 0, duration: 1.72, ease: 'power2.inOut' }, 0.28);
+        tl.to(primaryGlowCircle, { strokeDashoffset: 0, duration: 2.02, ease: 'sine.out' }, 0.0);
       }
       if (secondaryEllipse && !isMobile) {
-        tl.to(secondaryEllipse, { strokeDashoffset: 0, duration: 1.62, ease: 'power2.inOut' }, 0.38);
+        tl.to(secondaryEllipse, { strokeDashoffset: 0, duration: 1.88, ease: 'sine.out' }, 0.12);
       }
 
       if (bloomRef.current) {
         tl.fromTo(
           bloomRef.current,
-          { scale: 0.38, opacity: 0 },
-          { scale: 1.0, opacity: 0.88, duration: 0.85, ease: 'power2.out' },
-          0.45,
+          { scale: 0.42, opacity: 0 },
+          { scale: 1.0, opacity: 0.88, duration: 0.95, ease: 'power2.out' },
+          0.12,
         );
-        tl.to(bloomRef.current, { opacity: 0.58, scale: 1.12, duration: 0.74, ease: 'sine.inOut' }, 1.30);
+        tl.to(bloomRef.current, { opacity: 0.58, scale: 1.12, duration: 0.92, ease: 'sine.inOut' }, 1.12);
       }
 
       // Gentle continuous zoom momentum on the ring group so nothing ever feels static
