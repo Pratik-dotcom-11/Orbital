@@ -159,14 +159,6 @@ export function HomeLanding() {
                 'radial-gradient(ellipse 58% 72% at 18% 50%, rgba(3, 4, 11, 0.72) 0%, rgba(3, 4, 11, 0.25) 56%, transparent 80%)',
             }}
           />
-          {/* Mobile bottom readability scrim so the full glowing Earth remains luminous above */}
-          <div
-            className="pointer-events-none absolute inset-0 sm:hidden"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(3, 4, 11, 0.28) 0%, rgba(3, 4, 11, 0.0) 34%, rgba(3, 4, 11, 0.56) 58%, rgba(3, 4, 11, 0.90) 86%, rgba(3, 4, 11, 0.94) 100%)',
-            }}
-          />
 
           <div className="relative z-10 mt-auto mb-6 sm:my-auto max-w-[680px]">
             <motion.p
@@ -206,7 +198,7 @@ export function HomeLanding() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: introVisible ? 0 : 1, y: introVisible ? 16 : 0 }}
               transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.28 }}
-              className="mt-6 max-w-[490px] text-sm sm:text-base leading-relaxed text-[#EAF2FF]/76"
+              className="mt-6 max-w-[490px] text-sm sm:text-base leading-relaxed text-[#EAF2FF]/82 sm:text-[#EAF2FF]/76 max-sm:drop-shadow-[0_2px_10px_rgba(3,4,11,0.92)]"
             >
               Explore the universe, uncover distant celestial wonders, and experience the extraordinary architecture of space through an immersive 3D journey.
             </motion.p>
@@ -444,14 +436,6 @@ export function HomeLanding() {
 
         {/* ================= STAGE 5: SAGITTARIUS A* BLACK HOLE ================= */}
         <section className="relative flex min-h-[112vh] sm:min-h-[116vh] w-full flex-col justify-between px-5 sm:px-10 lg:px-16 pt-20 pb-24 sm:py-24">
-          {/* Mobile readability scrim so the glowing black hole shines above typography */}
-          <div
-            className="pointer-events-none absolute inset-0 sm:hidden"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(3, 4, 11, 0.25) 0%, rgba(3, 4, 11, 0.0) 32%, rgba(3, 4, 11, 0.62) 58%, rgba(3, 4, 11, 0.90) 88%, rgba(3, 4, 11, 0.94) 100%)',
-            }}
-          />
           {/* Desktop subtle left scrim so typography stays crisp beside the glowing accretion disk */}
           <div
             className="pointer-events-none absolute inset-0 hidden sm:block"
@@ -461,7 +445,7 @@ export function HomeLanding() {
             }}
           />
 
-          <div className="relative z-10 mt-auto mb-4 sm:my-auto max-w-[540px]">
+          <div className="relative z-10 mt-auto mb-4 sm:my-auto max-w-[540px] max-sm:drop-shadow-[0_2px_12px_rgba(3,4,11,0.9)]">
             <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#FFB347]">
               05 · Supermassive Black Hole
             </p>
