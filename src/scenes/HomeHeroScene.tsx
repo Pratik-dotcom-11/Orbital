@@ -212,9 +212,9 @@ function sampleCameraKeyframe(progress: number, aspect: number) {
     _camGoalLook.y -= s4 * pm * 1.5;
 
     // Stage 5: Close, centered Sagittarius A* framed cleanly in open sky above mobile copy
-    _camGoalPos.z += s5 * pm * 7.5;
-    _camGoalPos.y += s5 * pm * 2.4;
-    _camGoalLook.y -= s5 * pm * 3.0;
+    _camGoalPos.z += s5 * pm * 2.5;
+    _camGoalPos.y += s5 * pm * 2.2;
+    _camGoalLook.y -= s5 * pm * 2.6;
 
     // Stage 6: Unobstructed panoramic finale beyond Sagittarius A*
     _camGoalPos.z += s6 * pm * 12.0;
@@ -1240,8 +1240,8 @@ function ShowcaseBlackHole({
   });
 
   // Desktop sits prominently on the right third beside copy; portrait frames larger & dead-center in upper sky
-  const pos: [number, number, number] = isPortrait ? [0.0, 4.0, -280] : [5.8, -0.05, -280];
-  const scale = isPortrait ? 0.82 : 1.24;
+  const pos: [number, number, number] = isPortrait ? [0.0, 3.9, -280] : [5.8, -0.05, -280];
+  const scale = isPortrait ? 0.98 : 1.24;
 
   return (
     <group ref={rootRef} position={pos} scale={scale}>
