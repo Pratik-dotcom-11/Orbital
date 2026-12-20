@@ -25,10 +25,46 @@ interface StageMeta {
 
 const STAGES: StageMeta[] = [
   { index: 1, label: 'Origin', destination: 'Low Earth Orbit', distance: '408 km altitude', modeLabel: 'Home · Showcase', progress: 0.0 },
-  { index: 2, label: 'Solar System', destination: 'Heliocentric System', distance: '0.39 – 30.1 AU', modeLabel: 'Solar System', progress: 0.28 },
-  { index: 3, label: 'Nebulas', destination: 'Emission & Planetary Clouds', distance: '650 – 7,500 ly', modeLabel: 'Deep-Space Nebulas', progress: 0.55 },
-  { index: 4, label: 'Milky Way', destination: 'Barred Spiral Galaxy (SBbc)', distance: '~26,700 ly to Core', modeLabel: 'Galactic Overview', progress: 0.80 },
-  { index: 5, label: 'Horizon', destination: 'Intergalactic Space', distance: 'Beyond the Known', modeLabel: 'Ready to Explore', progress: 1.0 },
+  { index: 2, label: 'Solar System', destination: 'Heliocentric System', distance: '0.39 – 30.1 AU', modeLabel: 'Solar System', progress: 0.22 },
+  { index: 3, label: 'Nebulas', destination: 'Emission & Planetary Clouds', distance: '650 – 7,500 ly', modeLabel: 'Deep-Space Nebulas', progress: 0.44 },
+  { index: 4, label: 'Milky Way', destination: 'Barred Spiral Galaxy (SBbc)', distance: '~26,700 ly to Core', modeLabel: 'Galactic Overview', progress: 0.65 },
+  { index: 5, label: 'Sagittarius A*', destination: 'Supermassive Black Hole', distance: '~26,670 ly away', modeLabel: 'Relativistic Core', progress: 0.84 },
+  { index: 6, label: 'Horizon', destination: 'Intergalactic Space', distance: 'Beyond the Known', modeLabel: 'Ready to Explore', progress: 1.0 },
+];
+
+const SGR_A_FEATURES = [
+  {
+    id: 'event-horizon',
+    label: 'Event Horizon',
+    stat: '~24M km wide',
+    description:
+      'The gravitational boundary beyond which even light cannot escape. First captured as a dark central shadow in radio interferometry by the Event Horizon Telescope (2022).',
+    accentColor: '#FFB347',
+  },
+  {
+    id: 'accretion-disk',
+    label: 'Accretion Disk',
+    stat: 'Superheated plasma',
+    description:
+      'Magnetized gas spirals inward toward the singularity, heating to billions of kelvin and glowing brightly via relativistic Doppler beaming on the approaching side.',
+    accentColor: '#FF9B52',
+  },
+  {
+    id: 'photon-ring',
+    label: 'Photon Ring',
+    stat: '1.5× Schwarzschild r',
+    description:
+      'Extreme spacetime curvature bends photons into tight circular loops around the shadow, projecting glowing lensed arches above and below the equatorial disk.',
+    accentColor: '#FFD166',
+  },
+  {
+    id: 's2-orbit',
+    label: 'S2 Star Orbit',
+    stat: '~7,650 km/s peak',
+    description:
+      'Nearby massive S-stars whip around Sagittarius A* on steep elliptical paths, letting astronomers weigh the black hole at roughly 4.3 million solar masses.',
+    accentColor: '#7DE0FF',
+  },
 ];
 
 const HERO_SOLAR_LIST = [
@@ -52,12 +88,14 @@ export function HomeLanding() {
   const selectBody = useOrbitalStore((s) => s.selectBody);
   const setActiveNebula = useOrbitalStore((s) => s.setActiveNebula);
   const setActiveMwRegion = useOrbitalStore((s) => s.setActiveMilkyWayRegion);
+  const setActiveDeepSpace = useOrbitalStore((s) => s.setActiveDeepSpace);
   const setActivePanel = useOrbitalStore((s) => s.setActivePanel);
   const setHomeSelectedObjectId = useOrbitalStore((s) => s.setHomeSelectedObjectId);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [stageIdx, setStageIdx] = useState(0);
   const [hovered, setHovered] = useState<HomeHoverInfo | null>(null);
+  const [activeSgrFeatureId, setActiveSgrFeatureId] = useState<string>('event-horizon');
 
   // Sync native scroll container → mutable 60fps homeScrollState + discrete stage index
   useEffect(() => {
@@ -71,7 +109,7 @@ export function HomeLanding() {
       setHomeScrollProgress(p);
 
       const nextStage =
-        p < 0.19 ? 0 : p < 0.44 ? 1 : p < 0.69 ? 2 : p < 0.89 ? 3 : 4;
+        p < 0.14 ? 0 : p < 0.35 ? 1 : p < 0.56 ? 2 : p < 0.76 ? 3 : p < 0.93 ? 4 : 5;
       setStageIdx((prev) => (prev === nextStage ? prev : nextStage));
     };
 
@@ -98,6 +136,9 @@ export function HomeLanding() {
 
   const activeStage = STAGES[stageIdx];
   const selectedBody = getSolarBodyById(homeSelectedObjectId);
+  const isSgrSelected = homeSelectedObjectId === 'sgr-a-star';
+  const activeSgrFeature =
+    SGR_A_FEATURES.find((f) => f.id === activeSgrFeatureId) ?? SGR_A_FEATURES[0];
 
   return (
     <>
@@ -192,7 +233,7 @@ export function HomeLanding() {
                 type="button"
                 onClick={() => {
                   playSubtleTone(460, 0.06);
-                  scrollHomeToProgress(0.28);
+                  scrollHomeToProgress(0.22);
                 }}
                 className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 min-h-[44px] text-xs font-medium tracking-[0.12em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#39CFFF] cursor-pointer whitespace-nowrap"
               >
@@ -223,7 +264,7 @@ export function HomeLanding() {
               <div className="min-w-0">
                 <span className="block sm:inline text-[#EAF2FF]/42 sm:mr-2">Object</span>
                 <span className="text-[#39CFFF] truncate block sm:inline">
-                  {selectedBody?.name ?? hovered?.name ?? 'Earth & Moon'}
+                  {selectedBody?.name ?? (isSgrSelected ? 'Sagittarius A*' : hovered?.name ?? 'Earth & Moon')}
                 </span>
               </div>
               <span className="hidden md:inline text-[#EAF2FF]/22" aria-hidden="true">·</span>
@@ -235,7 +276,7 @@ export function HomeLanding() {
 
             <button
               type="button"
-              onClick={() => scrollHomeToProgress(0.28)}
+              onClick={() => scrollHomeToProgress(0.22)}
               className="hidden sm:inline-flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-[#EAF2FF]/58 hover:text-[#39CFFF] transition-colors cursor-pointer"
             >
               Scroll to descend
@@ -401,11 +442,115 @@ export function HomeLanding() {
           </div>
         </section>
 
-        {/* ================= STAGE 5: CONTINUE EXPLORING ================= */}
+        {/* ================= STAGE 5: SAGITTARIUS A* BLACK HOLE ================= */}
+        <section className="relative flex min-h-[112vh] sm:min-h-[116vh] w-full flex-col justify-between px-5 sm:px-10 lg:px-16 pt-20 pb-24 sm:py-24">
+          {/* Mobile readability scrim so the glowing black hole shines above typography */}
+          <div
+            className="pointer-events-none absolute inset-0 sm:hidden"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(3, 4, 11, 0.25) 0%, rgba(3, 4, 11, 0.0) 32%, rgba(3, 4, 11, 0.62) 58%, rgba(3, 4, 11, 0.90) 88%, rgba(3, 4, 11, 0.94) 100%)',
+            }}
+          />
+          {/* Desktop subtle left scrim so typography stays crisp beside the glowing accretion disk */}
+          <div
+            className="pointer-events-none absolute inset-0 hidden sm:block"
+            style={{
+              background:
+                'radial-gradient(ellipse 56% 70% at 18% 50%, rgba(3, 4, 11, 0.68) 0%, rgba(3, 4, 11, 0.20) 58%, transparent 82%)',
+            }}
+          />
+
+          <div className="relative z-10 mt-auto mb-4 sm:my-auto max-w-[540px]">
+            <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase text-[#FFB347]">
+              05 · Supermassive Black Hole
+            </p>
+            <h2
+              className="mt-2.5 sm:mt-3 text-[1.95rem] sm:text-5xl font-light tracking-[-0.015em] text-[#EAF2FF] leading-[1.06]"
+              style={{ fontFamily: 'var(--font-display)', textWrap: 'balance' }}
+            >
+              Sagittarius A*. Gravity beyond escape.
+            </h2>
+            <p className="mt-3 sm:mt-4 text-[13px] sm:text-[15px] leading-relaxed text-[#EAF2FF]/76">
+              At the exact dynamical centre of our Milky Way lurks a 4.3-million-solar-mass black hole. Click the event horizon—or choose a feature below—to inspect the relativistic accretion disk, photon ring, and racing S-stars.
+            </p>
+
+            {/* Compact short-detail readouts matching Hero strip */}
+            <div className="mt-5 grid grid-cols-2 sm:flex sm:flex-wrap gap-x-5 gap-y-2.5 border-t border-[#FFB347]/22 pt-4 text-[10px] sm:text-[11px] font-mono tabular-nums">
+              <div>
+                <span className="block text-[#EAF2FF]/42">Mass</span>
+                <span className="text-[#FFD166]">~4.3M M☉</span>
+              </div>
+              <div>
+                <span className="block text-[#EAF2FF]/42">Horizon</span>
+                <span className="text-[#FFB347]">~24M km</span>
+              </div>
+              <div>
+                <span className="block text-[#EAF2FF]/42">Distance</span>
+                <span className="text-[#39CFFF]">26,670 ly</span>
+              </div>
+              <div>
+                <span className="block text-[#EAF2FF]/42">First Image</span>
+                <span className="text-[#C4B5FD]">EHT · 2022</span>
+              </div>
+            </div>
+
+            {/* Interactive feature chips matching Solar System & Milky Way sections */}
+            <div className="mt-5 flex flex-nowrap overflow-x-auto orbital-no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible gap-1.5" data-home-ui="true">
+              {SGR_A_FEATURES.map((feat) => {
+                const active = activeSgrFeatureId === feat.id && isSgrSelected;
+                return (
+                  <button
+                    key={feat.id}
+                    type="button"
+                    onClick={() => {
+                      playSubtleTone(460, 0.06);
+                      setActiveSgrFeatureId(feat.id);
+                      setHomeSelectedObjectId('sgr-a-star');
+                    }}
+                    className={`shrink-0 px-3.5 py-2 sm:px-3 sm:py-1.5 min-h-[40px] sm:min-h-0 text-[11px] font-medium tracking-[0.06em] border transition-all cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'text-[#EAF2FF] border-[#FFB347]/80 bg-[#FFB347]/18'
+                        : 'text-[#EAF2FF]/80 border-[#EAF2FF]/16 bg-[#070B1C]/72 hover:border-[#FFB347]/55 hover:text-[#FFD166]'
+                    }`}
+                  >
+                    {feat.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  playSubtleTone(440, 0.08);
+                  setActiveDeepSpace('black-hole');
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 min-h-[44px] sm:min-h-0 text-xs font-medium tracking-[0.1em] uppercase text-[#03040B] bg-[#FFB347] hover:bg-[#FFD166] transition-colors cursor-pointer"
+              >
+                Enter Black Hole Simulation
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playSubtleTone(420, 0.07);
+                  setActiveMwRegion('sgr-a-star');
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 min-h-[44px] sm:min-h-0 text-xs font-medium tracking-[0.1em] uppercase text-[#EAF2FF] orbital-btn hover:text-[#FFB347] cursor-pointer"
+              >
+                Locate in Milky Way
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* ================= STAGE 6: CONTINUE EXPLORING ================= */}
         <section className="relative flex min-h-screen w-full flex-col items-center justify-center px-5 sm:px-10 text-center pt-20 pb-28 sm:py-24">
           <div className="relative z-10 max-w-[740px] w-full">
             <p className="text-[10px] sm:text-[11px] font-mono tracking-[0.24em] uppercase text-[#C4B5FD]">
-              05 · Launch Sequence
+              06 · Launch Sequence
             </p>
             <h2
               className="mt-3 sm:mt-4 font-light tracking-[-0.02em] text-[#EAF2FF] leading-[1.02]"
@@ -501,14 +646,14 @@ export function HomeLanding() {
       </nav>
 
       {/* Mobile bottom compact stage navigator (hidden on desktop lg+) */}
-      {!selectedBody && activePanel === 'none' && (
+      {!selectedBody && !isSgrSelected && activePanel === 'none' && (
         <nav
           aria-label="Mobile stage progress"
           data-home-ui="true"
           className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 flex lg:hidden items-center gap-3 orbital-panel px-3.5 py-2"
         >
           <span className="text-[10px] font-mono tabular-nums text-[#39CFFF] whitespace-nowrap">
-            0{activeStage.index}/05
+            0{activeStage.index}/06
           </span>
           <div className="flex items-center gap-1.5">
             {STAGES.map((st, idx) => {
@@ -617,8 +762,89 @@ export function HomeLanding() {
         )}
       </AnimatePresence>
 
+      {/* Interactive Quick Info Card for Sagittarius A* when clicked in 3D or via Stage 5 chips */}
+      <AnimatePresence>
+        {isSgrSelected && activePanel === 'none' && (
+          <motion.aside
+            key="sgr-a-star-card"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 18 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            data-home-ui="true"
+            className="fixed bottom-[max(0.9rem,env(safe-area-inset-bottom))] left-3.5 right-3.5 sm:bottom-6 sm:left-auto sm:right-6 sm:w-[360px] z-30 orbital-panel overflow-hidden"
+            style={{ borderColor: 'rgba(255, 179, 71, 0.42)' }}
+            aria-label="Sagittarius A* quick overview"
+          >
+            <div
+              className="h-[2px] w-full"
+              style={{
+                background: `linear-gradient(90deg, ${activeSgrFeature.accentColor}, #8057FF 65%, transparent)`,
+              }}
+            />
+            <div className="p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#FFB347]">
+                    Supermassive Black Hole · {activeSgrFeature.label}
+                  </div>
+                  <h3 className="mt-1 text-2xl font-medium text-[#EAF2FF]" style={{ fontFamily: 'var(--font-display)' }}>
+                    Sagittarius A*
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHomeSelectedObjectId(null)}
+                  aria-label="Close black hole card"
+                  className="inline-flex h-7 w-7 items-center justify-center text-[#EAF2FF]/62 hover:text-[#FFB347] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums text-[#EAF2FF]/72">
+                <span>~4.3M M☉</span>
+                <span aria-hidden="true">·</span>
+                <span>26,670 ly</span>
+                <span aria-hidden="true">·</span>
+                <span style={{ color: activeSgrFeature.accentColor }}>{activeSgrFeature.stat}</span>
+              </div>
+
+              <p className="mt-3 text-xs leading-relaxed text-[#EAF2FF]/78">
+                {activeSgrFeature.description}
+              </p>
+
+              <div className="mt-4 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSubtleTone(460, 0.08);
+                    setActiveDeepSpace('black-hole');
+                    setHomeSelectedObjectId(null);
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-[11px] font-medium uppercase tracking-[0.1em] text-[#03040B] bg-[#FFB347] hover:bg-[#FFD166] transition-colors cursor-pointer"
+                >
+                  Inspect in 3D Explorer
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHomeSelectedObjectId(null);
+                    setActiveMwRegion('sgr-a-star');
+                  }}
+                  className="py-2.5 px-3 text-[11px] uppercase tracking-[0.08em] text-[#C4B5FD] orbital-btn cursor-pointer"
+                >
+                  Galaxy
+                </button>
+              </div>
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
       {/* Subtle Floating Hover Label synced directly to 3D raycast */}
-      {hovered && !selectedBody && activePanel === 'none' && (
+      {hovered && !selectedBody && !isSgrSelected && activePanel === 'none' && (
         <div
           className="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-20 orbital-panel px-4 py-2 hidden sm:flex items-center gap-3"
           style={{ borderColor: `${hovered.accentColor}66` }}

@@ -9,6 +9,8 @@ import {
   getSoftGlowTexture,
 } from '@/src/utils/proceduralTextures';
 import {
+  accretionDiskFragmentShader,
+  accretionDiskVertexShader,
   atmosphereFragmentShader,
   atmosphereVertexShader,
   nightLightsFragmentShader,
@@ -16,6 +18,7 @@ import {
   outerGlowFragmentShader,
   outerGlowVertexShader,
 } from '@/src/shaders/spaceShaders';
+import { SGR_A_FRAGMENT, SGR_A_VERTEX } from '@/src/milkyway/milkyWayShaders';
 import { NEBULA_CATALOG } from '@/src/data/nebulaData';
 import type { BodyTextureKind } from '@/src/data/solarSystemData';
 import { Starfield } from '@/src/objects/Starfield';
@@ -65,18 +68,21 @@ const CAMERA_KEYFRAMES: Array<{
 }> = [
   // Stage 1: Enter the Universe (Hero Earth right of center)
   { p: 0.0, pos: [-0.8, 0.45, 11.4], look: [0.45, 0.0, 0.0], fov: 44 },
-  { p: 0.14, pos: [1.4, 1.1, 4.8], look: [1.8, -0.1, -18.0], fov: 47 },
+  { p: 0.11, pos: [1.4, 1.1, 4.8], look: [1.8, -0.1, -18.0], fov: 47 },
   // Stage 2: Solar System showcase (centered at z = -64)
-  { p: 0.28, pos: [0.0, 9.8, -34.0], look: [0.0, -0.8, -64.0], fov: 46 },
-  { p: 0.42, pos: [11.5, 6.2, -48.5], look: [-1.5, -0.6, -64.0], fov: 45 },
+  { p: 0.22, pos: [0.0, 9.8, -34.0], look: [0.0, -0.8, -64.0], fov: 46 },
+  { p: 0.33, pos: [11.5, 6.2, -48.5], look: [-1.5, -0.6, -64.0], fov: 45 },
   // Stage 3: Deep-Space Nebulas (3D curved gallery centered at z = -132)
-  { p: 0.55, pos: [-2.0, 1.6, -109.0], look: [0.5, 0.2, -134.0], fov: 46 },
-  { p: 0.67, pos: [2.4, -0.8, -121.0], look: [-0.8, 0.2, -136.0], fov: 45 },
+  { p: 0.44, pos: [-2.0, 1.6, -109.0], look: [0.5, 0.2, -134.0], fov: 46 },
+  { p: 0.54, pos: [2.4, -0.8, -121.0], look: [-0.8, 0.2, -136.0], fov: 45 },
   // Stage 4: Milky Way Barred-Spiral Galaxy (centered at z = -208)
-  { p: 0.80, pos: [0.0, 18.5, -171.0], look: [0.0, -1.5, -208.0], fov: 46 },
-  { p: 0.90, pos: [12.0, 11.5, -184.0], look: [-1.5, -1.2, -208.0], fov: 45 },
-  // Stage 5: Continue Exploring (vast panoramic horizon)
-  { p: 1.0, pos: [0.0, 24.5, -190.0], look: [0.0, -3.5, -228.0], fov: 48 },
+  { p: 0.65, pos: [0.0, 18.5, -171.0], look: [0.0, -1.5, -208.0], fov: 46 },
+  { p: 0.74, pos: [10.0, 10.5, -186.0], look: [-1.2, -1.2, -208.0], fov: 45 },
+  // Stage 5: Sagittarius A* Supermassive Black Hole (centered at [3.2, -0.2, -280] desktop)
+  { p: 0.84, pos: [-0.8, 2.4, -262.0], look: [0.9, -0.2, -280.0], fov: 44 },
+  { p: 0.92, pos: [1.4, 3.6, -266.0], look: [0.6, -0.2, -280.0], fov: 45 },
+  // Stage 6: Continue Exploring (vast panoramic horizon)
+  { p: 1.0, pos: [0.0, 18.0, -252.0], look: [0.0, -2.5, -296.0], fov: 48 },
 ];
 
 // Showcase Solar System layout (ordered accurately Mercury -> Neptune)
@@ -175,10 +181,12 @@ function sampleCameraKeyframe(progress: number, aspect: number) {
     const pm = THREE.MathUtils.clamp((1.0 - aspect) / 0.54, 0, 1);
 
     // Stage-weighted pullback & vertical lift so every scene fills width generously
-    const s1 = 1 - THREE.MathUtils.smoothstep(p, 0.08, 0.24);
-    const s2 = THREE.MathUtils.smoothstep(p, 0.14, 0.28) * (1 - THREE.MathUtils.smoothstep(p, 0.40, 0.52));
-    const s3 = THREE.MathUtils.smoothstep(p, 0.42, 0.54) * (1 - THREE.MathUtils.smoothstep(p, 0.65, 0.76));
-    const s45 = THREE.MathUtils.smoothstep(p, 0.66, 0.80);
+    const s1 = 1 - THREE.MathUtils.smoothstep(p, 0.06, 0.18);
+    const s2 = THREE.MathUtils.smoothstep(p, 0.12, 0.22) * (1 - THREE.MathUtils.smoothstep(p, 0.32, 0.42));
+    const s3 = THREE.MathUtils.smoothstep(p, 0.34, 0.44) * (1 - THREE.MathUtils.smoothstep(p, 0.53, 0.62));
+    const s4 = THREE.MathUtils.smoothstep(p, 0.55, 0.65) * (1 - THREE.MathUtils.smoothstep(p, 0.72, 0.80));
+    const s5 = THREE.MathUtils.smoothstep(p, 0.74, 0.84) * (1 - THREE.MathUtils.smoothstep(p, 0.91, 0.98));
+    const s6 = THREE.MathUtils.smoothstep(p, 0.92, 1.0);
 
     // Center X gently on portrait so nothing pushes off the side edges
     _camGoalPos.x = THREE.MathUtils.lerp(_camGoalPos.x, _camGoalPos.x * 0.22, pm);
@@ -198,10 +206,19 @@ function sampleCameraKeyframe(progress: number, aspect: number) {
     _camGoalPos.z += s3 * pm * 24.0;
     _camGoalPos.y += s3 * pm * 1.8;
 
-    // Stage 4 & 5: Pull high and wide so all 4 spiral arms & galactic bar stay unclipped
-    _camGoalPos.z += s45 * pm * 44.0;
-    _camGoalPos.y += s45 * pm * 28.0;
-    _camGoalLook.y -= s45 * pm * 1.5;
+    // Stage 4: Pull high and wide so all 4 spiral arms & galactic bar stay unclipped
+    _camGoalPos.z += s4 * pm * 44.0;
+    _camGoalPos.y += s4 * pm * 28.0;
+    _camGoalLook.y -= s4 * pm * 1.5;
+
+    // Stage 5: Frame Sagittarius A* event horizon, accretion disk & S-stars cleanly centered
+    _camGoalPos.z += s5 * pm * 14.0;
+    _camGoalPos.y += s5 * pm * 2.4;
+    _camGoalLook.y -= s5 * pm * 1.2;
+
+    // Stage 6: Panoramic finale
+    _camGoalPos.z += s6 * pm * 24.0;
+    _camGoalPos.y += s6 * pm * 12.0;
 
     // Widen vertical FOV modestly on portrait so horizontal view expands cleanly
     fov = Math.min(64, fov + pm * 15.5);
@@ -227,8 +244,8 @@ function InteractiveCosmicDust({ count }: { count: number }) {
     for (let i = 0; i < count; i++) {
       positions[i * 3] = (seeded(i * 1.17) - 0.5) * 62;
       positions[i * 3 + 1] = (seeded(i * 2.31) - 0.5) * 32;
-      // Spread continuously across all 5 scroll depth stages
-      positions[i * 3 + 2] = 16 - seeded(i * 3.73) * 265;
+      // Spread continuously across all 6 scroll depth stages
+      positions[i * 3 + 2] = 16 - seeded(i * 3.73) * 330;
       const c = palette[Math.floor(seeded(i * 5.09) * palette.length)];
       const dim = 0.45 + seeded(i * 7.13) * 0.55;
       colors[i * 3] = c.r * dim;
@@ -297,6 +314,7 @@ function AtmosphericBackdrops() {
       { pos: [18, 9.4, -76] as [number, number, number], scale: 9.2, rot: -0.65, opacity: 0.36 },
       { pos: [-24, -8.5, -155] as [number, number, number], scale: 12.0, rot: 0.28, opacity: 0.34 },
       { pos: [28, 12.0, -238] as [number, number, number], scale: 15.0, rot: -0.35, opacity: 0.38 },
+      { pos: [-18, 6.0, -312] as [number, number, number], scale: 14.0, rot: 0.55, opacity: 0.34 },
     ],
     [],
   );
@@ -1040,8 +1058,270 @@ function ShowcaseMilkyWay({
   );
 }
 
+/** Stage 5: Interactive Sagittarius A* Supermassive Black Hole showcase centered near z = -280. */
+function ShowcaseBlackHole({
+  onSelectObject,
+}: {
+  onSelectObject: (id: string) => void;
+}) {
+  const { size, camera } = useThree();
+  const isPortrait = size.width / Math.max(1, size.height) < 1.0;
+
+  const rootRef = useRef<THREE.Group>(null);
+  const billboardRef = useRef<THREE.Mesh>(null);
+  const diskTiltRef = useRef<THREE.Group>(null);
+  const swirlPointsRef = useRef<THREE.Points>(null);
+  const sStarRefs = useRef<Array<THREE.Group | null>>([]);
+  const hoveredRef = useRef(false);
+  const hoverBoostRef = useRef(0);
+  const glowTex = useMemo(() => getSoftGlowTexture(), []);
+
+  // Project's relativistic Sgr A* event horizon & lensing billboard shader
+  const sgrAMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SGR_A_VERTEX,
+        fragmentShader: SGR_A_FRAGMENT,
+        uniforms: { uTime: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+      }),
+    [],
+  );
+
+  // Project's Doppler-shifted swirling equatorial accretion disk shader
+  const diskMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: accretionDiskVertexShader,
+        fragmentShader: accretionDiskFragmentShader,
+        uniforms: { uTime: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      }),
+    [],
+  );
+
+  // Spiraling ionized accretion plasma particles + orbiting high-velocity S-stars
+  const { plasmaGeo, plasmaMat, sStars, orbitLines } = useMemo(() => {
+    const pCount = 900;
+    const pPos = new Float32Array(pCount * 3);
+    const pCol = new Float32Array(pCount * 3);
+    const cHot = new THREE.Color('#FFF0C9');
+    const cAmber = new THREE.Color('#FFB347');
+    const cViolet = new THREE.Color('#A855F7');
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < pCount; i++) {
+      const u = seeded(i * 1.9 + 5.1);
+      const v = seeded(i * 3.7 + 9.2);
+      const w = seeded(i * 5.3 + 2.4);
+      const rad = 2.6 + Math.pow(u, 0.85) * 6.8;
+      const ang = v * Math.PI * 2;
+      pPos[i * 3] = Math.cos(ang) * rad;
+      pPos[i * 3 + 1] = (w - 0.5) * (0.28 + rad * 0.045);
+      pPos[i * 3 + 2] = Math.sin(ang) * rad;
+      const t = (rad - 2.6) / 6.8;
+      tmp.copy(cHot).lerp(cAmber, Math.min(1, t * 1.4));
+      if (t > 0.55) tmp.lerp(cViolet, (t - 0.55) * 0.8);
+      const dim = 0.5 + w * 0.5;
+      pCol[i * 3] = tmp.r * dim;
+      pCol[i * 3 + 1] = tmp.g * dim;
+      pCol[i * 3 + 2] = tmp.b * dim;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+    const mat = new THREE.PointsMaterial({
+      size: 0.22,
+      map: glowTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+    });
+
+    // Illustrative S-star cluster orbits inspired by GRAVITY/Keck observations
+    const stars = [
+      { id: 'S2', a: 5.4, e: 0.52, speed: 0.62, tiltX: 0.52, tiltZ: 0.36, phase: 0.4, color: '#9BD7FF', size: 0.14 },
+      { id: 'S62', a: 4.3, e: 0.45, speed: 0.88, tiltX: -0.68, tiltZ: 0.25, phase: 2.2, color: '#FFE4A6', size: 0.11 },
+      { id: 'S4714', a: 6.4, e: 0.38, speed: 0.46, tiltX: 0.28, tiltZ: -0.74, phase: 4.1, color: '#C4B5FD', size: 0.12 },
+      { id: 'S1', a: 7.2, e: 0.26, speed: 0.36, tiltX: -0.22, tiltZ: -0.45, phase: 5.3, color: '#7DE0FF', size: 0.10 },
+    ];
+
+    const lines = stars.map((st) => {
+      const b = st.a * Math.sqrt(1 - st.e * st.e);
+      const c = st.a * st.e;
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 96; k++) {
+        const ang = (k / 96) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(ang) * st.a - c, 0, Math.sin(ang) * b));
+      }
+      const lGeo = new THREE.BufferGeometry().setFromPoints(pts);
+      const lMat = new THREE.LineBasicMaterial({
+        color: st.color,
+        transparent: true,
+        opacity: 0.24,
+      });
+      return { id: st.id, line: new THREE.Line(lGeo, lMat), geo: lGeo, mat: lMat };
+    });
+
+    return { plasmaGeo: geo, plasmaMat: mat, sStars: stars, orbitLines: lines };
+  }, [glowTex]);
+
+  useEffect(() => {
+    return () => {
+      sgrAMat.dispose();
+      diskMat.dispose();
+      plasmaGeo.dispose();
+      plasmaMat.dispose();
+      orbitLines.forEach((o) => {
+        o.geo.dispose();
+        o.mat.dispose();
+      });
+    };
+  }, [sgrAMat, diskMat, plasmaGeo, plasmaMat, orbitLines]);
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const t = clock.elapsedTime;
+    const ptr = getHomePointer();
+
+    hoverBoostRef.current = THREE.MathUtils.damp(
+      hoverBoostRef.current,
+      hoveredRef.current ? 1 : 0,
+      5.0,
+      dt,
+    );
+
+    const speedBoost = 1 + hoverBoostRef.current * 0.45;
+    sgrAMat.uniforms.uTime.value += dt * speedBoost;
+    diskMat.uniforms.uTime.value += dt * speedBoost;
+
+    if (billboardRef.current) {
+      billboardRef.current.quaternion.copy(camera.quaternion);
+      const pulse = 1 + Math.sin(t * 1.4) * 0.015 + hoverBoostRef.current * 0.06;
+      billboardRef.current.scale.set(pulse, pulse, 1);
+    }
+
+    if (diskTiltRef.current) {
+      const targetTiltX = Math.PI * 0.42 - ptr.y * (isPortrait ? 0.05 : 0.14);
+      const targetTiltZ = -0.18 + ptr.x * (isPortrait ? 0.05 : 0.16);
+      diskTiltRef.current.rotation.x = THREE.MathUtils.damp(diskTiltRef.current.rotation.x, targetTiltX, 3.2, dt);
+      diskTiltRef.current.rotation.z = THREE.MathUtils.damp(diskTiltRef.current.rotation.z, targetTiltZ, 3.2, dt);
+    }
+
+    if (swirlPointsRef.current) {
+      swirlPointsRef.current.rotation.y += dt * (0.18 + hoverBoostRef.current * 0.14);
+    }
+
+    sStars.forEach((st, i) => {
+      const grp = sStarRefs.current[i];
+      if (!grp) return;
+      const b = st.a * Math.sqrt(1 - st.e * st.e);
+      const c = st.a * st.e;
+      const ang = t * st.speed + st.phase;
+      grp.position.set(Math.cos(ang) * st.a - c, 0, Math.sin(ang) * b);
+    });
+  });
+
+  // Desktop sits right of editorial text matching Stage 1 Hero Earth; portrait centers above copy
+  const pos: [number, number, number] = isPortrait ? [0.0, 2.35, -280] : [3.2, -0.15, -280];
+  const scale = isPortrait ? 0.72 : 1.0;
+
+  return (
+    <group ref={rootRef} position={pos} scale={scale}>
+      {/* Interactive invisible click/hover sphere covering the event horizon + inner disk */}
+      <mesh
+        userData={{
+          homeTarget: {
+            id: 'sgr-a-star',
+            name: 'Sagittarius A*',
+            subtitle: 'Supermassive Black Hole · ~4.3M M☉',
+            accentColor: '#FFB347',
+            kind: 'galaxy',
+          } as HomeTargetMeta,
+          onHover: (active: boolean) => {
+            hoveredRef.current = active;
+          },
+          onSelect: () => onSelectObject('sgr-a-star'),
+        }}
+      >
+        <sphereGeometry args={[4.4, 24, 24]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      {/* Main relativistic billboard: pitch-black shadow + razor photon ring + lensed arches */}
+      <mesh ref={billboardRef} material={sgrAMat} renderOrder={4} raycast={noopRaycast}>
+        <planeGeometry args={[10.8, 10.8]} />
+      </mesh>
+
+      {/* 3D perspective Doppler-shifted accretion disk + spiraling plasma particles */}
+      <group ref={diskTiltRef} rotation={[Math.PI * 0.42, 0, -0.18]}>
+        <mesh material={diskMat} renderOrder={3} raycast={noopRaycast}>
+          <planeGeometry args={[15.6, 15.6]} />
+        </mesh>
+        <points ref={swirlPointsRef} geometry={plasmaGeo} material={plasmaMat} renderOrder={2} raycast={noopRaycast} />
+      </group>
+
+      {/* Inclined fast-moving S-star orbits around the Galactic Centre singularity */}
+      {sStars.map((st, idx) => (
+        <group key={st.id} rotation={[st.tiltX, 0, st.tiltZ]}>
+          <primitive object={orbitLines[idx].line} raycast={noopRaycast} />
+          <group
+            ref={(el) => {
+              sStarRefs.current[idx] = el;
+            }}
+          >
+            <mesh raycast={noopRaycast}>
+              <sphereGeometry args={[st.size, 14, 14]} />
+              <meshBasicMaterial color={st.color} />
+            </mesh>
+            <sprite scale={[st.size * 7.5, st.size * 7.5, 1]} raycast={noopRaycast}>
+              <spriteMaterial
+                map={glowTex}
+                color={st.color}
+                transparent
+                opacity={0.78}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </sprite>
+          </group>
+        </group>
+      ))}
+
+      {/* Soft outer amber-violet relativistic corona */}
+      <sprite scale={[18.5, 18.5, 1]} raycast={noopRaycast}>
+        <spriteMaterial
+          map={glowTex}
+          color="#FF9B52"
+          transparent
+          opacity={0.22}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
+      <sprite scale={[24.0, 24.0, 1]} raycast={noopRaycast}>
+        <spriteMaterial
+          map={glowTex}
+          color="#8057FF"
+          transparent
+          opacity={0.14}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
+    </group>
+  );
+}
+
 /**
- * Full-screen interactive 5-stage 3D cinematic landing scene driven by native scroll
+ * Full-screen interactive 6-stage 3D cinematic landing scene driven by native scroll
  * progress + damped mouse parallax + cursor-responsive lighting.
  */
 export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
@@ -1227,6 +1507,9 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
         starBudget={qualityProfile.starCount}
         onOpenMilkyWay={() => setMode('milky-way')}
       />
+
+      {/* Stage 5: Sagittarius A* Supermassive Black Hole */}
+      <ShowcaseBlackHole onSelectObject={handleSelectObject} />
     </group>
   );
 }
