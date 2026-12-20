@@ -16,12 +16,29 @@ import {
   isMobileViewport,
   isWebGLAvailable,
 } from '@/src/utils/webgl';
-import { disposePlanetTextures } from '@/src/utils/proceduralTextures';
-import { disposeScientificTextures } from '@/src/utils/planetTextures';
-import { disposeEarthTextures } from '@/src/utils/earthTextures';
+import {
+  disposePlanetTextures,
+  getDistantGalaxyTexture,
+  getNebulaCloudTexture,
+  getSoftGlowTexture,
+  prewarmDeepSpaceSkyAsync,
+} from '@/src/utils/proceduralTextures';
+import {
+  disposeScientificTextures,
+  getScientificBodyTextures,
+} from '@/src/utils/planetTextures';
+import {
+  disposeEarthTextures,
+  prewarmEarthTexturesAsync,
+} from '@/src/utils/earthTextures';
 import { disposeNebulaEngineTextures } from '@/src/nebulae/nebulaEngine';
 import { WebGLFallback } from '@/src/components/loading/WebGLFallback';
 import { subscribeIntroDissolve } from '@/src/components/loading/OrbitalIntro';
+
+const nextAnimationFrame = () =>
+  new Promise<void>((resolve) => {
+    window.requestAnimationFrame(() => resolve());
+  });
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -48,9 +65,12 @@ function SceneReadySignal() {
   const { invalidate } = useThree();
   const setSceneReady = useOrbitalStore((s) => s.setSceneReady);
   useEffect(() => {
-    // Render one warm-up frame so Earth & Moon shaders compile cleanly before the dissolve
-    invalidate();
-    setSceneReady(true);
+    // Schedule warm-up render on an animation frame so shader compiles don't hitch React's mount commit
+    const rafId = window.requestAnimationFrame(() => {
+      invalidate();
+      setSceneReady(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [invalidate, setSceneReady]);
   return null;
 }
@@ -143,15 +163,64 @@ export function OrbitalCanvas() {
 
   useEffect(() => {
     if (canvasReady) return;
-    let raf2 = 0;
-    const raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => setCanvasReady(true));
-    });
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
+    let cancelled = false;
+    const isMob = isMobileViewport();
+    const aniso = isMob ? 1 : 4;
+
+    if (!introOpaque || !useOrbitalStore.getState().introVisible) {
+      setCanvasReady(true);
+      return;
+    }
+
+    const runPrewarm = async () => {
+      // Let OrbitalIntro's opening pop-up burst and ring entry play completely uncontested
+      await new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 260);
+      });
+      if (cancelled) return;
+
+      // Slice heavy procedural sky & Earth generation across separate animation frames
+      if (useOrbitalStore.getState().mode === 'home') {
+        await prewarmDeepSpaceSkyAsync(aniso);
+        if (cancelled) return;
+        await nextAnimationFrame();
+        if (cancelled) return;
+
+        await prewarmEarthTexturesAsync(512, aniso);
+        if (cancelled) return;
+        await nextAnimationFrame();
+        if (cancelled) return;
+
+        getScientificBodyTextures('moon', aniso);
+        getDistantGalaxyTexture();
+        getSoftGlowTexture();
+        await nextAnimationFrame();
+        if (cancelled) return;
+
+        getNebulaCloudTexture('#102B55', '#39CFFF', 1.7);
+        await nextAnimationFrame();
+        if (cancelled) return;
+
+        getNebulaCloudTexture('#3B1D8C', '#8057FF', 3.4);
+        await nextAnimationFrame();
+        if (cancelled) return;
+
+        getNebulaCloudTexture('#6B1B68', '#EC4899', 5.2);
+        await nextAnimationFrame();
+        if (cancelled) return;
+
+        getNebulaCloudTexture('#0C4D6E', '#38D9C8', 7.9);
+        await nextAnimationFrame();
+      }
+
+      if (!cancelled) setCanvasReady(true);
     };
-  }, [canvasReady]);
+
+    void runPrewarm();
+    return () => {
+      cancelled = true;
+    };
+  }, [canvasReady, introOpaque]);
 
   useEffect(() => {
     return () => {

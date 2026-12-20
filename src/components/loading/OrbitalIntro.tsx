@@ -161,6 +161,7 @@ export function OrbitalIntro() {
       notifyIntroDissolve();
       return;
     }
+    introDissolveFired = false;
     const root = rootRef.current;
     if (!root) return;
 
@@ -436,14 +437,14 @@ export function OrbitalIntro() {
         );
       }
 
-      // ===== PHASE 2: Continuous orbital ring pop-up & trace (0.02s – 2.04s) =====
+      // ===== PHASE 2: Continuous orbital ring pop-up & trace (0.02s – 2.08s) =====
       tl.to(state, { orbitParticlesAlpha: 1, duration: 0.46, ease: 'power2.out' }, 0.06);
-      tl.to(state, { ringAlpha: 1, ringScale: 1.0, ringRotation: -0.04, duration: 0.46, ease: 'back.out(1.5)' }, 0.02);
-      tl.to(state, { ringScale: 1.04, ringRotation: 0, duration: 1.56, ease: 'sine.out' }, 0.48);
-      tl.to(state, { ringProgress: 1.0, duration: 1.98, ease: 'sine.out' }, 0.04);
-      tl.to(state, { secondaryProgress: 1.0, duration: 1.82, ease: 'sine.out' }, 0.14);
+      tl.to(state, { ringAlpha: 1, ringScale: 1.0, ringRotation: -0.04, duration: 0.44, ease: 'back.out(1.45)' }, 0.02);
+      tl.to(state, { ringScale: 1.08, ringRotation: 0, duration: 1.58, ease: 'none' }, 0.46);
+      tl.to(state, { ringProgress: 1.0, duration: 2.04, ease: 'power1.inOut' }, 0.04);
+      tl.to(state, { secondaryProgress: 1.0, duration: 1.92, ease: 'power1.inOut' }, 0.12);
       tl.to(state, { cometOpacity: 1, duration: 0.14, ease: 'power2.out' }, 0.04);
-      tl.to(state, { cometOpacity: 0, duration: 0.24, ease: 'power2.out' }, 1.80);
+      tl.to(state, { cometOpacity: 0, duration: 0.24, ease: 'power2.out' }, 1.84);
 
       if (bloomRef.current) {
         tl.fromTo(
@@ -511,14 +512,14 @@ export function OrbitalIntro() {
       tl.to(state, { orbitBurst: 0.9, nebulaBoost: 0.62, duration: 0.42, ease: 'sine.out' }, 1.62);
       tl.to(state, { orbitBurst: 0.25, duration: 0.40, ease: 'sine.in' }, 2.04);
 
-      // Wake live 3D WebGL rendering cleanly right before the dissolve begins
+      // Wake live 3D WebGL rendering cleanly as the dissolve glides open
       tl.call(
         () => {
           notifyIntroDissolve();
           if (rootRef.current) rootRef.current.style.pointerEvents = 'none';
         },
         undefined,
-        1.92,
+        2.06,
       );
 
       // ===== PHASE 4: 2.04s – 2.50s — Seamless single-motion dissolve into live 3D hero =====
@@ -586,15 +587,15 @@ export function OrbitalIntro() {
       {/* Single lightweight 2D canvas for nebula, stars, dust, orbital ring, ellipse & comet */}
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
 
-      {/* Expanding pop-up shockwave aperture ring revealing the scene outward */}
+      {/* Expanding pop-up shockwave aperture ring revealing the scene outward (pure GPU transform/opacity) */}
       <div
         ref={shockRingRef}
         aria-hidden="true"
         className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[240px] w-[240px] sm:h-[360px] sm:w-[360px] rounded-full opacity-0 will-change-transform"
         style={{
-          border: '1.5px solid rgba(114, 224, 255, 0.85)',
-          boxShadow:
-            '0 0 28px rgba(57, 207, 255, 0.45), inset 0 0 24px rgba(128, 87, 255, 0.25)',
+          border: '1.5px solid rgba(114, 224, 255, 0.82)',
+          background:
+            'radial-gradient(circle, transparent 62%, rgba(57, 207, 255, 0.16) 72%, rgba(128, 87, 255, 0.14) 78%, transparent 86%)',
         }}
       />
 

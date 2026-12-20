@@ -1354,7 +1354,10 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
   const setMode = useOrbitalStore((s) => s.setMode);
   const introVisible = useOrbitalStore((s) => s.introVisible);
 
-  // Mount only Stage 1 (Earth & Moon) during the intro so Stages 2–5 never block t=0 startup.
+  // Mount only Stage 1 sky + stars on frame 0 during intro, then HeroPlanet 2 RAFs later so shader compiles never cluster
+  const [heroPlanetReady, setHeroPlanetReady] = useState(
+    () => !useOrbitalStore.getState().introVisible || getHomeScrollProgress() > 0.04,
+  );
   const [mountedStage, setMountedStage] = useState(() =>
     getHomeScrollProgress() > 0.04 ? 5 : 1,
   );
@@ -1365,7 +1368,19 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
     () => (isMobile ? 1 : Math.min(8, gl.capabilities.getMaxAnisotropy())),
     [gl, isMobile],
   );
-  const earthTexSize = isMobile ? 512 : 1024;
+  const earthTexSize = 512;
+
+  useEffect(() => {
+    if (heroPlanetReady) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => setHeroPlanetReady(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [heroPlanetReady]);
 
   // Progressively mount Stages 2 → 5 in tiny idle slices after the intro finishes
   useEffect(() => {
@@ -1392,7 +1407,7 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
       });
     }
     targetsRef.current = cachedTargets;
-  }, [mountedStage]);
+  }, [mountedStage, heroPlanetReady]);
 
   useEffect(() => {
     const startP = getHomeScrollProgress();
@@ -1567,17 +1582,23 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
       <pointLight ref={cursorLightRef} intensity={16} distance={28} decay={2} color="#39CFFF" />
 
       <Starfield count={Math.min(4800, qualityProfile.starCount)} spread={360} galacticBand />
-      <InteractiveCosmicDust count={Math.min(1100, Math.max(260, qualityProfile.dustCount))} />
-      <AtmosphericBackdrops />
+      {!introVisible && (
+        <>
+          <InteractiveCosmicDust count={Math.min(1100, Math.max(260, qualityProfile.dustCount))} />
+          <AtmosphericBackdrops />
+        </>
+      )}
 
-      {/* Stage 1: Hero Earth & Moon (always mounted immediately for instant reveal) */}
+      {/* Stage 1: Hero Earth & Moon (mounted once pre-cached textures are warm) */}
       <group ref={stage1Ref}>
-        <HeroPlanet
-          anisotropy={anisotropy}
-          texSize={earthTexSize}
-          segments={Math.max(48, qualityProfile.sphereSegments)}
-          onSelectObject={handleSelectObject}
-        />
+        {heroPlanetReady && (
+          <HeroPlanet
+            anisotropy={anisotropy}
+            texSize={earthTexSize}
+            segments={Math.max(48, qualityProfile.sphereSegments)}
+            onSelectObject={handleSelectObject}
+          />
+        )}
       </group>
 
       {/* Stage 2: Solar System (Mercury → Neptune) */}

@@ -627,7 +627,7 @@ export function getNebulaCloudTexture(
   const cached = nebulaTextureCache.get(key);
   if (cached) return cached;
 
-  const size = 256;
+  const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -701,29 +701,18 @@ export function getNebulaCloudTexture(
 }
 
 let cachedSkyTex: THREE.CanvasTexture | null = null;
+let skyPrewarmPromise: Promise<THREE.CanvasTexture> | null = null;
 
-/**
- * Seamless 360-degree equirectangular deep-space sky dome texture baked ONCE via 3D unit-sphere noise.
- * Eliminates seams, tilted cloud planes, rectangular texture boundaries, and per-frame fragment shader lag.
- * Aligned to the exact 0.48 rad (~27.5 deg) galactic tilt used by Starfield.tsx.
- */
-export function getDeepSpaceSkyTexture(anisotropy = 4): THREE.CanvasTexture {
-  if (cachedSkyTex) return cachedSkyTex;
-
-  const width = 1024;
-  const height = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d')!;
-  const img = ctx.createImageData(width, height);
-  const data = img.data;
-
-  // Match Starfield.tsx galactic plane tilt (rotation around X by +0.48 rad)
-  const cosT = Math.cos(-0.48);
-  const sinT = Math.sin(-0.48);
-
-  for (let py = 0; py < height; py++) {
+function fillDeepSpaceSkyRows(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  startY: number,
+  endY: number,
+  cosT: number,
+  sinT: number,
+) {
+  for (let py = startY; py < endY; py++) {
     const v = py / (height - 1);
     const phi = v * Math.PI;
     const sinPhi = Math.sin(phi);
@@ -777,7 +766,7 @@ export function getDeepSpaceSkyTexture(anisotropy = 4): THREE.CanvasTexture {
       b += armStrength * (54.0 + cloudFine * 30.0);
 
       // Inner luminous galactic core haze (warm solar-gold & amber tint)
-      const coreGlow = (bandCore * cloudFine * 0.62 + bulge * 1.25);
+      const coreGlow = bandCore * cloudFine * 0.62 + bulge * 1.25;
       r += coreGlow * 44.0;
       g += coreGlow * 33.0;
       b += coreGlow * 20.0;
@@ -822,7 +811,14 @@ export function getDeepSpaceSkyTexture(anisotropy = 4): THREE.CanvasTexture {
       data[idx + 3] = 255;
     }
   }
+}
 
+function finalizeDeepSpaceSkyCanvas(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  img: ImageData,
+  anisotropy: number,
+): THREE.CanvasTexture {
   ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -833,6 +829,77 @@ export function getDeepSpaceSkyTexture(anisotropy = 4): THREE.CanvasTexture {
   tex.needsUpdate = true;
   cachedSkyTex = tex;
   return tex;
+}
+
+/**
+ * Seamless 360-degree equirectangular deep-space sky dome texture baked ONCE via 3D unit-sphere noise.
+ * Eliminates seams, tilted cloud planes, rectangular texture boundaries, and per-frame fragment shader lag.
+ * Aligned to the exact 0.48 rad (~27.5 deg) galactic tilt used by Starfield.tsx.
+ */
+export function getDeepSpaceSkyTexture(anisotropy = 4): THREE.CanvasTexture {
+  if (cachedSkyTex) return cachedSkyTex;
+
+  const width = 512;
+  const height = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(width, height);
+
+  // Match Starfield.tsx galactic plane tilt (rotation around X by +0.48 rad)
+  const cosT = Math.cos(-0.48);
+  const sinT = Math.sin(-0.48);
+  fillDeepSpaceSkyRows(img.data, width, height, 0, height, cosT, sinT);
+
+  return finalizeDeepSpaceSkyCanvas(canvas, ctx, img, anisotropy);
+}
+
+/**
+ * Generates the deep-space sky dome texture across small 16-row animation-frame slices
+ * so intro animations remain locked at 60 FPS with zero main-thread stalls.
+ */
+export async function prewarmDeepSpaceSkyAsync(anisotropy = 4): Promise<THREE.CanvasTexture> {
+  if (cachedSkyTex) return cachedSkyTex;
+  if (skyPrewarmPromise) return skyPrewarmPromise;
+
+  skyPrewarmPromise = (async () => {
+    const width = 512;
+    const height = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d')!;
+    const img = ctx.createImageData(width, height);
+    const cosT = Math.cos(-0.48);
+    const sinT = Math.sin(-0.48);
+
+    const rowsPerSlice = 16;
+    for (let startY = 0; startY < height; startY += rowsPerSlice) {
+      if (cachedSkyTex) return cachedSkyTex;
+      fillDeepSpaceSkyRows(
+        img.data,
+        width,
+        height,
+        startY,
+        Math.min(height, startY + rowsPerSlice),
+        cosT,
+        sinT,
+      );
+      if (startY + rowsPerSlice < height) {
+        await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      }
+    }
+
+    if (cachedSkyTex) return cachedSkyTex;
+    return finalizeDeepSpaceSkyCanvas(canvas, ctx, img, anisotropy);
+  })();
+
+  try {
+    return await skyPrewarmPromise;
+  } finally {
+    skyPrewarmPromise = null;
+  }
 }
 
 let cachedGalaxyTex: THREE.CanvasTexture | null = null;
