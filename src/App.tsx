@@ -13,7 +13,7 @@ import { ModeExplorerBar } from '@/src/components/panels/ModeExplorerBar';
 import { BodyInfoPanel } from '@/src/components/panels/BodyInfoPanel';
 import { DiscoverPanel } from '@/src/components/panels/DiscoverPanel';
 import { SettingsPanel } from '@/src/components/panels/SettingsPanel';
-import { IntroSequence } from '@/src/components/loading/IntroSequence';
+import { OrbitalIntro } from '@/src/components/loading/OrbitalIntro';
 import { HoverLabel } from '@/src/components/interface/HoverLabel';
 import { CosmicCursor } from '@/src/components/interface/CosmicCursor';
 import { HomeLanding } from '@/src/components/home/HomeLanding';
@@ -112,7 +112,7 @@ export default function App() {
       <BottomDock />
       <CosmicCursor />
 
-      <IntroSequence />
+      <OrbitalIntro />
     </main>
   );
 }

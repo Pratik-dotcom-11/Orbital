@@ -136,6 +136,58 @@ export function playSubtleTone(freq = 520, duration = 0.08) {
   osc.stop(now + duration + 0.02);
 }
 
+/**
+ * Optional cinematic intro cue (deep harmonic swell + delicate activation shimmer).
+ * Completely silent unless audio is already explicitly enabled and unmuted by the visitor.
+ * Never autoplays and has zero effect on the 2.5s intro timeline.
+ */
+export function playIntroCue() {
+  const { audioEnabled, audioMuted, audioVolume } = useOrbitalStore.getState();
+  if (!audioEnabled || audioMuted) return;
+  const ctx = ensureContext();
+  if (!ctx || ctx.state !== 'running') return;
+
+  const now = ctx.currentTime;
+  const vol = Math.max(0.001, audioVolume * 0.065);
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.linearRampToValueAtTime(vol, now + 0.95);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + 2.45);
+
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(280, now);
+  lp.frequency.exponentialRampToValueAtTime(1650, now + 1.15);
+  lp.frequency.exponentialRampToValueAtTime(420, now + 2.4);
+
+  lp.connect(master);
+  master.connect(ctx.destination);
+
+  const chord = [110, 164.81, 220];
+  chord.forEach((f, idx) => {
+    const osc = ctx.createOscillator();
+    osc.type = idx === 0 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(f, now);
+    osc.connect(lp);
+    osc.start(now);
+    osc.stop(now + 2.5);
+  });
+
+  // Soft activation chime timed near the 1.0s logo reveal
+  const chime = ctx.createOscillator();
+  const chimeGain = ctx.createGain();
+  chime.type = 'sine';
+  chime.frequency.setValueAtTime(659.25, now + 0.98);
+  chimeGain.gain.setValueAtTime(0.0001, now + 0.98);
+  chimeGain.gain.linearRampToValueAtTime(vol * 0.55, now + 1.06);
+  chimeGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.15);
+  chime.connect(chimeGain);
+  chimeGain.connect(ctx.destination);
+  chime.start(now + 0.98);
+  chime.stop(now + 2.2);
+}
+
 export function AudioSystem() {
   const audioEnabled = useOrbitalStore((s) => s.audioEnabled);
   const audioMuted = useOrbitalStore((s) => s.audioMuted);
