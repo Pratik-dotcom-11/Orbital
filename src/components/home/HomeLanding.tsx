@@ -392,6 +392,7 @@ export function HomeLanding() {
                     alt={`${neb.name} (${neb.designation})`}
                     referrerPolicy="no-referrer"
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#03040B]/70 via-transparent to-transparent" />

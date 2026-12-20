@@ -30,7 +30,7 @@ import {
   setHomeHoverInfo,
 } from '@/src/utils/homeScrollState';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
-import type { getQualitySettings } from '@/src/utils/webgl';
+import { isMobileViewport, type getQualitySettings } from '@/src/utils/webgl';
 
 interface HomeHeroSceneProps {
   qualityProfile: ReturnType<typeof getQualitySettings>;
@@ -875,7 +875,7 @@ function ShowcaseMilkyWay({
   const glowTex = useMemo(() => getSoftGlowTexture(), []);
 
   const { geo, mat, hiiGeo, hiiMat } = useMemo(() => {
-    const count = Math.min(26000, Math.max(9000, starBudget * 3));
+    const count = Math.min(14000, Math.max(5500, Math.floor(starBudget * 1.9)));
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const cCore = new THREE.Color('#FFF0C9');
@@ -1338,17 +1338,43 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
   const { camera, gl, scene } = useThree();
   const cursorLightRef = useRef<THREE.PointLight>(null);
   const rootGroupRef = useRef<THREE.Group>(null);
+  const stage1Ref = useRef<THREE.Group>(null);
+  const stage2Ref = useRef<THREE.Group>(null);
+  const stage3Ref = useRef<THREE.Group>(null);
+  const stage4Ref = useRef<THREE.Group>(null);
+  const stage5Ref = useRef<THREE.Group>(null);
+  const targetsRef = useRef<THREE.Object3D[]>([]);
+  const visibleTargetsRef = useRef<THREE.Object3D[]>([]);
   const activeHoverMeshRef = useRef<THREE.Object3D | null>(null);
 
   const setHomeSelectedObjectId = useOrbitalStore((s) => s.setHomeSelectedObjectId);
   const setActiveNebula = useOrbitalStore((s) => s.setActiveNebula);
   const setMode = useOrbitalStore((s) => s.setMode);
 
-  const anisotropy = useMemo(() => Math.min(8, gl.capabilities.getMaxAnisotropy()), [gl]);
+  const isMobile = useMemo(() => isMobileViewport(), []);
+  const anisotropy = useMemo(
+    () => (isMobile ? 1 : Math.min(8, gl.capabilities.getMaxAnisotropy())),
+    [gl, isMobile],
+  );
 
   useEffect(() => {
+    const startP = getHomeScrollProgress();
+    if (stage1Ref.current) stage1Ref.current.visible = startP < 0.22;
+    if (stage2Ref.current) stage2Ref.current.visible = startP > 0.08 && startP < 0.44;
+    if (stage3Ref.current) stage3Ref.current.visible = startP > 0.26 && startP < 0.64;
+    if (stage4Ref.current) stage4Ref.current.visible = startP > 0.46 && startP < 0.86;
+    if (stage5Ref.current) stage5Ref.current.visible = startP > 0.66;
+
+    const cachedTargets: THREE.Object3D[] = [];
+    if (rootGroupRef.current) {
+      rootGroupRef.current.traverse((obj) => {
+        if (obj.userData?.homeTarget) cachedTargets.push(obj);
+      });
+    }
+    targetsRef.current = cachedTargets;
+
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-    const startFov = sampleCameraKeyframe(getHomeScrollProgress(), aspect);
+    const startFov = sampleCameraKeyframe(startP, aspect);
     camera.position.copy(_camGoalPos);
     _currentLook.copy(_camGoalLook);
     camera.lookAt(_currentLook);
@@ -1366,17 +1392,29 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
       );
     };
 
+    const isObjectVisible = (obj: THREE.Object3D): boolean => {
+      let cur: THREE.Object3D | null = obj;
+      while (cur) {
+        if (!cur.visible) return false;
+        cur = cur.parent;
+      }
+      return true;
+    };
+
     const pickTarget = (clientX: number, clientY: number): THREE.Object3D | null => {
-      const root = rootGroupRef.current;
-      if (!root) return null;
+      const cached = targetsRef.current;
+      if (cached.length === 0) return null;
       _ndc.x = (clientX / window.innerWidth) * 2 - 1;
       _ndc.y = -(clientY / window.innerHeight) * 2 + 1;
       _raycaster.setFromCamera(_ndc, camera);
-      const targets: THREE.Object3D[] = [];
-      root.traverse((obj) => {
-        if (obj.userData?.homeTarget) targets.push(obj);
-      });
-      const hits = _raycaster.intersectObjects(targets, false);
+      const visibleTargets = visibleTargetsRef.current;
+      visibleTargets.length = 0;
+      for (let i = 0; i < cached.length; i++) {
+        const obj = cached[i];
+        if (isObjectVisible(obj)) visibleTargets.push(obj);
+      }
+      if (visibleTargets.length === 0) return null;
+      const hits = _raycaster.intersectObjects(visibleTargets, false);
       return hits.length > 0 ? hits[0].object : null;
     };
 
@@ -1436,6 +1474,11 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
   useFrame(({ size }, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = getHomeScrollProgress();
+    if (stage1Ref.current) stage1Ref.current.visible = p < 0.22;
+    if (stage2Ref.current) stage2Ref.current.visible = p > 0.08 && p < 0.44;
+    if (stage3Ref.current) stage3Ref.current.visible = p > 0.26 && p < 0.64;
+    if (stage4Ref.current) stage4Ref.current.visible = p > 0.46 && p < 0.86;
+    if (stage5Ref.current) stage5Ref.current.visible = p > 0.66;
     const ptr = getHomePointer();
     const aspect = size.width / Math.max(1, size.height);
     const isPortrait = aspect < 1.0;
@@ -1495,31 +1538,41 @@ export function HomeHeroScene({ qualityProfile }: HomeHeroSceneProps) {
       {/* Cursor-responsive cyan accent light */}
       <pointLight ref={cursorLightRef} intensity={16} distance={28} decay={2} color="#39CFFF" />
 
-      <Starfield count={qualityProfile.starCount} spread={360} galacticBand />
-      <InteractiveCosmicDust count={Math.min(1600, Math.max(480, qualityProfile.dustCount))} />
+      <Starfield count={Math.min(4800, qualityProfile.starCount)} spread={360} galacticBand />
+      <InteractiveCosmicDust count={Math.min(1100, Math.max(260, qualityProfile.dustCount))} />
       <AtmosphericBackdrops />
 
       {/* Stage 1: Hero Earth & Moon */}
-      <HeroPlanet
-        anisotropy={anisotropy}
-        segments={Math.max(48, qualityProfile.sphereSegments)}
-        onSelectObject={handleSelectObject}
-      />
+      <group ref={stage1Ref}>
+        <HeroPlanet
+          anisotropy={anisotropy}
+          segments={Math.max(48, qualityProfile.sphereSegments)}
+          onSelectObject={handleSelectObject}
+        />
+      </group>
 
       {/* Stage 2: Solar System (Mercury → Neptune) */}
-      <ShowcaseSolarSystem anisotropy={anisotropy} onSelectObject={handleSelectObject} />
+      <group ref={stage2Ref}>
+        <ShowcaseSolarSystem anisotropy={anisotropy} onSelectObject={handleSelectObject} />
+      </group>
 
       {/* Stage 3: Deep-Space Nebulas (all 8 real observatory photographs) */}
-      <ShowcaseNebulas onOpenNebula={(id) => setActiveNebula(id)} />
+      <group ref={stage3Ref}>
+        <ShowcaseNebulas onOpenNebula={(id) => setActiveNebula(id)} />
+      </group>
 
       {/* Stage 4: Milky Way Barred-Spiral Galaxy */}
-      <ShowcaseMilkyWay
-        starBudget={qualityProfile.starCount}
-        onOpenMilkyWay={() => setMode('milky-way')}
-      />
+      <group ref={stage4Ref}>
+        <ShowcaseMilkyWay
+          starBudget={qualityProfile.starCount}
+          onOpenMilkyWay={() => setMode('milky-way')}
+        />
+      </group>
 
       {/* Stage 5: Sagittarius A* Supermassive Black Hole */}
-      <ShowcaseBlackHole onSelectObject={handleSelectObject} />
+      <group ref={stage5Ref}>
+        <ShowcaseBlackHole onSelectObject={handleSelectObject} />
+      </group>
     </group>
   );
 }

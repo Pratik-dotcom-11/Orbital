@@ -1,5 +1,5 @@
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SolarSystemScene } from './SolarSystemScene';
 import { HomeHeroScene } from './HomeHeroScene';
@@ -10,7 +10,12 @@ import { DeepSpace } from './DeepSpace';
 import { CameraController } from '@/src/systems/CameraController';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { DEFAULT_SOLAR_CAMERA } from '@/src/data/solarSystemData';
-import { detectSoftwareGl, getQualitySettings, isWebGLAvailable } from '@/src/utils/webgl';
+import {
+  detectSoftwareGl,
+  getQualitySettings,
+  isMobileViewport,
+  isWebGLAvailable,
+} from '@/src/utils/webgl';
 import { disposePlanetTextures } from '@/src/utils/proceduralTextures';
 import { disposeScientificTextures } from '@/src/utils/planetTextures';
 import { disposeEarthTextures } from '@/src/utils/earthTextures';
@@ -47,12 +52,64 @@ function SceneReadySignal() {
   return null;
 }
 
-/** Keeps Three.js renderer DPR synced without forcing a Canvas remount */
-function DynamicDpr({ dpr }: { dpr: number }) {
+/**
+ * Keeps Three.js renderer DPR synced and silently scales internal resolution
+ * down/up inside safe bounds whenever sustained frame times drift, eliminating
+ * lag spikes on both integrated desktop GPUs and mobile devices with zero UI churn.
+ */
+function AdaptiveDprGovernor({ targetDpr, isMobile }: { targetDpr: number; isMobile: boolean }) {
   const { gl } = useThree();
+  const currentDprRef = useRef(targetDpr);
+  const accumTimeRef = useRef(0);
+  const frameCountRef = useRef(0);
+  const slowWindowsRef = useRef(0);
+  const fastWindowsRef = useRef(0);
+
   useEffect(() => {
-    gl.setPixelRatio(dpr);
-  }, [gl, dpr]);
+    currentDprRef.current = targetDpr;
+    slowWindowsRef.current = 0;
+    fastWindowsRef.current = 0;
+    gl.setPixelRatio(targetDpr);
+  }, [gl, targetDpr]);
+
+  useFrame((_, delta) => {
+    // Ignore tab-switch spikes
+    if (delta > 0.25) return;
+    accumTimeRef.current += delta;
+    frameCountRef.current += 1;
+
+    if (accumTimeRef.current < 1.1) return;
+    const avgDt = accumTimeRef.current / Math.max(1, frameCountRef.current);
+    accumTimeRef.current = 0;
+    frameCountRef.current = 0;
+
+    const minDpr = isMobile ? 0.72 : 0.85;
+    if (avgDt > 0.026) {
+      slowWindowsRef.current += 1;
+      fastWindowsRef.current = 0;
+      if (slowWindowsRef.current >= 1 && currentDprRef.current > minDpr) {
+        const next = Math.max(minDpr, Number((currentDprRef.current - 0.14).toFixed(2)));
+        if (next !== currentDprRef.current) {
+          currentDprRef.current = next;
+          gl.setPixelRatio(next);
+        }
+      }
+    } else if (avgDt < 0.0175) {
+      fastWindowsRef.current += 1;
+      slowWindowsRef.current = 0;
+      if (fastWindowsRef.current >= 3 && currentDprRef.current < targetDpr) {
+        const next = Math.min(targetDpr, Number((currentDprRef.current + 0.1).toFixed(2)));
+        if (next !== currentDprRef.current) {
+          currentDprRef.current = next;
+          gl.setPixelRatio(next);
+        }
+      }
+    } else {
+      slowWindowsRef.current = 0;
+      fastWindowsRef.current = 0;
+    }
+  });
+
   return null;
 }
 
@@ -76,6 +133,7 @@ export function OrbitalCanvas() {
   }, []);
 
   const isSoftwareGl = useMemo(() => detectSoftwareGl(), []);
+  const isMobile = useMemo(() => isMobileViewport(), []);
   const qualityProfile = useMemo(
     () => getQualitySettings(quality, isSoftwareGl),
     [quality, isSoftwareGl],
@@ -112,7 +170,7 @@ export function OrbitalCanvas() {
             far: 850,
           }}
           gl={{
-            antialias: !isSoftwareGl,
+            antialias: !isSoftwareGl && !isMobile,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.12,
@@ -142,7 +200,7 @@ export function OrbitalCanvas() {
           }}
         >
           <color attach="background" args={['#03040A']} />
-          <DynamicDpr dpr={qualityProfile.dpr} />
+          <AdaptiveDprGovernor targetDpr={qualityProfile.dpr} isMobile={isMobile} />
           {mode !== 'home' && <CameraController isSoftwareGl={isSoftwareGl} />}
 
           {/* Lazy-mount ONLY the active environment for maximum GPU/RAM efficiency */}

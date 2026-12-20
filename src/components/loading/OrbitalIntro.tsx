@@ -155,12 +155,15 @@ export function OrbitalIntro() {
 
     let vw = window.innerWidth;
     let vh = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (isMobile && primaryArcRef.current) {
+      primaryArcRef.current.removeAttribute('filter');
+    }
 
     const resizeCanvas = () => {
       vw = window.innerWidth;
       vh = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (!canvas || !ctx2d) return;
       canvas.width = Math.max(1, Math.floor(vw * dpr));
       canvas.height = Math.max(1, Math.floor(vh * dpr));

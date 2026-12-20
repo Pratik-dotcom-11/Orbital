@@ -104,13 +104,13 @@ export function MilkyWayScene({ qualityProfile }: MilkyWaySceneProps) {
   }, [hoveredId]);
 
   const cloudSteps =
-    qualityProfile.parallaxSteps >= 8
-      ? 26
-      : qualityProfile.parallaxSteps >= 6
-        ? 22
+    qualityProfile.parallaxSteps >= 6
+      ? 18
+      : qualityProfile.parallaxSteps >= 5
+        ? 15
         : qualityProfile.parallaxSteps >= 4
-          ? 16
-          : 12;
+          ? 12
+          : 9;
 
   const {
     starGeo,
@@ -131,7 +131,7 @@ export function MilkyWayScene({ qualityProfile }: MilkyWaySceneProps) {
     // -----------------------------------------------------------------------
     // 1. MULTI-POPULATION GPU STARFIELD
     // -----------------------------------------------------------------------
-    const count = Math.max(16000, Math.min(48000, Math.floor(qualityProfile.starCount * 5.2)));
+    const count = Math.max(9500, Math.min(28000, Math.floor(qualityProfile.starCount * 3.4)));
     const positions = new Float32Array(count * 3);
     const aRadius = new Float32Array(count);
     const aBaseAngle = new Float32Array(count);
