@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { OrbitalCanvas } from '@/src/scenes/OrbitalCanvas';
 import { AudioSystem, playSubtleTone } from '@/src/systems/AudioSystem';
 import { TopNav } from '@/src/components/navigation/TopNav';
+import { MobileSectionBar } from '@/src/components/navigation/MobileSectionBar';
 import { BottomDock } from '@/src/components/controls/BottomDock';
 import { TimeControlBar } from '@/src/components/controls/TimeControlBar';
 import { NebulaExplorationBar } from '@/src/components/controls/NebulaExplorationBar';
@@ -46,6 +47,7 @@ export default function App() {
       if (e.key === 'Escape') {
         if (state.introVisible) state.dismissIntro();
         else if (state.activePanel !== 'none') setActivePanel('none');
+        else if (state.mobileDrawer !== 'none') state.setMobileDrawer('none');
         else if (state.mode === 'home' && state.homeSelectedObjectId) state.setHomeSelectedObjectId(null);
         else if (state.mode === 'solar-system' && state.selectedBodyId) selectBody(null);
       } else if (e.key === 'h' || e.key === 'H') {
@@ -89,13 +91,14 @@ export default function App() {
   }, [selectBody, setMode, setActivePanel, setDockCollapsed, toggleCinematicMode, toggleSimPaused]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#03040A] text-[#EAF3FF]">
+    <main className="relative h-dvh w-screen overflow-hidden bg-[#03040A] text-[#EAF3FF]">
       <OrbitalCanvas />
       <FilmGrainOverlay />
       <AudioSystem />
 
       <HomeLanding />
       <TopNav />
+      <MobileSectionBar />
       <TimeControlBar />
       <EarthControlPanel />
       <ModeExplorerBar />

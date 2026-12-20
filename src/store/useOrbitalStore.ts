@@ -8,6 +8,7 @@ import { setLiveNebulaScrollProgress } from '@/src/utils/nebulaScrollState';
 export type ExplorationMode = 'home' | 'solar-system' | 'earth' | 'nebulas' | 'milky-way' | 'deep-space';
 export type QualityLevel = 'cinematic' | 'high' | 'balanced' | 'performance' | 'medium' | 'low';
 export type ActivePanel = 'none' | 'discoveries' | 'settings';
+export type MobileDrawer = 'none' | 'explorer' | 'info' | 'time' | 'layers' | 'places';
 export type UnitSystem = 'metric' | 'imperial' | 'au';
 
 export interface EarthLayerState {
@@ -96,6 +97,7 @@ interface OrbitalState {
   activeMilkyWayRegionId: string;
   activeDeepSpaceId: string;
   activePanel: ActivePanel;
+  mobileDrawer: MobileDrawer;
   dockCollapsed: boolean;
   cinematicMode: boolean;
 
@@ -155,6 +157,8 @@ interface OrbitalState {
   setActiveDeepSpace: (id: string) => void;
   setActivePanel: (panel: ActivePanel) => void;
   togglePanel: (panel: ActivePanel) => void;
+  setMobileDrawer: (drawer: MobileDrawer) => void;
+  toggleMobileDrawer: (drawer: MobileDrawer) => void;
   setDockCollapsed: (collapsed: boolean) => void;
   toggleCinematicMode: () => void;
   setCinematicMode: (enabled: boolean) => void;
@@ -215,6 +219,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
   activeMilkyWayRegionId: 'mw-overview',
   activeDeepSpaceId: 'black-hole',
   activePanel: 'none',
+  mobileDrawer: 'none',
   dockCollapsed: false,
   cinematicMode: false,
 
@@ -262,6 +267,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       homeSelectedObjectId: null,
       cinematicMode: false,
       activePanel: 'none',
+      mobileDrawer: 'none',
       cameraCommand:
         mode === 'home'
           ? null
@@ -287,6 +293,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       if (id === null) {
         return {
           selectedBodyId: null,
+          mobileDrawer: 'none',
           cameraCommand: { type: 'reset', nonce: nonceNow() },
         };
       }
@@ -295,6 +302,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
           mode: 'earth',
           selectedBodyId: 'earth',
           activePanel: 'none',
+          mobileDrawer: 'none',
           cinematicMode: false,
           cameraCommand: { type: 'reset', nonce: nonceNow() },
         };
@@ -303,6 +311,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
         mode: 'solar-system',
         selectedBodyId: id,
         activePanel: 'none',
+        mobileDrawer: 'info',
         cinematicMode: false,
         cameraCommand: { type: 'focus-body', targetId: id, nonce: nonceNow() },
       };
@@ -322,6 +331,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       nebulaGuidedPaused: false,
       selectedNebulaFeatureId: null,
       hoveredNebulaFeatureId: null,
+      mobileDrawer: 'none',
       cameraCommand: { type: 'focus-region', targetId: id, nonce: nonceNow() },
     });
   },
@@ -363,6 +373,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       activeMilkyWayRegionId: id,
       selectedBodyId: null,
       cinematicMode: false,
+      mobileDrawer: 'none',
       cameraCommand: { type: 'focus-region', targetId: id, nonce: nonceNow() },
     }),
 
@@ -372,13 +383,21 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       activeDeepSpaceId: id,
       selectedBodyId: null,
       cinematicMode: false,
+      mobileDrawer: 'none',
       cameraCommand: { type: 'focus-region', targetId: id, nonce: nonceNow() },
     }),
 
-  setActivePanel: (panel) => set({ activePanel: panel }),
+  setActivePanel: (panel) => set({ activePanel: panel, mobileDrawer: 'none' }),
   togglePanel: (panel) =>
     set((state) => ({
       activePanel: state.activePanel === panel ? 'none' : panel,
+      mobileDrawer: 'none',
+    })),
+  setMobileDrawer: (mobileDrawer) => set({ mobileDrawer }),
+  toggleMobileDrawer: (drawer) =>
+    set((state) => ({
+      mobileDrawer: state.mobileDrawer === drawer ? 'none' : drawer,
+      activePanel: 'none',
     })),
   setDockCollapsed: (dockCollapsed) => set({ dockCollapsed }),
   toggleCinematicMode: () => set((s) => ({ cinematicMode: !s.cinematicMode })),
@@ -431,7 +450,11 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
     set((s) => ({
       earthLayers: { ...s.earthLayers, [key]: value },
     })),
-  setSelectedGeoPoint: (selectedGeoPoint) => set({ selectedGeoPoint }),
+  setSelectedGeoPoint: (selectedGeoPoint) =>
+    set((s) => ({
+      selectedGeoPoint,
+      mobileDrawer: selectedGeoPoint && s.mode === 'earth' ? 'info' : s.mobileDrawer === 'info' ? 'none' : s.mobileDrawer,
+    })),
 
   setIntroProgress: (introProgress) => set({ introProgress }),
   setSceneReady: (sceneReady) => set({ sceneReady }),

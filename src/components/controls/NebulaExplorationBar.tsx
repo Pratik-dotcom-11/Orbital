@@ -30,6 +30,7 @@ export function NebulaExplorationBar() {
   const mode = useOrbitalStore((s) => s.mode);
   const introVisible = useOrbitalStore((s) => s.introVisible);
   const activePanel = useOrbitalStore((s) => s.activePanel);
+  const mobileDrawer = useOrbitalStore((s) => s.mobileDrawer);
   const dockCollapsed = useOrbitalStore((s) => s.dockCollapsed);
 
   const activeNebulaId = useOrbitalStore((s) => s.activeNebulaId);
@@ -45,6 +46,7 @@ export function NebulaExplorationBar() {
   const selectFeature = useOrbitalStore((s) => s.selectNebulaFeature);
   const setMarkersVisible = useOrbitalStore((s) => s.setNebulaMarkersVisible);
   const setNebulaInfoVisible = useOrbitalStore((s) => s.setNebulaInfoVisible);
+  const setMobileDrawer = useOrbitalStore((s) => s.setMobileDrawer);
   const resetNebulaExploration = useOrbitalStore((s) => s.resetNebulaExploration);
   const triggerCamera = useOrbitalStore((s) => s.triggerCamera);
 
@@ -107,6 +109,7 @@ export function NebulaExplorationBar() {
     playSpatialFeatureChime(feat.kind, feat.position[0]);
     selectFeature(feat.id);
     setNebulaInfoVisible(true);
+    setMobileDrawer('none');
     triggerCamera({
       type: 'focus-custom',
       position: feat.cameraPosition,
@@ -150,20 +153,41 @@ export function NebulaExplorationBar() {
   return (
     <div
       data-nebula-ui="true"
-      className={`fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-2rem)] sm:w-auto sm:min-w-[520px] max-w-[680px] orbital-panel px-3 py-2 transition-all ${
-        dockCollapsed ? 'bottom-14' : 'bottom-[96px]'
+      className={`fixed left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1.5rem)] sm:w-auto sm:min-w-[520px] max-w-[680px] orbital-panel px-2 sm:px-3 py-2 transition-all ${
+        mobileDrawer !== 'none' ? 'hidden lg:block' : ''
+      } ${
+        dockCollapsed
+          ? 'bottom-[calc(3.4rem+env(safe-area-inset-bottom))] lg:bottom-14'
+          : 'bottom-[calc(6.5rem+env(safe-area-inset-bottom))] sm:bottom-[96px]'
       }`}
       aria-label="Nebula exploration controls"
     >
+      {/* Mobile-only clear stage readout */}
+      <div className="sm:hidden flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[#EAF2FF]/10 text-[10px]">
+        {exploreMode === 'guided' ? (
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <span className="font-mono text-[#39CFFF] shrink-0">Stage {stage.id}/6</span>
+            <span className="text-[#EAF2FF]/35">·</span>
+            <span className="text-[#EAF2FF]/85 truncate">{stage.label}</span>
+          </span>
+        ) : (
+          <span className="text-[#C4B5FD]/85 truncate">
+            Free 3D · Drag orbit · Pinch zoom
+          </span>
+        )}
+        {activeFeature && (
+          <span className="text-[#EC4899] truncate max-w-[115px] shrink-0">{activeFeature.label}</span>
+        )}
+      </div>
       {/* Top row: Mode toggle, Stage label, quick actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1 sm:gap-2">
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => {
               setExploreMode('guided');
             }}
-            className={`flex items-center gap-1 px-2 py-1 text-[10px] uppercase tracking-[0.06em] border cursor-pointer transition-colors ${
+            className={`flex items-center gap-1 px-1.5 sm:px-2 h-[30px] sm:h-auto sm:py-1 text-[10px] uppercase tracking-[0.04em] sm:tracking-[0.06em] border cursor-pointer transition-colors ${
               exploreMode === 'guided'
                 ? 'border-[#55C7FF]/70 bg-[#55C7FF]/18 text-[#EAF3FF]'
                 : 'border-[#EAF3FF]/14 text-[#EAF3FF]/62 hover:text-[#EAF3FF]'
@@ -179,7 +203,7 @@ export function NebulaExplorationBar() {
               // Switching Guided -> Free preserves exact current camera pose
               setExploreMode('free');
             }}
-            className={`flex items-center gap-1 px-2 py-1 text-[10px] uppercase tracking-[0.06em] border cursor-pointer transition-colors ${
+            className={`flex items-center gap-1 px-1.5 sm:px-2 h-[30px] sm:h-auto sm:py-1 text-[10px] uppercase tracking-[0.04em] sm:tracking-[0.06em] border cursor-pointer transition-colors ${
               exploreMode === 'free'
                 ? 'border-[#55C7FF]/70 bg-[#55C7FF]/18 text-[#EAF3FF]'
                 : 'border-[#EAF3FF]/14 text-[#EAF3FF]/62 hover:text-[#EAF3FF]'
@@ -198,7 +222,7 @@ export function NebulaExplorationBar() {
               }}
               aria-label={guidedPaused ? 'Resume guided exploration' : 'Pause guided exploration'}
               title={guidedPaused ? 'Resume scroll-driven camera' : 'Pause scroll camera to zoom freely'}
-              className="flex items-center justify-center h-[24px] w-[26px] border border-[#EAF3FF]/16 text-[#EAF3FF]/78 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] cursor-pointer"
+              className="flex items-center justify-center h-[30px] w-[30px] sm:h-[24px] sm:w-[26px] border border-[#EAF3FF]/16 text-[#EAF3FF]/78 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] cursor-pointer"
             >
               {guidedPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
             </button>
@@ -229,7 +253,7 @@ export function NebulaExplorationBar() {
             onClick={() => goToFeature(activeIdx <= 0 ? features.length - 1 : activeIdx - 1)}
             aria-label="Previous feature"
             title="Previous feature"
-            className="flex items-center justify-center h-[24px] w-[24px] border border-[#EAF3FF]/14 text-[#EAF3FF]/75 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] cursor-pointer"
+            className="flex items-center justify-center h-[30px] w-[30px] sm:h-[24px] sm:w-[24px] border border-[#EAF3FF]/14 text-[#EAF3FF]/75 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] cursor-pointer"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
@@ -237,7 +261,7 @@ export function NebulaExplorationBar() {
             type="button"
             onClick={handleExploreCurrent}
             title={activeFeature ? `Fly to ${activeFeature.label}` : 'Explore first feature'}
-            className="flex items-center gap-1 px-2 py-1 text-[10px] uppercase tracking-[0.05em] border border-[#55C7FF]/45 bg-[#55C7FF]/12 text-[#EAF3FF] hover:border-[#55C7FF]/80 hover:text-[#55C7FF] cursor-pointer"
+            className="flex items-center gap-1 px-2 h-[30px] sm:h-auto sm:py-1 text-[10px] uppercase tracking-[0.05em] border border-[#55C7FF]/45 bg-[#55C7FF]/12 text-[#EAF3FF] hover:border-[#55C7FF]/80 hover:text-[#55C7FF] cursor-pointer"
           >
             <Crosshair className="h-3 w-3 text-[#55C7FF]" />
             <span className="max-w-[92px] truncate hidden sm:inline">
@@ -249,7 +273,7 @@ export function NebulaExplorationBar() {
             onClick={() => goToFeature(activeIdx + 1)}
             aria-label="Next feature"
             title="Next feature"
-            className="flex items-center justify-center h-[24px] w-[24px] border border-[#EAF3FF]/14 text-[#EAF3FF]/75 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] cursor-pointer"
+            className="flex items-center justify-center h-[30px] w-[30px] sm:h-[24px] sm:w-[24px] border border-[#EAF3FF]/14 text-[#EAF3FF]/75 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] cursor-pointer"
           >
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
@@ -259,7 +283,7 @@ export function NebulaExplorationBar() {
             onClick={() => setMarkersVisible(!markersVisible)}
             aria-label={markersVisible ? 'Hide feature markers' : 'Show feature markers'}
             title={markersVisible ? 'Hide 3D feature markers' : 'Show 3D feature markers'}
-            className={`flex items-center justify-center h-[24px] w-[24px] border cursor-pointer ${
+            className={`flex items-center justify-center h-[30px] w-[30px] sm:h-[24px] sm:w-[24px] border cursor-pointer ${
               markersVisible
                 ? 'border-[#EAF3FF]/16 text-[#EAF3FF]/78 hover:border-[#55C7FF]/60 hover:text-[#55C7FF]'
                 : 'border-[#EAF3FF]/10 text-[#EAF3FF]/40 hover:text-[#EAF3FF]/75'
@@ -275,7 +299,7 @@ export function NebulaExplorationBar() {
             }}
             aria-label="Return to overview"
             title="Reset to Stage 1 full nebula overview"
-            className="flex items-center justify-center h-[24px] w-[24px] border border-[#EAF3FF]/16 text-[#EAF3FF]/78 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] cursor-pointer"
+            className="flex items-center justify-center h-[30px] w-[30px] sm:h-[24px] sm:w-[24px] border border-[#EAF3FF]/16 text-[#EAF3FF]/78 hover:border-[#55C7FF]/60 hover:text-[#55C7FF] cursor-pointer"
           >
             <RotateCcw className="h-3 w-3" />
           </button>

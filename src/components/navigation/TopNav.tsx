@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Volume2, VolumeX, Menu, X } from 'lucide-react';
+import { Volume2, VolumeX, Menu, X, Search } from 'lucide-react';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { resetHomeScrollImmediate, subscribeHomeScroll } from '@/src/utils/homeScrollState';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
@@ -16,6 +16,7 @@ export function TopNav() {
   const selectBody = useOrbitalStore((s) => s.selectBody);
   const togglePanel = useOrbitalStore((s) => s.togglePanel);
   const setActivePanel = useOrbitalStore((s) => s.setActivePanel);
+  const setMobileDrawer = useOrbitalStore((s) => s.setMobileDrawer);
   const toggleAudio = useOrbitalStore((s) => s.toggleAudio);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -34,9 +35,10 @@ export function TopNav() {
 
   if (introVisible) return null;
 
-  const navItems: Array<{ label: string; active: boolean; action: () => void }> = [
+  const navItems: Array<{ label: string; hint: string; active: boolean; action: () => void }> = [
     {
       label: 'Home',
+      hint: 'Cinematic journey',
       active: mode === 'home' && activePanel === 'none',
       action: () => {
         playSubtleTone(460, 0.06);
@@ -48,6 +50,7 @@ export function TopNav() {
     },
     {
       label: 'Solar System',
+      hint: 'Planets & orbits',
       active: mode === 'solar-system' && activePanel === 'none',
       action: () => {
         playSubtleTone(500, 0.06);
@@ -58,6 +61,7 @@ export function TopNav() {
     },
     {
       label: 'Earth',
+      hint: '3D terrain globe',
       active: mode === 'earth' && activePanel === 'none',
       action: () => {
         playSubtleTone(540, 0.06);
@@ -68,6 +72,7 @@ export function TopNav() {
     },
     {
       label: 'Nebulas',
+      hint: '8 Hubble/JWST clouds',
       active: mode === 'nebulas' && activePanel === 'none',
       action: () => {
         playSubtleTone(440, 0.07);
@@ -78,6 +83,7 @@ export function TopNav() {
     },
     {
       label: 'Milky Way',
+      hint: 'Barred spiral galaxy',
       active: mode === 'milky-way' && activePanel === 'none',
       action: () => {
         playSubtleTone(400, 0.07);
@@ -88,6 +94,7 @@ export function TopNav() {
     },
     {
       label: 'Deep Space',
+      hint: 'Black hole & beyond',
       active: mode === 'deep-space' && activePanel === 'none',
       action: () => {
         playSubtleTone(380, 0.08);
@@ -98,6 +105,7 @@ export function TopNav() {
     },
     {
       label: 'Discoveries',
+      hint: 'Search all objects',
       active: activePanel === 'discoveries',
       action: () => {
         playSubtleTone(560, 0.06);
@@ -107,6 +115,7 @@ export function TopNav() {
     },
     {
       label: 'Settings',
+      hint: 'Quality & audio',
       active: activePanel === 'settings',
       action: () => {
         playSubtleTone(420, 0.06);
@@ -182,7 +191,24 @@ export function TopNav() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              playSubtleTone(540, 0.05);
+              togglePanel('discoveries');
+              setMobileMenuOpen(false);
+            }}
+            aria-label="Search astronomical catalog"
+            className={`inline-flex lg:hidden items-center justify-center h-8 w-8 border cursor-pointer transition-colors ${
+              activePanel === 'discoveries'
+                ? 'border-[#39CFFF]/65 text-[#39CFFF] bg-[#39CFFF]/14'
+                : 'orbital-btn text-[#EAF2FF]/82'
+            }`}
+          >
+            <Search className="h-3.5 w-3.5" />
+          </button>
+
           <button
             type="button"
             onClick={toggleAudio}
@@ -199,9 +225,16 @@ export function TopNav() {
 
           <button
             type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
+            onClick={() => {
+              setMobileDrawer('none');
+              setMobileMenuOpen((v) => !v);
+            }}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex lg:hidden items-center justify-center h-8 w-8 orbital-btn text-[#EAF2FF]/85 cursor-pointer"
+            className={`inline-flex lg:hidden items-center justify-center h-8 w-8 border cursor-pointer ${
+              mobileMenuOpen
+                ? 'border-[#39CFFF]/65 text-[#39CFFF] bg-[#39CFFF]/14'
+                : 'orbital-btn text-[#EAF2FF]/85'
+            }`}
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -215,10 +248,10 @@ export function TopNav() {
 
       {mobileMenuOpen && (
         <nav
-          className="lg:hidden border-t border-[#8057FF]/28 px-4 py-3 grid grid-cols-2 gap-2 shadow-[0_18px_40px_rgba(2,3,12,0.72)]"
+          className="lg:hidden border-t border-[#8057FF]/28 px-4 py-3 grid grid-cols-2 gap-2 shadow-[0_18px_40px_rgba(2,3,12,0.82)]"
           style={{
             background:
-              'linear-gradient(180deg, rgba(10, 16, 38, 0.97) 0%, rgba(4, 6, 18, 0.98) 100%)',
+              'linear-gradient(180deg, rgba(10, 16, 38, 0.98) 0%, rgba(4, 6, 18, 0.99) 100%)',
           }}
         >
           {navItems.map((item) => (
@@ -226,15 +259,22 @@ export function TopNav() {
               key={item.label}
               type="button"
               onClick={item.action}
-              className={`min-h-[44px] py-2.5 px-3.5 text-left text-[11px] font-medium tracking-[0.09em] uppercase border transition-all flex items-center justify-between ${
+              className={`min-h-[54px] py-2.5 px-3 text-left rounded-md border transition-all flex items-center justify-between gap-2 ${
                 item.active
                   ? 'text-[#39CFFF] border-[#39CFFF]/60 bg-gradient-to-r from-[#39CFFF]/16 to-[#8057FF]/18'
-                  : 'text-[#EAF2FF]/82 border-[#EAF2FF]/12 bg-[#070B1C]/60 hover:border-[#8057FF]/45 hover:text-[#C4B5FD]'
+                  : 'text-[#EAF2FF]/86 border-[#EAF2FF]/12 bg-[#070B1C]/72 hover:border-[#8057FF]/45 hover:text-[#C4B5FD]'
               }`}
             >
-              <span>{item.label}</span>
+              <span className="min-w-0">
+                <span className="block text-[11px] font-medium tracking-[0.08em] uppercase truncate">
+                  {item.label}
+                </span>
+                <span className="block text-[10px] text-[#EAF2FF]/48 truncate mt-0.5">
+                  {item.hint}
+                </span>
+              </span>
               {item.active && (
-                <span className="h-1.5 w-1.5 rounded-full bg-[#39CFFF]" aria-hidden="true" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#39CFFF] shrink-0" aria-hidden="true" />
               )}
             </button>
           ))}

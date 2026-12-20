@@ -23,7 +23,7 @@ export function HoverLabel() {
   return (
     <div
       ref={ref}
-      className={`pointer-events-none fixed left-0 top-0 z-40 transition-opacity duration-150 ${
+      className={`hidden lg:block pointer-events-none fixed left-0 top-0 z-40 transition-opacity duration-150 ${
         body ? 'opacity-100' : 'opacity-0'
       }`}
       aria-hidden="true"
