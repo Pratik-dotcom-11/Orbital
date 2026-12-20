@@ -78,11 +78,11 @@ const CAMERA_KEYFRAMES: Array<{
   // Stage 4: Milky Way Barred-Spiral Galaxy (centered at z = -208)
   { p: 0.65, pos: [0.0, 18.5, -171.0], look: [0.0, -1.5, -208.0], fov: 46 },
   { p: 0.74, pos: [10.0, 10.5, -186.0], look: [-1.2, -1.2, -208.0], fov: 45 },
-  // Stage 5: Sagittarius A* Supermassive Black Hole (centered at [6.4, 0.0, -280] desktop)
-  { p: 0.79, pos: [-0.8, 2.2, -254.0], look: [-0.2, 0.0, -280.0], fov: 44 },
-  { p: 0.88, pos: [0.6, 3.0, -257.0], look: [0.0, 0.0, -280.0], fov: 44 },
+  // Stage 5: Sagittarius A* Supermassive Black Hole (centered at [5.8, -0.05, -280] desktop)
+  { p: 0.79, pos: [-0.6, 1.8, -259.5], look: [0.2, -0.05, -280.0], fov: 44 },
+  { p: 0.88, pos: [0.4, 2.3, -261.0], look: [0.2, -0.05, -280.0], fov: 44 },
   // Stage 6: Continue Exploring (fly past Sgr A* into an unobstructed deep-space horizon)
-  { p: 1.0, pos: [0.0, 6.5, -334.0], look: [0.0, 1.0, -396.0], fov: 48 },
+  { p: 1.0, pos: [0.0, 7.5, -334.0], look: [0.0, 1.0, -396.0], fov: 48 },
 ];
 
 // Showcase Solar System layout (ordered accurately Mercury -> Neptune)
@@ -211,10 +211,10 @@ function sampleCameraKeyframe(progress: number, aspect: number) {
     _camGoalPos.y += s4 * pm * 28.0;
     _camGoalLook.y -= s4 * pm * 1.5;
 
-    // Stage 5: Frame Sagittarius A* event horizon, accretion disk & S-stars in upper sky above mobile copy
-    _camGoalPos.z += s5 * pm * 8.0;
-    _camGoalPos.y += s5 * pm * 2.2;
-    _camGoalLook.y -= s5 * pm * 3.85;
+    // Stage 5: Close, centered Sagittarius A* framed cleanly in open sky above mobile copy
+    _camGoalPos.z += s5 * pm * 7.5;
+    _camGoalPos.y += s5 * pm * 2.4;
+    _camGoalLook.y -= s5 * pm * 3.0;
 
     // Stage 6: Unobstructed panoramic finale beyond Sagittarius A*
     _camGoalPos.z += s6 * pm * 12.0;
@@ -1239,9 +1239,9 @@ function ShowcaseBlackHole({
     });
   });
 
-  // Desktop aligns cleanly on the right third beside editorial copy; portrait centers in open upper sky
-  const pos: [number, number, number] = isPortrait ? [0.0, 3.8, -280] : [6.4, 0.0, -280];
-  const scale = isPortrait ? 0.68 : 1.0;
+  // Desktop sits prominently on the right third beside copy; portrait frames larger & dead-center in upper sky
+  const pos: [number, number, number] = isPortrait ? [0.0, 4.0, -280] : [5.8, -0.05, -280];
+  const scale = isPortrait ? 0.82 : 1.24;
 
   return (
     <group ref={rootRef} position={pos} scale={scale}>
