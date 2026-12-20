@@ -45,6 +45,36 @@ function createGlowSprite(innerRgba: string, midRgba: string, size = 64): HTMLCa
   return c;
 }
 
+interface IntroSpriteCache {
+  starSprites: HTMLCanvasElement[];
+  dustSprites: HTMLCanvasElement[];
+  nebulaCyan: HTMLCanvasElement;
+  nebulaViolet: HTMLCanvasElement;
+}
+
+let cachedIntroSprites: IntroSpriteCache | null = null;
+
+function getIntroSprites(): IntroSpriteCache {
+  if (cachedIntroSprites) return cachedIntroSprites;
+  cachedIntroSprites = {
+    starSprites: [
+      createGlowSprite('rgba(234, 242, 255, 1)', 'rgba(234, 242, 255, 0.32)', 32),
+      createGlowSprite('rgba(195, 240, 255, 1)', 'rgba(57, 207, 255, 0.36)', 32),
+      createGlowSprite('rgba(220, 208, 255, 1)', 'rgba(128, 87, 255, 0.34)', 32),
+      createGlowSprite('rgba(255, 236, 185, 1)', 'rgba(255, 210, 120, 0.32)', 32),
+    ],
+    dustSprites: [
+      createGlowSprite('rgba(255, 255, 255, 1)', 'rgba(234, 242, 255, 0.42)', 32),
+      createGlowSprite('rgba(220, 248, 255, 1)', 'rgba(57, 207, 255, 0.48)', 32),
+      createGlowSprite('rgba(235, 250, 255, 1)', 'rgba(142, 230, 255, 0.42)', 32),
+      createGlowSprite('rgba(235, 224, 255, 1)', 'rgba(196, 181, 253, 0.45)', 32),
+    ],
+    nebulaCyan: createGlowSprite('rgba(22, 62, 128, 0.42)', 'rgba(57, 207, 255, 0.09)', 128),
+    nebulaViolet: createGlowSprite('rgba(116, 76, 255, 0.32)', 'rgba(168, 85, 247, 0.10)', 128),
+  };
+  return cachedIntroSprites;
+}
+
 function createStars(count: number): StarParticle[] {
   const stars: StarParticle[] = [];
   for (let i = 0; i < count; i++) {
@@ -93,6 +123,8 @@ export function OrbitalIntro() {
   const rootRef = useRef<HTMLDivElement>(null);
   const bgLayerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const popCoreRef = useRef<HTMLDivElement>(null);
+  const shockRingRef = useRef<HTMLDivElement>(null);
   const streakRef = useRef<HTMLDivElement>(null);
   const bloomRef = useRef<HTMLDivElement>(null);
   const ringGroupRef = useRef<HTMLDivElement>(null);
@@ -140,25 +172,8 @@ export function OrbitalIntro() {
     const canvas = canvasRef.current;
     const ctx2d = canvas?.getContext('2d', { alpha: true }) ?? null;
 
-    // Pre-bake tiny radial glow sprites once (zero per-frame createRadialGradient allocations)
-    const starSprites = [
-      createGlowSprite('rgba(234, 242, 255, 1)', 'rgba(234, 242, 255, 0.32)', 32),
-      createGlowSprite('rgba(195, 240, 255, 1)', 'rgba(57, 207, 255, 0.36)', 32),
-      createGlowSprite('rgba(220, 208, 255, 1)', 'rgba(128, 87, 255, 0.34)', 32),
-      createGlowSprite('rgba(255, 236, 185, 1)', 'rgba(255, 210, 120, 0.32)', 32),
-    ];
-    const dustSprites = [
-      createGlowSprite('rgba(255, 255, 255, 1)', 'rgba(234, 242, 255, 0.42)', 32),
-      createGlowSprite('rgba(220, 248, 255, 1)', 'rgba(57, 207, 255, 0.48)', 32),
-      createGlowSprite('rgba(235, 250, 255, 1)', 'rgba(142, 230, 255, 0.42)', 32),
-      createGlowSprite('rgba(235, 224, 255, 1)', 'rgba(196, 181, 253, 0.45)', 32),
-    ];
-    const nebulaCyan = createGlowSprite('rgba(22, 62, 128, 0.42)', 'rgba(57, 207, 255, 0.09)', 128);
-    const nebulaViolet = createGlowSprite(
-      'rgba(116, 76, 255, 0.32)',
-      'rgba(168, 85, 247, 0.10)',
-      128,
-    );
+    // Reuse module-cached radial glow sprites (zero allocation on mount/StrictMode re-run)
+    const { starSprites, dustSprites, nebulaCyan, nebulaViolet } = getIntroSprites();
 
     const state = {
       time: 0,
@@ -302,53 +317,97 @@ export function OrbitalIntro() {
       // Continuous motion clock across full 2.50s
       tl.to(state, { time: INTRO_DURATION_S, duration: INTRO_DURATION_S, ease: 'none' }, 0);
 
-      // ===== PHASE 1: 0.00s – 0.45s — Instant cosmic awakening (zero start pause) =====
-      tl.to(state, { starAlpha: 1, duration: 0.36, ease: 'power2.out' }, 0.0);
-      tl.to(state, { nebulaAlpha: 1, duration: 0.48, ease: 'power2.out' }, 0.0);
+      // ===== PHASE 1: 0.00s – 0.52s — Pop-up animated reveal opening =====
+      // Soft radial backdrop pops open smoothly like a spacecraft viewport waking up
+      if (bgLayerRef.current) {
+        tl.fromTo(
+          bgLayerRef.current,
+          { scale: 0.88, opacity: 0.72 },
+          { scale: 1.04, opacity: 1, duration: 0.56, ease: 'power3.out' },
+          0.0,
+        );
+      }
+
+      // Luminous center core springs/pops open immediately at frame 0
+      if (popCoreRef.current) {
+        tl.fromTo(
+          popCoreRef.current,
+          { scale: 0.0, opacity: 0.0 },
+          { scale: 1.18, opacity: 0.98, duration: 0.28, ease: 'back.out(2.2)' },
+          0.0,
+        );
+        tl.to(
+          popCoreRef.current,
+          { scale: 2.3, opacity: 0, duration: 0.46, ease: 'power2.out' },
+          0.24,
+        );
+      }
+
+      // Expanding aperture shockwave ring revealing the cosmos outward
+      if (shockRingRef.current) {
+        tl.fromTo(
+          shockRingRef.current,
+          { scale: 0.14, opacity: 0.95 },
+          { scale: 1.85, opacity: 0, duration: 0.62, ease: 'power3.out' },
+          0.02,
+        );
+      }
+
+      tl.to(state, { starAlpha: 1, duration: 0.38, ease: 'power2.out' }, 0.02);
+      tl.to(state, { nebulaAlpha: 1, duration: 0.48, ease: 'power2.out' }, 0.04);
 
       if (streakRef.current) {
         tl.fromTo(
           streakRef.current,
-          { xPercent: -85, scaleX: 0.6, opacity: 0.15 },
-          { xPercent: 115, scaleX: 1.28, opacity: 0.96, duration: 0.50, ease: 'power2.out' },
-          0.0,
+          { scaleX: 0.08, opacity: 0.95 },
+          { scaleX: 1.18, opacity: 0.92, duration: 0.38, ease: 'power3.out' },
+          0.02,
         );
-        tl.to(streakRef.current, { opacity: 0, duration: 0.16, ease: 'power1.out' }, 0.36);
+        tl.to(
+          streakRef.current,
+          { xPercent: 28, opacity: 0, duration: 0.24, ease: 'power1.out' },
+          0.32,
+        );
       }
 
-      // ===== PHASE 2: Continuous orbital ring formation starting immediately at t=0 =====
-      tl.to(state, { orbitParticlesAlpha: 1, duration: 0.48, ease: 'power2.out' }, 0.0);
-      tl.to(state, { ringProgress: 1.0, duration: 2.02, ease: 'sine.out' }, 0.0);
-      tl.to(state, { cometOpacity: 1, duration: 0.12, ease: 'power2.out' }, 0.0);
+      // ===== PHASE 2: Continuous orbital ring pop-up & trace (0.04s – 2.04s) =====
+      tl.to(state, { orbitParticlesAlpha: 1, duration: 0.48, ease: 'power2.out' }, 0.06);
+      tl.to(state, { ringProgress: 1.0, duration: 1.98, ease: 'sine.out' }, 0.04);
+      tl.to(state, { cometOpacity: 1, duration: 0.14, ease: 'power2.out' }, 0.04);
       tl.to(state, { cometOpacity: 0, duration: 0.24, ease: 'power2.out' }, 1.80);
 
       if (primaryCircle) {
-        tl.to(primaryCircle, { strokeDashoffset: 0, duration: 2.02, ease: 'sine.out' }, 0.0);
+        tl.to(primaryCircle, { strokeDashoffset: 0, duration: 1.98, ease: 'sine.out' }, 0.04);
       }
       if (primaryGlowCircle) {
-        tl.to(primaryGlowCircle, { strokeDashoffset: 0, duration: 2.02, ease: 'sine.out' }, 0.0);
+        tl.to(primaryGlowCircle, { strokeDashoffset: 0, duration: 1.98, ease: 'sine.out' }, 0.04);
       }
       if (secondaryEllipse && !isMobile) {
-        tl.to(secondaryEllipse, { strokeDashoffset: 0, duration: 1.88, ease: 'sine.out' }, 0.12);
+        tl.to(secondaryEllipse, { strokeDashoffset: 0, duration: 1.86, ease: 'sine.out' }, 0.14);
       }
 
       if (bloomRef.current) {
         tl.fromTo(
           bloomRef.current,
-          { scale: 0.42, opacity: 0 },
-          { scale: 1.0, opacity: 0.88, duration: 0.95, ease: 'power2.out' },
-          0.12,
+          { scale: 0.35, opacity: 0 },
+          { scale: 1.0, opacity: 0.9, duration: 0.65, ease: 'back.out(1.4)' },
+          0.10,
         );
-        tl.to(bloomRef.current, { opacity: 0.58, scale: 1.12, duration: 0.92, ease: 'sine.inOut' }, 1.12);
+        tl.to(bloomRef.current, { opacity: 0.58, scale: 1.12, duration: 1.24, ease: 'sine.inOut' }, 0.80);
       }
 
-      // Gentle continuous zoom momentum on the ring group so nothing ever feels static
+      // Crisp spring pop-up on the orbital ring frame, followed by gentle continuous drift
       if (ringGroupRef.current) {
         tl.fromTo(
           ringGroupRef.current,
-          { scale: 0.94, rotation: -6 },
-          { scale: 1.02, rotation: 0, duration: 2.04, ease: 'power1.out' },
-          0.0,
+          { scale: 0.52, opacity: 0, rotation: -12 },
+          { scale: 1.0, opacity: 1, rotation: -2, duration: 0.46, ease: 'back.out(1.55)' },
+          0.02,
+        );
+        tl.to(
+          ringGroupRef.current,
+          { scale: 1.04, rotation: 0, duration: 1.56, ease: 'sine.out' },
+          0.48,
         );
       }
 
@@ -466,10 +525,10 @@ export function OrbitalIntro() {
       aria-label="ORBITAL — Beyond the Known intro animation"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden select-none pointer-events-auto will-change-[opacity]"
     >
-      {/* Deep-space backdrop that dissolves seamlessly into the live 3D canvas */}
+      {/* Deep-space backdrop that pops open and dissolves seamlessly into the live 3D canvas */}
       <div
         ref={bgLayerRef}
-        className="absolute inset-0 will-change-[opacity]"
+        className="absolute inset-0 will-change-transform"
         style={{
           background:
             'radial-gradient(ellipse 70% 60% at 50% 50%, #09132B 0%, #050816 54%, #03040B 100%)',
@@ -479,13 +538,36 @@ export function OrbitalIntro() {
       {/* Lightweight cached-sprite 2D cosmic canvas (zero extra WebGL context) */}
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
 
-      {/* Thin horizontal cyan light streak sweeping center (0–480ms) */}
+      {/* Expanding pop-up shockwave aperture ring revealing the scene outward */}
       <div
-        ref={streakRef}
-        className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] opacity-0 will-change-transform"
+        ref={shockRingRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[240px] w-[240px] sm:h-[360px] sm:w-[360px] rounded-full opacity-0 will-change-transform"
+        style={{
+          border: '1.5px solid rgba(114, 224, 255, 0.85)',
+          boxShadow:
+            '0 0 28px rgba(57, 207, 255, 0.45), inset 0 0 24px rgba(128, 87, 255, 0.25)',
+        }}
+      />
+
+      {/* Luminous center core burst that springs/pops open on frame 0 */}
+      <div
+        ref={popCoreRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[96px] w-[96px] sm:h-[132px] sm:w-[132px] rounded-full opacity-0 will-change-transform"
         style={{
           background:
-            'linear-gradient(90deg, transparent 0%, rgba(57,207,255,0.22) 22%, rgba(234,242,255,0.95) 50%, rgba(128,87,255,0.35) 78%, transparent 100%)',
+            'radial-gradient(circle, rgba(255,255,255,0.96) 0%, rgba(110,225,255,0.72) 26%, rgba(128,87,255,0.28) 54%, transparent 76%)',
+        }}
+      />
+
+      {/* Thin horizontal cyan light streak bursting outward from center */}
+      <div
+        ref={streakRef}
+        className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] opacity-0 origin-center will-change-transform"
+        style={{
+          background:
+            'linear-gradient(90deg, transparent 0%, rgba(57,207,255,0.28) 22%, rgba(234,242,255,0.96) 50%, rgba(128,87,255,0.38) 78%, transparent 100%)',
           boxShadow: '0 0 24px rgba(57,207,255,0.72), 0 0 8px rgba(234,242,255,0.85)',
         }}
       />
