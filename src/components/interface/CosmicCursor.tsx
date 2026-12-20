@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { getCursorState, subscribeHomeHover } from '@/src/utils/homeScrollState';
 
 /**
- * Custom desktop-only cosmic cursor with smoothly damped outer ring, glowing cyan center dot,
+ * Custom desktop-only cosmic cursor halo with smoothly damped outer ring,
  * interactive button expansion, and contextual exploration label when hovering 3D objects.
+ * Keeps the real native mouse pointer visible at all times.
  * Automatically disabled on touch devices and when prefers-reduced-motion is enabled.
  */
 export function CosmicCursor() {
   const [enabled, setEnabled] = useState(false);
-  const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
 
@@ -43,9 +43,6 @@ export function CosmicCursor() {
       const { label, interactive } = getCursorState();
       const expanded = domHover || interactive;
 
-      if (dotRef.current) {
-        dotRef.current.style.opacity = visible ? '1' : '0';
-      }
       if (ringRef.current) {
         ringRef.current.style.opacity = visible ? '1' : '0';
         if (expanded !== lastExpanded) {
@@ -75,9 +72,6 @@ export function CosmicCursor() {
       ringX += (targetX - ringX) * 0.16;
       ringY += (targetY - ringY) * 0.16;
 
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
-      }
       if (ringRef.current) {
         ringRef.current.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
       }
@@ -108,7 +102,6 @@ export function CosmicCursor() {
     };
 
     const unsubHover = subscribeHomeHover(() => applyState());
-    document.body.classList.add('orbital-custom-cursor');
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('mouseleave', onLeave);
     rafId = requestAnimationFrame(tick);
@@ -116,7 +109,6 @@ export function CosmicCursor() {
     return () => {
       cancelAnimationFrame(rafId);
       unsubHover();
-      document.body.classList.remove('orbital-custom-cursor');
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('mouseleave', onLeave);
     };
@@ -135,14 +127,6 @@ export function CosmicCursor() {
           opacity: 0,
           borderColor: 'rgba(136, 200, 255, 0.44)',
           boxShadow: '0 0 18px rgba(57, 207, 255, 0.16)',
-        }}
-      />
-      <div
-        ref={dotRef}
-        className="fixed left-0 top-0 h-[5px] w-[5px] rounded-full bg-[#39CFFF] transition-opacity duration-150"
-        style={{
-          opacity: 0,
-          boxShadow: '0 0 10px rgba(57, 207, 255, 0.9), 0 0 20px rgba(128, 87, 255, 0.45)',
         }}
       />
       <span

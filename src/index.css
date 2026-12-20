@@ -196,16 +196,6 @@ input[type="range"].orbital-slider::-moz-range-thumb {
   cursor: pointer;
 }
 
-@media (pointer: fine) and (hover: hover) {
-  body.orbital-custom-cursor,
-  body.orbital-custom-cursor button,
-  body.orbital-custom-cursor a,
-  body.orbital-custom-cursor [role="button"],
-  body.orbital-custom-cursor [role="slider"] {
-    cursor: none !important;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
