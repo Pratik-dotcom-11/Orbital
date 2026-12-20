@@ -78,11 +78,11 @@ const CAMERA_KEYFRAMES: Array<{
   // Stage 4: Milky Way Barred-Spiral Galaxy (centered at z = -208)
   { p: 0.65, pos: [0.0, 18.5, -171.0], look: [0.0, -1.5, -208.0], fov: 46 },
   { p: 0.74, pos: [10.0, 10.5, -186.0], look: [-1.2, -1.2, -208.0], fov: 45 },
-  // Stage 5: Sagittarius A* Supermassive Black Hole (centered at [3.2, -0.2, -280] desktop)
-  { p: 0.84, pos: [-0.8, 2.4, -262.0], look: [0.9, -0.2, -280.0], fov: 44 },
-  { p: 0.92, pos: [1.4, 3.6, -266.0], look: [0.6, -0.2, -280.0], fov: 45 },
-  // Stage 6: Continue Exploring (vast panoramic horizon)
-  { p: 1.0, pos: [0.0, 18.0, -252.0], look: [0.0, -2.5, -296.0], fov: 48 },
+  // Stage 5: Sagittarius A* Supermassive Black Hole (centered at [6.4, 0.0, -280] desktop)
+  { p: 0.79, pos: [-0.8, 2.2, -254.0], look: [-0.2, 0.0, -280.0], fov: 44 },
+  { p: 0.88, pos: [0.6, 3.0, -257.0], look: [0.0, 0.0, -280.0], fov: 44 },
+  // Stage 6: Continue Exploring (fly past Sgr A* into an unobstructed deep-space horizon)
+  { p: 1.0, pos: [0.0, 6.5, -334.0], look: [0.0, 1.0, -396.0], fov: 48 },
 ];
 
 // Showcase Solar System layout (ordered accurately Mercury -> Neptune)
@@ -184,9 +184,9 @@ function sampleCameraKeyframe(progress: number, aspect: number) {
     const s1 = 1 - THREE.MathUtils.smoothstep(p, 0.06, 0.18);
     const s2 = THREE.MathUtils.smoothstep(p, 0.12, 0.22) * (1 - THREE.MathUtils.smoothstep(p, 0.32, 0.42));
     const s3 = THREE.MathUtils.smoothstep(p, 0.34, 0.44) * (1 - THREE.MathUtils.smoothstep(p, 0.53, 0.62));
-    const s4 = THREE.MathUtils.smoothstep(p, 0.55, 0.65) * (1 - THREE.MathUtils.smoothstep(p, 0.72, 0.80));
-    const s5 = THREE.MathUtils.smoothstep(p, 0.74, 0.84) * (1 - THREE.MathUtils.smoothstep(p, 0.91, 0.98));
-    const s6 = THREE.MathUtils.smoothstep(p, 0.92, 1.0);
+    const s4 = THREE.MathUtils.smoothstep(p, 0.55, 0.65) * (1 - THREE.MathUtils.smoothstep(p, 0.70, 0.77));
+    const s5 = THREE.MathUtils.smoothstep(p, 0.72, 0.79) * (1 - THREE.MathUtils.smoothstep(p, 0.88, 0.97));
+    const s6 = THREE.MathUtils.smoothstep(p, 0.90, 1.0);
 
     // Center X gently on portrait so nothing pushes off the side edges
     _camGoalPos.x = THREE.MathUtils.lerp(_camGoalPos.x, _camGoalPos.x * 0.22, pm);
@@ -211,14 +211,14 @@ function sampleCameraKeyframe(progress: number, aspect: number) {
     _camGoalPos.y += s4 * pm * 28.0;
     _camGoalLook.y -= s4 * pm * 1.5;
 
-    // Stage 5: Frame Sagittarius A* event horizon, accretion disk & S-stars cleanly centered
-    _camGoalPos.z += s5 * pm * 14.0;
-    _camGoalPos.y += s5 * pm * 2.4;
-    _camGoalLook.y -= s5 * pm * 1.2;
+    // Stage 5: Frame Sagittarius A* event horizon, accretion disk & S-stars in upper sky above mobile copy
+    _camGoalPos.z += s5 * pm * 8.0;
+    _camGoalPos.y += s5 * pm * 2.2;
+    _camGoalLook.y -= s5 * pm * 3.85;
 
-    // Stage 6: Panoramic finale
-    _camGoalPos.z += s6 * pm * 24.0;
-    _camGoalPos.y += s6 * pm * 12.0;
+    // Stage 6: Unobstructed panoramic finale beyond Sagittarius A*
+    _camGoalPos.z += s6 * pm * 12.0;
+    _camGoalPos.y += s6 * pm * 5.0;
 
     // Widen vertical FOV modestly on portrait so horizontal view expands cleanly
     fov = Math.min(64, fov + pm * 15.5);
@@ -244,8 +244,8 @@ function InteractiveCosmicDust({ count }: { count: number }) {
     for (let i = 0; i < count; i++) {
       positions[i * 3] = (seeded(i * 1.17) - 0.5) * 62;
       positions[i * 3 + 1] = (seeded(i * 2.31) - 0.5) * 32;
-      // Spread continuously across all 6 scroll depth stages
-      positions[i * 3 + 2] = 16 - seeded(i * 3.73) * 330;
+      // Spread continuously across all 6 scroll depth stages including Stage 6 horizon
+      positions[i * 3 + 2] = 16 - seeded(i * 3.73) * 430;
       const c = palette[Math.floor(seeded(i * 5.09) * palette.length)];
       const dim = 0.45 + seeded(i * 7.13) * 0.55;
       colors[i * 3] = c.r * dim;
@@ -304,6 +304,8 @@ function AtmosphericBackdrops() {
       { pos: [18, 8, -104] as [number, number, number], scale: 52, tex: texCyan, opacity: 0.18, rot: 2.4 },
       { pos: [-22, 6, -168] as [number, number, number], scale: 58, tex: texViolet, opacity: 0.22, rot: 1.2 },
       { pos: [20, -5, -182] as [number, number, number], scale: 56, tex: texBlue, opacity: 0.22, rot: 3.1 },
+      { pos: [-24, 9, -372] as [number, number, number], scale: 62, tex: texBlue, opacity: 0.20, rot: 0.7 },
+      { pos: [26, -8, -388] as [number, number, number], scale: 58, tex: texViolet, opacity: 0.19, rot: 2.2 },
     ],
     [texBlue, texViolet, texMagenta, texCyan],
   );
@@ -315,6 +317,7 @@ function AtmosphericBackdrops() {
       { pos: [-24, -8.5, -155] as [number, number, number], scale: 12.0, rot: 0.28, opacity: 0.34 },
       { pos: [28, 12.0, -238] as [number, number, number], scale: 15.0, rot: -0.35, opacity: 0.38 },
       { pos: [-18, 6.0, -312] as [number, number, number], scale: 14.0, rot: 0.55, opacity: 0.34 },
+      { pos: [19, 8.5, -386] as [number, number, number], scale: 15.0, rot: -0.42, opacity: 0.34 },
     ],
     [],
   );
@@ -1118,12 +1121,12 @@ function ShowcaseBlackHole({
       const u = seeded(i * 1.9 + 5.1);
       const v = seeded(i * 3.7 + 9.2);
       const w = seeded(i * 5.3 + 2.4);
-      const rad = 2.6 + Math.pow(u, 0.85) * 6.8;
+      const rad = 1.85 + Math.pow(u, 0.85) * 5.1;
       const ang = v * Math.PI * 2;
       pPos[i * 3] = Math.cos(ang) * rad;
-      pPos[i * 3 + 1] = (w - 0.5) * (0.28 + rad * 0.045);
-      pPos[i * 3 + 2] = Math.sin(ang) * rad;
-      const t = (rad - 2.6) / 6.8;
+      pPos[i * 3 + 1] = Math.sin(ang) * rad;
+      pPos[i * 3 + 2] = (w - 0.5) * (0.22 + rad * 0.04);
+      const t = (rad - 1.85) / 5.1;
       tmp.copy(cHot).lerp(cAmber, Math.min(1, t * 1.4));
       if (t > 0.55) tmp.lerp(cViolet, (t - 0.55) * 0.8);
       const dim = 0.5 + w * 0.5;
@@ -1202,21 +1205,28 @@ function ShowcaseBlackHole({
     sgrAMat.uniforms.uTime.value += dt * speedBoost;
     diskMat.uniforms.uTime.value += dt * speedBoost;
 
-    if (billboardRef.current) {
-      billboardRef.current.quaternion.copy(camera.quaternion);
-      const pulse = 1 + Math.sin(t * 1.4) * 0.015 + hoverBoostRef.current * 0.06;
-      billboardRef.current.scale.set(pulse, pulse, 1);
-    }
-
     if (diskTiltRef.current) {
-      const targetTiltX = Math.PI * 0.42 - ptr.y * (isPortrait ? 0.05 : 0.14);
-      const targetTiltZ = -0.18 + ptr.x * (isPortrait ? 0.05 : 0.16);
+      if (diskTiltRef.current.rotation.order !== 'ZXY') {
+        diskTiltRef.current.rotation.order = 'ZXY';
+      }
+      const targetTiltX = Math.PI * 0.435 - ptr.y * (isPortrait ? 0.04 : 0.11);
+      const targetTiltZ = -0.14 + ptr.x * (isPortrait ? 0.04 : 0.12);
       diskTiltRef.current.rotation.x = THREE.MathUtils.damp(diskTiltRef.current.rotation.x, targetTiltX, 3.2, dt);
       diskTiltRef.current.rotation.z = THREE.MathUtils.damp(diskTiltRef.current.rotation.z, targetTiltZ, 3.2, dt);
     }
 
+    if (billboardRef.current) {
+      billboardRef.current.quaternion.copy(camera.quaternion);
+      // Match billboard roll to 3D accretion disk tilt so lensed arches and equatorial disk align seamlessly
+      if (diskTiltRef.current) {
+        billboardRef.current.rotateZ(diskTiltRef.current.rotation.z);
+      }
+      const pulse = 1 + Math.sin(t * 1.4) * 0.015 + hoverBoostRef.current * 0.06;
+      billboardRef.current.scale.set(pulse, pulse, 1);
+    }
+
     if (swirlPointsRef.current) {
-      swirlPointsRef.current.rotation.y += dt * (0.18 + hoverBoostRef.current * 0.14);
+      swirlPointsRef.current.rotation.z += dt * (0.18 + hoverBoostRef.current * 0.14);
     }
 
     sStars.forEach((st, i) => {
@@ -1229,9 +1239,9 @@ function ShowcaseBlackHole({
     });
   });
 
-  // Desktop sits right of editorial text matching Stage 1 Hero Earth; portrait centers above copy
-  const pos: [number, number, number] = isPortrait ? [0.0, 2.35, -280] : [3.2, -0.15, -280];
-  const scale = isPortrait ? 0.72 : 1.0;
+  // Desktop aligns cleanly on the right third beside editorial copy; portrait centers in open upper sky
+  const pos: [number, number, number] = isPortrait ? [0.0, 3.8, -280] : [6.4, 0.0, -280];
+  const scale = isPortrait ? 0.68 : 1.0;
 
   return (
     <group ref={rootRef} position={pos} scale={scale}>
@@ -1257,13 +1267,13 @@ function ShowcaseBlackHole({
 
       {/* Main relativistic billboard: pitch-black shadow + razor photon ring + lensed arches */}
       <mesh ref={billboardRef} material={sgrAMat} renderOrder={4} raycast={noopRaycast}>
-        <planeGeometry args={[10.8, 10.8]} />
+        <planeGeometry args={[10.4, 10.4]} />
       </mesh>
 
       {/* 3D perspective Doppler-shifted accretion disk + spiraling plasma particles */}
-      <group ref={diskTiltRef} rotation={[Math.PI * 0.42, 0, -0.18]}>
+      <group ref={diskTiltRef} rotation={[Math.PI * 0.435, 0, -0.14]}>
         <mesh material={diskMat} renderOrder={3} raycast={noopRaycast}>
-          <planeGeometry args={[15.6, 15.6]} />
+          <planeGeometry args={[13.8, 13.8]} />
         </mesh>
         <points ref={swirlPointsRef} geometry={plasmaGeo} material={plasmaMat} renderOrder={2} raycast={noopRaycast} />
       </group>

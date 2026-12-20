@@ -28,7 +28,7 @@ const STAGES: StageMeta[] = [
   { index: 2, label: 'Solar System', destination: 'Heliocentric System', distance: '0.39 – 30.1 AU', modeLabel: 'Solar System', progress: 0.22 },
   { index: 3, label: 'Nebulas', destination: 'Emission & Planetary Clouds', distance: '650 – 7,500 ly', modeLabel: 'Deep-Space Nebulas', progress: 0.44 },
   { index: 4, label: 'Milky Way', destination: 'Barred Spiral Galaxy (SBbc)', distance: '~26,700 ly to Core', modeLabel: 'Galactic Overview', progress: 0.65 },
-  { index: 5, label: 'Sagittarius A*', destination: 'Supermassive Black Hole', distance: '~26,670 ly away', modeLabel: 'Relativistic Core', progress: 0.84 },
+  { index: 5, label: 'Sagittarius A*', destination: 'Supermassive Black Hole', distance: '~26,670 ly away', modeLabel: 'Relativistic Core', progress: 0.80 },
   { index: 6, label: 'Horizon', destination: 'Intergalactic Space', distance: 'Beyond the Known', modeLabel: 'Ready to Explore', progress: 1.0 },
 ];
 
@@ -109,7 +109,7 @@ export function HomeLanding() {
       setHomeScrollProgress(p);
 
       const nextStage =
-        p < 0.14 ? 0 : p < 0.35 ? 1 : p < 0.56 ? 2 : p < 0.76 ? 3 : p < 0.93 ? 4 : 5;
+        p < 0.14 ? 0 : p < 0.34 ? 1 : p < 0.55 ? 2 : p < 0.74 ? 3 : p < 0.92 ? 4 : 5;
       setStageIdx((prev) => (prev === nextStage ? prev : nextStage));
     };
 
