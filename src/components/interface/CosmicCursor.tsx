@@ -2,14 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { getCursorState, subscribeHomeHover } from '@/src/utils/homeScrollState';
 
 /**
- * Custom desktop-only cosmic cursor halo with smoothly damped outer ring,
- * interactive button expansion, and contextual exploration label when hovering 3D objects.
- * Keeps the real native mouse pointer visible at all times.
+ * Desktop-only contextual cursor label when hovering interactive 3D objects.
+ * Uses the native OS mouse cursor directly with no dot or surrounding ring.
  * Automatically disabled on touch devices and when prefers-reduced-motion is enabled.
  */
 export function CosmicCursor() {
   const [enabled, setEnabled] = useState(false);
-  const ringRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -30,37 +28,16 @@ export function CosmicCursor() {
     if (!enabled) return;
 
     let visible = false;
-    let targetX = -100;
-    let targetY = -100;
-    let ringX = -100;
-    let ringY = -100;
-    let domHover = false;
-    let rafId = 0;
     let lastLabel: string | null = null;
-    let lastExpanded = false;
 
-    const applyState = () => {
-      const { label, interactive } = getCursorState();
-      const expanded = domHover || interactive;
-
-      if (ringRef.current) {
-        ringRef.current.style.opacity = visible ? '1' : '0';
-        if (expanded !== lastExpanded) {
-          lastExpanded = expanded;
-          ringRef.current.style.width = expanded ? '46px' : '30px';
-          ringRef.current.style.height = expanded ? '46px' : '30px';
-          ringRef.current.style.borderColor = expanded
-            ? 'rgba(57, 207, 255, 0.85)'
-            : 'rgba(136, 200, 255, 0.44)';
-          ringRef.current.style.backgroundColor = expanded
-            ? 'rgba(57, 207, 255, 0.08)'
-            : 'transparent';
-        }
-      }
-      if (labelRef.current && label !== lastLabel) {
-        lastLabel = label;
-        if (label) {
-          labelRef.current.textContent = label;
+    const applyLabel = () => {
+      if (!labelRef.current) return;
+      const { label } = getCursorState();
+      const next = visible ? label : null;
+      if (next !== lastLabel) {
+        lastLabel = next;
+        if (next) {
+          labelRef.current.textContent = next;
           labelRef.current.style.opacity = '1';
         } else {
           labelRef.current.style.opacity = '0';
@@ -68,46 +45,25 @@ export function CosmicCursor() {
       }
     };
 
-    const tick = () => {
-      ringX += (targetX - ringX) * 0.16;
-      ringY += (targetY - ringY) * 0.16;
-
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
-      }
-      if (labelRef.current) {
-        labelRef.current.style.transform = `translate3d(${ringX + 26}px, ${ringY + 18}px, 0)`;
-      }
-      applyState();
-      rafId = requestAnimationFrame(tick);
-    };
-
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
-      targetX = e.clientX;
-      targetY = e.clientY;
-      if (!visible) {
-        ringX = targetX;
-        ringY = targetY;
-        visible = true;
+      visible = true;
+      if (labelRef.current) {
+        labelRef.current.style.transform = `translate3d(${e.clientX + 18}px, ${e.clientY + 14}px, 0)`;
       }
-      const target = e.target as HTMLElement | null;
-      domHover = Boolean(
-        target?.closest('button, a, input, select, [role="button"], [role="slider"], [data-cursor="interactive"]'),
-      );
+      applyLabel();
     };
 
     const onLeave = () => {
       visible = false;
+      applyLabel();
     };
 
-    const unsubHover = subscribeHomeHover(() => applyState());
+    const unsubHover = subscribeHomeHover(applyLabel);
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('mouseleave', onLeave);
-    rafId = requestAnimationFrame(tick);
 
     return () => {
-      cancelAnimationFrame(rafId);
       unsubHover();
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('mouseleave', onLeave);
@@ -118,17 +74,6 @@ export function CosmicCursor() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
-      <div
-        ref={ringRef}
-        className="fixed left-0 top-0 rounded-full border transition-[width,height,border-color,background-color,opacity] duration-150 ease-out"
-        style={{
-          width: '30px',
-          height: '30px',
-          opacity: 0,
-          borderColor: 'rgba(136, 200, 255, 0.44)',
-          boxShadow: '0 0 18px rgba(57, 207, 255, 0.16)',
-        }}
-      />
       <span
         ref={labelRef}
         className="fixed left-0 top-0 text-[10px] font-mono uppercase tracking-[0.14em] text-[#39CFFF] whitespace-nowrap transition-opacity duration-150"
