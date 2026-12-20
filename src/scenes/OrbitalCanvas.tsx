@@ -73,6 +73,12 @@ function AdaptiveDprGovernor({ targetDpr, isMobile }: { targetDpr: number; isMob
   }, [gl, targetDpr]);
 
   useFrame((_, delta) => {
+    // Wait until the intro completes so shader warm-up never triggers a mid-intro DPR resize stall
+    if (useOrbitalStore.getState().introVisible) {
+      accumTimeRef.current = 0;
+      frameCountRef.current = 0;
+      return;
+    }
     // Ignore tab-switch spikes
     if (delta > 0.25) return;
     accumTimeRef.current += delta;
