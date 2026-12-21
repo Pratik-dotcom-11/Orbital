@@ -28,20 +28,12 @@
 </p>
 
 <p>
-  <a href="https://github.com/Pratik-dotcom-11">
-    <img src="https://img.shields.io/badge/GitHub-Pratik--dotcom--11-181717?style=flat-square&logo=github&logoColor=white" alt="Creator GitHub" />
-  </a>
-  <a href="https://www.linkedin.com/in/pratik-ghosh-255b0a32b/">
-    <img src="https://img.shields.io/badge/LinkedIn-Pratik_Ghosh-0A66C2?style=flat-square&logo=linkedin&logoColor=white" alt="Creator LinkedIn" />
-  </a>
-  <img src="https://img.shields.io/badge/Source_Control-Git_%26_GitHub-0D1117?style=flat-square&logo=git&logoColor=39CFFF" alt="Source Control: Git & GitHub" />
+  <a href="https://github.com/Pratik-dotcom-11"><img src="https://img.shields.io/badge/GitHub-Pratik--dotcom--11-181717?style=flat-square&logo=github&logoColor=white" alt="Creator GitHub" /></a>&nbsp;<a href="https://www.linkedin.com/in/pratik-ghosh-255b0a32b/"><img src="https://img.shields.io/badge/LinkedIn-Pratik_Ghosh-0A66C2?style=flat-square&logo=linkedin&logoColor=white" alt="Creator LinkedIn" /></a>&nbsp;<img src="https://img.shields.io/badge/Source_Control-Git_%26_GitHub-1E3A5F?style=flat-square&logo=git&logoColor=39CFFF" alt="Source Control: Git & GitHub" />
 </p>
 
-<br />
-
-<img src="docs/screenshots/home.png" alt="ORBITAL Home — Low Earth Orbit 3D Hero" width="100%" />
-
 </div>
+
+![ORBITAL Home — Low Earth Orbit 3D Hero](./docs/screenshots/home.png)
 
 ---
 
@@ -79,52 +71,62 @@ Traditional online astronomy resources often create a gap between curiosity and 
 All screenshots below are genuine `1440×900` desktop captures of the running ORBITAL application.
 
 ### 1. Animated Logo Introduction (2.5s Sequence)
-<img src="docs/screenshots/intro.png" alt="ORBITAL 2.5-second animated logo intro" width="100%" />
+
+![ORBITAL 2.5-second animated logo intro](./docs/screenshots/intro.png)
 
 > **Animated Intro Sequence** — A GSAP-synchronized 2.5-second opening renders deep-space nebula clouds, parallax stars, orbital dust, a luminous cyan-violet orbital ring traced by a moving comet head, and the staggered `ORBITAL — BEYOND THE KNOWN` wordmark before dissolving seamlessly into the live 3D Earth hero.
 
 ### 2. Home / Landing Page — Stage 1: Origin
-<img src="docs/screenshots/home.png" alt="ORBITAL Home landing page showing 3D Earth and Moon" width="100%" />
+
+![ORBITAL Home landing page showing 3D Earth and Moon](./docs/screenshots/home.png)
 
 > **Home Showcase (Low Earth Orbit)** — A native-scroll 6-stage journey layered transparently over a live 3D WebGL scene, opening on Earth and the Moon with atmospheric limb scattering, cursor-responsive parallax, navigation links, and a stage progress rail.
 
 ### 3. Home Scroll Journey — Stage 5: Sagittarius A*
-<img src="docs/screenshots/stage-black-hole.png" alt="ORBITAL Stage 5 scroll showcase featuring Sagittarius A*" width="100%" />
+
+![ORBITAL Stage 5 scroll showcase featuring Sagittarius A*](./docs/screenshots/stage-black-hole.png)
 
 > **Scroll-Driven Black Hole Stage** — Scrolling down the landing page flies the camera through the Solar System, a 3D gallery of all eight nebulae, the Milky Way, and directly beside Sagittarius A* with interactive feature chips (`Event Horizon`, `Accretion Disk`, `Photon Ring`, and `S2 Star Orbit`).
 
 ### 4. Solar System Explorer
-<img src="docs/screenshots/solar-system.png" alt="ORBITAL Solar System interactive 3D simulator" width="100%" />
+
+![ORBITAL Solar System interactive 3D simulator](./docs/screenshots/solar-system.png)
 
 > **Interactive Solar System** — Displays the Sun with animated solar prominence loops, all eight planets, major moons, asteroid belt particles, dwarf planets, and Comet 1P/Halley orbiting with mean J2000 Keplerian elements, paired with a collapsible date/speed controller (`Cinematic` / `Scientific` scale modes).
 
 ### 5. Interactive 3D Earth Globe
-<img src="docs/screenshots/earth-explorer.png" alt="ORBITAL interactive 3D Earth Explorer" width="100%" />
+
+![ORBITAL interactive 3D Earth Explorer](./docs/screenshots/earth-explorer.png)
 
 > **Earth Explorer** — Features Natural Earth 1:110m coastlines and country borders alongside toggleable surface layers (Natural Satellite Surface, Nighttime City Lights, Global Cloud Layer, Atmospheric Scattering, Terrain Relief Bump, Political Borders, Lat/Lon Grid & Tropics, and Elevation & Bathymetry), quick-jump landmarks, and click-to-inspect coordinates.
 
 ### 6. Nebula Explorer
-<img src="docs/screenshots/nebula-explorer.png" alt="ORBITAL Nebula Explorer featuring Orion Nebula M42" width="100%" />
+
+![ORBITAL Nebula Explorer featuring Orion Nebula M42](./docs/screenshots/nebula-explorer.png)
 
 > **Nebula Explorer (Orion Nebula · M42 / NGC 1976)** — Combines real NASA/ESA/Hubble, JWST, and ESO/VLT imagery with multi-layered gas veils, spectral filters (`Visible`, `H-Alpha (656 nm)`, `O-III (501 nm)`, `Infrared`), brightness/density sliders, interactive astronomical feature pins, and a Guided/Free 6-stage scroll scrubber bar.
 
 ### 7. Milky Way Galaxy Map
-<img src="docs/screenshots/milky-way.png" alt="ORBITAL interactive Milky Way barred spiral galaxy map" width="100%" />
+
+![ORBITAL interactive Milky Way barred spiral galaxy map](./docs/screenshots/milky-way.png)
 
 > **Milky Way Structure** — A 3D barred-spiral reconstruction highlighting the central bulge and bar, Sagittarius A*, the four major spiral arms, dark dust lanes, H II star-forming complexes, halo globular clusters, and a luminous `Orion Spur (Solar System)` marker alongside detailed region telemetry.
 
 ### 8. Deep Space Exploration
-<img src="docs/screenshots/deep-space.png" alt="ORBITAL Deep Space Sagittarius A* black hole simulation" width="100%" />
+
+![ORBITAL Deep Space Sagittarius A* black hole simulation](./docs/screenshots/deep-space.png)
 
 > **Deep Space Environments** — Relativistic visual simulation of Sagittarius A* featuring a Doppler-shifted accretion disk and gravitationally lensed upper/lower arches framing the event horizon shadow, plus direct switching across six additional deep-space destinations.
 
 ### 9. Discoveries — Astronomical Catalog
-<img src="docs/screenshots/discoveries.png" alt="ORBITAL Discoveries searchable astronomical catalog" width="100%" />
+
+![ORBITAL Discoveries searchable astronomical catalog](./docs/screenshots/discoveries.png)
 
 > **Astronomical Catalog** — A searchable, filterable drawer (`All`, `Planets`, `Dwarfs`, `Moons`, `Nebulas`, `Deep Space`) allowing instant camera jumps to any celestial body, nebula, galactic landmark, or deep-space simulation.
 
 ### 10. Settings & Interface Controls
-<img src="docs/screenshots/settings.png" alt="ORBITAL Settings panel" width="100%" />
+
+![ORBITAL Settings panel](./docs/screenshots/settings.png)
 
 > **Settings & Controls** — Centralizes four rendering quality presets (`Cinematic`, `High`, `Balanced`, `Performance`), unit systems (`Metric`, `Imperial`, `AU`), display toggles (orbital paths, 3D labels, minor bodies, cursor parallax), optional Web Audio ambient space soundscape controls, keyboard shortcut reference, and a button to replay the intro sequence.
 
@@ -351,12 +353,7 @@ npm run clean     # Remove dist/ build output
 *Independently developed interactive 3D space exploration project focused on immersive web graphics, real-time visualization, and accessible astronomy storytelling.*
 
 <p>
-  <a href="https://github.com/Pratik-dotcom-11">
-    <img src="https://img.shields.io/badge/GitHub-Pratik--dotcom--11-181717?style=for-the-badge&logo=github&logoColor=white" alt="Pratik Ghosh on GitHub" />
-  </a>
-  <a href="https://www.linkedin.com/in/pratik-ghosh-255b0a32b/">
-    <img src="https://img.shields.io/badge/LinkedIn-Pratik_Ghosh-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="Pratik Ghosh on LinkedIn" />
-  </a>
+  <a href="https://github.com/Pratik-dotcom-11"><img src="https://img.shields.io/badge/GitHub-Pratik--dotcom--11-181717?style=for-the-badge&logo=github&logoColor=white" alt="Pratik Ghosh on GitHub" /></a>&nbsp;<a href="https://www.linkedin.com/in/pratik-ghosh-255b0a32b/"><img src="https://img.shields.io/badge/LinkedIn-Pratik_Ghosh-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="Pratik Ghosh on LinkedIn" /></a>
 </p>
 
 </div>
