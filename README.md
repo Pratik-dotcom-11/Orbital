@@ -1,8 +1,6 @@
+![ORBITAL — Beyond the Known](./docs/assets/orbital-hero-banner.svg)
+
 <div align="center">
-
-<h1>ORBITAL — Beyond the Known</h1>
-
-<p><strong><em>Explore the Universe. Beyond the Known.</em></strong></p>
 
 <p>
   An immersive, interactive 3D space exploration web application built with React, Three.js, React Three Fiber, and custom GLSL shaders—bringing planetary orbits, an interactive Earth globe, observatory-sourced nebulae, a barred-spiral Milky Way model, and deep-space simulations directly to the browser.
@@ -243,6 +241,8 @@ Verified directly from `package.json` and imports across `src/`:
 ```text
 ORBITAL/
 ├── docs/
+│   ├── assets/
+│   │   └── orbital-hero-banner.svg # Animated vector hero banner for README
 │   └── screenshots/              # Verified desktop screenshots used in this README
 ├── public/
 │   └── nebulae/                  # Bundled NASA/ESA/Hubble, JWST & ESO/VLT photographs
