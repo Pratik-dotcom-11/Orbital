@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Volume2, VolumeX, Menu, X, Search } from 'lucide-react';
+import { Volume2, VolumeX, Menu, X, Search, Maximize2, Minimize2 } from 'lucide-react';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { resetHomeScrollImmediate, subscribeHomeScroll } from '@/src/utils/homeScrollState';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
@@ -21,6 +21,21 @@ export function TopNav() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [homeScrolled, setHomeScrolled] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      setIsFullscreen(Boolean(document.fullscreenElement || doc.webkitFullscreenElement));
+    };
+    syncFullscreen();
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('webkitfullscreenchange', syncFullscreen);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      document.removeEventListener('webkitfullscreenchange', syncFullscreen);
+    };
+  }, []);
 
   useEffect(() => {
     if (mode !== 'home') {
@@ -32,6 +47,33 @@ export function TopNav() {
       setHomeScrolled((prev) => (prev === next ? prev : next));
     });
   }, [mode]);
+
+  const handleToggleFullscreen = () => {
+    playSubtleTone(480, 0.05);
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const root = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+
+    try {
+      if (document.fullscreenElement || doc.webkitFullscreenElement) {
+        const exitPromise = document.exitFullscreen?.() ?? doc.webkitExitFullscreen?.();
+        if (exitPromise && typeof exitPromise.catch === 'function') {
+          exitPromise.catch(() => {});
+        }
+      } else {
+        const requestPromise = root.requestFullscreen?.() ?? root.webkitRequestFullscreen?.();
+        if (requestPromise && typeof requestPromise.catch === 'function') {
+          requestPromise.catch(() => {});
+        }
+      }
+    } catch {
+      // Ignore fullscreen rejections (e.g., restricted iframe or unsupported browser)
+    }
+  };
 
   if (introVisible) return null;
 
@@ -213,7 +255,7 @@ export function TopNav() {
             type="button"
             onClick={toggleAudio}
             aria-label={soundOn ? 'Disable ambient audio' : 'Enable ambient audio'}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium tracking-[0.06em] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer border ${
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-[11px] font-medium tracking-[0.06em] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer border ${
               soundOn
                 ? 'border-[#38D9C8]/65 text-[#38D9C8] bg-[#38D9C8]/12'
                 : 'orbital-btn text-[#EAF2FF]/80'
@@ -221,6 +263,25 @@ export function TopNav() {
           >
             {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">{soundOn ? 'Sound' : 'Muted'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-pressed={isFullscreen}
+            className={`inline-flex items-center justify-center h-8 w-8 transition-all duration-200 shrink-0 cursor-pointer border ${
+              isFullscreen
+                ? 'border-[#39CFFF]/65 text-[#39CFFF] bg-[#39CFFF]/14'
+                : 'orbital-btn text-[#EAF2FF]/80 hover:text-[#39CFFF]'
+            }`}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
           </button>
 
           <button
