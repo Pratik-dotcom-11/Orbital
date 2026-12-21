@@ -68,19 +68,19 @@ Traditional online astronomy resources often create a gap between curiosity and 
 <a id="screenshots"></a>
 ## 📸 Website Screenshots
 
-All screenshots below are genuine `1440×900` desktop captures of the running ORBITAL application.
+All screenshots below are genuine widescreen desktop captures of the running ORBITAL application.
 
 ### 1. Animated Logo Introduction (2.5s Sequence)
 
 ![ORBITAL 2.5-second animated logo intro](./docs/screenshots/intro.png)
 
-> **Animated Intro Sequence** — A GSAP-synchronized 2.5-second opening renders deep-space nebula clouds, parallax stars, orbital dust, a luminous cyan-violet orbital ring traced by a moving comet head, and the staggered `ORBITAL — BEYOND THE KNOWN` wordmark before dissolving seamlessly into the live 3D Earth hero.
+> **Animated Intro Sequence** — A GSAP-synchronized 2.5-second opening renders deep-space nebula clouds, parallax stars, orbital dust, a luminous cyan-violet orbital ring, and the centered `ORBITAL — BEYOND THE KNOWN` wordmark transitioning smoothly over the emerging 3D Earth hero.
 
 ### 2. Home / Landing Page — Stage 1: Origin
 
 ![ORBITAL Home landing page showing 3D Earth and Moon](./docs/screenshots/home.png)
 
-> **Home Showcase (Low Earth Orbit)** — A native-scroll 6-stage journey layered transparently over a live 3D WebGL scene, opening on Earth and the Moon with atmospheric limb scattering, cursor-responsive parallax, navigation links, and a stage progress rail.
+> **Home Showcase (Low Earth Orbit)** — A native-scroll 6-stage journey layered transparently over a live 3D WebGL scene, opening on Earth and the Moon with atmospheric limb scattering, interactive hover inspection (`The Moon`), cursor-responsive parallax, navigation links, and a stage progress rail.
 
 ### 3. Home Scroll Journey — Stage 5: Sagittarius A*
 
