@@ -3,8 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Globe2, Eye, X, Info, Crosshair } from 'lucide-react';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { getMoonsForBody, getSolarBodyById } from '@/src/data/solarSystemData';
-import { getNebulaById } from '@/src/data/nebulaData';
+import { getNebulaById, getNebulaStageAtProgress } from '@/src/data/nebulaData';
 import { getDeepSpaceRegionById, getMilkyWayRegionById } from '@/src/data/galaxyData';
+import { setLiveNebulaScrollProgress } from '@/src/utils/nebulaScrollState';
 import {
   computeHeliocentricDistanceAU,
   daysSinceJ2000,
@@ -49,7 +50,11 @@ export function BodyInfoPanel() {
   const setNebulaInfoVisible = useOrbitalStore((s) => s.setNebulaInfoVisible);
   const setMobileDrawer = useOrbitalStore((s) => s.setMobileDrawer);
   const selectedNebulaFeatureId = useOrbitalStore((s) => s.selectedNebulaFeatureId);
+  const nebulaScrollProgress = useOrbitalStore((s) => s.nebulaScrollProgress);
   const selectNebulaFeature = useOrbitalStore((s) => s.selectNebulaFeature);
+  const setNebulaExploreMode = useOrbitalStore((s) => s.setNebulaExploreMode);
+  const setNebulaScrollProgress = useOrbitalStore((s) => s.setNebulaScrollProgress);
+  const setNebulaGuidedPaused = useOrbitalStore((s) => s.setNebulaGuidedPaused);
   const resetNebulaExploration = useOrbitalStore((s) => s.resetNebulaExploration);
   const triggerCamera = useOrbitalStore((s) => s.triggerCamera);
 
@@ -492,6 +497,121 @@ export function BodyInfoPanel() {
               >
                 Overview
               </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {isMobile && nebula.explorationStages.length > 0 && (() => {
+        const currentStage = getNebulaStageAtProgress(nebula, nebulaScrollProgress);
+        return (
+          <div className="mt-4 border-t border-[#EAF3FF]/10 pt-3.5">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div className="text-[10px] uppercase tracking-[0.08em]" style={{ color: nebula.accentColor }}>
+                Guided Tour · {nebula.explorationStages.length} Stages
+              </div>
+              <span className="text-[9px] font-mono text-[#EAF3FF]/50 uppercase tracking-[0.06em]">
+                Scroll &amp; tap stage
+              </span>
+            </div>
+
+            <div className="relative pl-5 space-y-2">
+              {/* Vertical connecting rail with live progress highlight */}
+              <div className="absolute left-[7px] top-2 bottom-2 w-[2px] bg-[#EAF2FF]/12 overflow-hidden rounded-full">
+                <motion.div
+                  className="w-full rounded-full"
+                  initial={false}
+                  animate={{ height: `${Math.max(8, Math.round(nebulaScrollProgress * 100))}%` }}
+                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                  style={{
+                    background: `linear-gradient(180deg, ${nebula.accentColor} 0%, #8057FF 65%, #EC4899 100%)`,
+                  }}
+                />
+              </div>
+
+              {nebula.explorationStages.map((st, idx) => {
+                const isActive = currentStage.id === st.id;
+                const isPassed = nebulaScrollProgress >= st.progressStart;
+                const targetProgress =
+                  idx === 0
+                    ? 0
+                    : idx === nebula.explorationStages.length - 1
+                      ? 1
+                      : (st.progressStart + st.progressEnd) / 2;
+
+                return (
+                  <motion.button
+                    key={st.id}
+                    type="button"
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: false, amount: 0.25 }}
+                    transition={{
+                      duration: 0.32,
+                      delay: Math.min(idx * 0.04, 0.16),
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    whileTap={{ scale: 0.985 }}
+                    onClick={() => {
+                      playSubtleTone(460 + idx * 32, 0.06);
+                      setNebulaExploreMode('guided');
+                      setNebulaGuidedPaused(false);
+                      setLiveNebulaScrollProgress(targetProgress, true);
+                      setNebulaScrollProgress(targetProgress);
+                      if (st.focusFeatureId && st.id >= 2 && st.id <= 5) {
+                        selectNebulaFeature(st.focusFeatureId);
+                      } else if (st.id === 1) {
+                        selectNebulaFeature(null);
+                      }
+                      setMobileDrawer('none');
+                    }}
+                    className="relative w-full text-left rounded-lg border px-3 py-2.5 transition-colors cursor-pointer"
+                    style={{
+                      borderColor: isActive
+                        ? `${nebula.accentColor}AA`
+                        : isPassed
+                          ? 'rgba(234, 242, 255, 0.16)'
+                          : 'rgba(234, 242, 255, 0.08)',
+                      background: isActive
+                        ? `linear-gradient(90deg, ${nebula.accentColor}22 0%, rgba(12, 18, 42, 0.72) 100%)`
+                        : 'rgba(8, 13, 32, 0.52)',
+                    }}
+                  >
+                    {/* Rail node marker */}
+                    <span
+                      className="absolute -left-[19px] top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full border transition-all"
+                      style={{
+                        backgroundColor: isPassed ? nebula.accentColor : '#080D20',
+                        borderColor: isActive ? '#EAF2FF' : isPassed ? nebula.accentColor : 'rgba(234,242,255,0.32)',
+                        boxShadow: isActive ? `0 0 10px ${nebula.accentColor}` : 'none',
+                      }}
+                      aria-hidden="true"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="text-[9px] font-mono uppercase tracking-[0.1em]"
+                        style={{ color: isActive ? nebula.accentColor : 'rgba(234,242,255,0.5)' }}
+                      >
+                        Stage {String(st.id).padStart(2, '0')}
+                      </span>
+                      {isActive && (
+                        <span
+                          className="text-[9px] font-mono uppercase tracking-[0.08em]"
+                          style={{ color: nebula.accentColor }}
+                        >
+                          Viewing
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[13px] font-medium text-[#EAF2FF] leading-snug">
+                      {st.label}
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-snug text-[#EAF2FF]/64">
+                      {st.summary}
+                    </p>
+                  </motion.button>
+                );
+              })}
             </div>
           </div>
         );

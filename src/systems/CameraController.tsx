@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -61,6 +61,20 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
   const lastGuidedProgressRef = useRef(0);
   const guidedDragActiveRef = useRef(false);
   const guidedManualOverrideRef = useRef(false);
+  const [isCoarsePointer, setIsCoarsePointer] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)').matches
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(pointer: coarse)');
+    const onChange = (e: MediaQueryListEvent) => setIsCoarsePointer(e.matches);
+    setIsCoarsePointer(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   const killTweens = () => {
     tweenRef.current.forEach((tw) => tw.kill());
@@ -470,11 +484,13 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
     controls.update();
   });
 
-  const enableZoom = !(
+  const isNebulaGuidedActive =
     mode === 'nebulas' &&
     nebulaExploreMode === 'guided' &&
-    !nebulaGuidedPaused
-  );
+    !nebulaGuidedPaused;
+
+  const enableZoom = !isNebulaGuidedActive;
+  const disableTouchOrbitForScroll = isCoarsePointer && isNebulaGuidedActive;
 
   return (
     <OrbitControls
@@ -482,9 +498,9 @@ export function CameraController({ isSoftwareGl = false }: CameraControllerProps
       makeDefault
       enableDamping={!isSoftwareGl}
       dampingFactor={0.055}
-      enableRotate
+      enableRotate={!disableTouchOrbitForScroll}
       enableZoom={enableZoom}
-      enablePan
+      enablePan={!disableTouchOrbitForScroll}
       panSpeed={0.65}
       rotateSpeed={0.55}
       zoomSpeed={0.85}
