@@ -17,6 +17,11 @@ import {
   nightLightsVertexShader,
   outerGlowFragmentShader,
   outerGlowVertexShader,
+  sunChromosphereFragmentShader,
+  sunCoronaFragmentShader,
+  sunCoronaVertexShader,
+  sunFragmentShader,
+  sunVertexShader,
 } from '@/src/shaders/spaceShaders';
 import { SGR_A_FRAGMENT, SGR_A_VERTEX } from '@/src/milkyway/milkyWayShaders';
 import { NEBULA_CATALOG } from '@/src/data/nebulaData';
@@ -549,9 +554,74 @@ function ShowcaseSolarSystem({
 }) {
   const planetRefs = useRef<Array<THREE.Group | null>>([]);
   const haloRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const sunGroupRef = useRef<THREE.Group>(null);
+  const coronaRef = useRef<THREE.Mesh>(null);
   const hoveredIdRef = useRef<string | null>(null);
-  const sunGlowTex = useMemo(() => getSoftGlowTexture(), []);
-  const sunTex = useMemo(() => getScientificBodyTextures('sun', anisotropy), [anisotropy]);
+
+  const sunAssets = useMemo(() => {
+    const r = 2.8;
+    const photosphereGeo = new THREE.SphereGeometry(r, 64, 64);
+    const photosphereMat = new THREE.ShaderMaterial({
+      vertexShader: sunVertexShader,
+      fragmentShader: sunFragmentShader,
+      uniforms: { uTime: { value: 0 } },
+    });
+
+    const chromosphereGeo = new THREE.SphereGeometry(r * 1.045, 48, 48);
+    const chromosphereMat = new THREE.ShaderMaterial({
+      vertexShader: sunVertexShader,
+      fragmentShader: sunChromosphereFragmentShader,
+      uniforms: { uTime: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const coronaGeo = new THREE.PlaneGeometry(r * 6.4, r * 6.4);
+    const coronaMat = new THREE.ShaderMaterial({
+      vertexShader: sunCoronaVertexShader,
+      fragmentShader: sunCoronaFragmentShader,
+      uniforms: { uTime: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+
+    const promAnchors = [
+      { lat: 0.24, lon: 0.4, h: 1.24, span: 0.28 },
+      { lat: -0.2, lon: 1.9, h: 1.19, span: 0.22 },
+      { lat: 0.34, lon: 3.1, h: 1.22, span: 0.25 },
+      { lat: -0.28, lon: 4.5, h: 1.17, span: 0.2 },
+      { lat: 0.14, lon: 5.7, h: 1.26, span: 0.26 },
+    ];
+    const promGeos = promAnchors.map((a) => {
+      const p0 = new THREE.Vector3().setFromSphericalCoords(r * 0.985, Math.PI / 2 - a.lat, a.lon - a.span / 2);
+      const p1 = new THREE.Vector3().setFromSphericalCoords(r * a.h, Math.PI / 2 - a.lat + 0.04, a.lon - a.span * 0.18);
+      const p2 = new THREE.Vector3().setFromSphericalCoords(r * a.h, Math.PI / 2 - a.lat - 0.03, a.lon + a.span * 0.18);
+      const p3 = new THREE.Vector3().setFromSphericalCoords(r * 0.985, Math.PI / 2 - a.lat, a.lon + a.span / 2);
+      const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+      return new THREE.TubeGeometry(curve, 22, r * 0.017, 7, false);
+    });
+    const promMat = new THREE.MeshBasicMaterial({
+      color: '#FF6B24',
+      transparent: true,
+      opacity: 0.68,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    return {
+      photosphereGeo,
+      photosphereMat,
+      chromosphereGeo,
+      chromosphereMat,
+      coronaGeo,
+      coronaMat,
+      promGeos,
+      promMat,
+    };
+  }, []);
 
   const bodyTexMap = useMemo(() => {
     const out: Record<string, ReturnType<typeof getScientificBodyTextures>> = {};
@@ -585,12 +655,30 @@ function ShowcaseSolarSystem({
         o.geo.dispose();
         o.mat.dispose();
       });
+      sunAssets.photosphereGeo.dispose();
+      sunAssets.photosphereMat.dispose();
+      sunAssets.chromosphereGeo.dispose();
+      sunAssets.chromosphereMat.dispose();
+      sunAssets.coronaGeo.dispose();
+      sunAssets.coronaMat.dispose();
+      sunAssets.promGeos.forEach((g) => g.dispose());
+      sunAssets.promMat.dispose();
     };
-  }, [orbitLines]);
+  }, [orbitLines, sunAssets]);
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, camera }, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = clock.elapsedTime;
+    sunAssets.photosphereMat.uniforms.uTime.value = t;
+    sunAssets.chromosphereMat.uniforms.uTime.value = t;
+    sunAssets.coronaMat.uniforms.uTime.value = t;
+    sunAssets.promMat.opacity = 0.58 + Math.sin(t * 1.4) * 0.1;
+    if (sunGroupRef.current) {
+      sunGroupRef.current.rotation.y += dt * 0.045;
+    }
+    if (coronaRef.current) {
+      coronaRef.current.lookAt(camera.position);
+    }
     SHOWCASE_PLANETS.forEach((p, i) => {
       const grp = planetRefs.current[i];
       if (!grp) return;
@@ -608,47 +696,42 @@ function ShowcaseSolarSystem({
 
   return (
     <group position={[0, -0.6, -64]} rotation={[0.09, 0, 0.03]}>
-      <pointLight intensity={120} decay={1.25} distance={95} color="#FFF0D2" />
+      <pointLight intensity={125} decay={1.25} distance={95} color="#FFE0A6" />
 
-      {/* Central Sun */}
+      {/* Central Sun — boiling GLSL photosphere, chromosphere rim, magnetic prominences, animated corona */}
+      <group ref={sunGroupRef}>
+        <mesh
+          geometry={sunAssets.photosphereGeo}
+          material={sunAssets.photosphereMat}
+          userData={{
+            homeTarget: {
+              id: 'sun',
+              name: 'The Sun',
+              subtitle: 'G-type main-sequence star · 1.00 AU',
+              accentColor: '#FFD166',
+              kind: 'star',
+            } as HomeTargetMeta,
+            onHover: (active: boolean) => {
+              hoveredIdRef.current = active ? 'sun' : null;
+            },
+            onSelect: () => onSelectObject('sun'),
+          }}
+        />
+        <mesh
+          geometry={sunAssets.chromosphereGeo}
+          material={sunAssets.chromosphereMat}
+          raycast={noopRaycast}
+        />
+        {sunAssets.promGeos.map((g, idx) => (
+          <mesh key={idx} geometry={g} material={sunAssets.promMat} raycast={noopRaycast} />
+        ))}
+      </group>
       <mesh
-        userData={{
-          homeTarget: {
-            id: 'sun',
-            name: 'The Sun',
-            subtitle: 'G-type main-sequence star · 1.00 AU',
-            accentColor: '#FFD166',
-            kind: 'star',
-          } as HomeTargetMeta,
-          onHover: (active: boolean) => {
-            hoveredIdRef.current = active ? 'sun' : null;
-          },
-          onSelect: () => onSelectObject('sun'),
-        }}
-      >
-        <sphereGeometry args={[2.8, 40, 40]} />
-        <meshBasicMaterial map={sunTex.map} color="#FFF3CC" />
-      </mesh>
-      <sprite scale={[12.5, 12.5, 1]} raycast={noopRaycast}>
-        <spriteMaterial
-          map={sunGlowTex}
-          color="#FFB347"
-          transparent
-          opacity={0.72}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </sprite>
-      <sprite scale={[22.0, 22.0, 1]} raycast={noopRaycast}>
-        <spriteMaterial
-          map={sunGlowTex}
-          color="#FFD166"
-          transparent
-          opacity={0.22}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </sprite>
+        ref={coronaRef}
+        geometry={sunAssets.coronaGeo}
+        material={sunAssets.coronaMat}
+        raycast={noopRaycast}
+      />
 
       {/* Elliptical Orbital Paths */}
       {orbitLines.map((o) => (

@@ -323,39 +323,157 @@ export const sunFragmentShader = /* glsl */ `
     vec3 u = f * f * (3.0 - 2.0 * f);
     return mix(
       mix(
-        mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), u.x),
-        mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), u.x),
+        mix(hash(i + vec3(0.0, 0.0, 0.0)), hash(i + vec3(1.0, 0.0, 0.0)), u.x),
+        mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), u.x),
         u.y
       ),
       mix(
-        mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), u.x),
-        mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), u.x),
+        mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), u.x),
+        mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), u.x),
         u.y
       ),
       u.z
     );
   }
 
+  float fbm(vec3 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+      v += a * noise(p);
+      p = p * 2.07 + vec3(13.1, -7.7, 5.3);
+      a *= 0.5;
+    }
+    return v;
+  }
+
   void main() {
-    vec3 p = normalize(vPosition) * 4.2;
-    float gran = noise(p + vec3(uTime * 0.05, -uTime * 0.03, 0.0)) * 0.6
-               + noise(p * 2.5 - vec3(0.0, uTime * 0.08, uTime * 0.04)) * 0.4;
-    float spotsRaw = noise(normalize(vPosition) * 2.8 + vec3(uTime * 0.015, 0.0, 0.0));
-    float sunspot = smoothstep(0.24, 0.14, spotsRaw) * (1.0 - abs(normalize(vPosition).y));
+    vec3 nPos = normalize(vPosition);
+    vec3 p = nPos * 3.6;
 
+    // Domain-warped boiling convection plasma
+    vec3 warp = vec3(
+      fbm(p + vec3(uTime * 0.045, -uTime * 0.03, 0.0)),
+      fbm(p * 1.15 + vec3(4.2, uTime * 0.035, -uTime * 0.025)),
+      fbm(p * 1.1 - vec3(uTime * 0.025, 2.7, uTime * 0.04))
+    );
+    float granLarge = fbm(p * 1.3 + warp * 1.45 + vec3(uTime * 0.04, -uTime * 0.02, 0.0));
+    float granFine = fbm(p * 4.1 - warp * 1.1 + vec3(0.0, uTime * 0.075, uTime * 0.03));
+    float plasma = clamp(granLarge * 0.62 + granFine * 0.38, 0.0, 1.0);
+
+    // Bright magnetic faculae filaments & cooler convection cell seams
+    float ridges = smoothstep(0.56, 0.82, plasma);
+    float lanes = smoothstep(0.46, 0.24, plasma);
+
+    // Equatorial sunspot clusters (dark umbra surrounded by warm orange penumbra)
+    float spotNoise = fbm(nPos * 2.6 + warp * 0.42 + vec3(uTime * 0.012, 0.0, -uTime * 0.008));
+    float latMask = smoothstep(0.75, 0.12, abs(nPos.y));
+    float penumbra = smoothstep(0.32, 0.23, spotNoise) * latMask;
+    float umbra = smoothstep(0.26, 0.19, spotNoise) * latMask;
+
+    // Physically inspired solar limb darkening
     vec3 viewDir = normalize(cameraPosition - vWorldPosition);
-    float limb = max(dot(normalize(vNormal), viewDir), 0.0);
+    float ndv = clamp(dot(normalize(vNormal), viewDir), 0.0, 1.0);
+    float limb = pow(ndv, 0.58);
 
-    vec3 coreCol = vec3(1.0, 0.96, 0.88);
-    vec3 midCol = vec3(1.0, 0.72, 0.34);
-    vec3 edgeCol = vec3(0.92, 0.34, 0.12);
-    vec3 umbraCol = vec3(0.22, 0.07, 0.03);
+    // Rich blackbody-inspired G-type solar palette (vivid gold/amber/orange, no muddy washout)
+    vec3 deepCrimson = vec3(0.78, 0.16, 0.03);
+    vec3 solarOrange = vec3(1.00, 0.40, 0.05);
+    vec3 solarGold = vec3(1.00, 0.72, 0.16);
+    vec3 hotCore = vec3(1.00, 0.96, 0.74);
+    vec3 penumbraCol = vec3(0.62, 0.20, 0.03);
+    vec3 umbraCol = vec3(0.16, 0.04, 0.01);
 
-    vec3 col = mix(edgeCol, midCol, smoothstep(0.0, 0.52, limb));
-    col = mix(col, coreCol, smoothstep(0.32, 0.92, limb * (0.72 + 0.52 * gran)));
-    col = mix(col, umbraCol, sunspot * 0.72);
+    // Blend center -> mid -> fiery orange limb
+    vec3 col = mix(deepCrimson, solarOrange, smoothstep(0.0, 0.34, limb));
+    col = mix(col, solarGold, smoothstep(0.18, 0.74, limb * (0.78 + 0.38 * plasma)));
+    col = mix(col, hotCore, smoothstep(0.46, 0.96, limb * (0.68 + 0.55 * plasma)) + ridges * 0.34 * limb);
 
-    gl_FragColor = vec4(col * 1.18, 1.0);
+    // Subtle darker intergranular lanes for crisp boiling texture
+    col = mix(col, solarOrange * 0.85, lanes * 0.45);
+
+    // Sunspots
+    col = mix(col, penumbraCol, penumbra * 0.62);
+    col = mix(col, umbraCol, umbra * 0.85);
+
+    // Blazing incandescent orange-gold chromosphere rim right at the silhouette edge
+    float rim = pow(1.0 - ndv, 3.2);
+    col += vec3(1.00, 0.44, 0.08) * rim * 0.92;
+
+    gl_FragColor = vec4(col * 1.24, 1.0);
+  }
+`;
+
+export const sunChromosphereFragmentShader = /* glsl */ `
+  uniform float uTime;
+  varying vec3 vNormal;
+  varying vec3 vPosition;
+  varying vec3 vWorldPosition;
+
+  void main() {
+    vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+    float ndv = clamp(dot(normalize(vNormal), viewDir), 0.0, 1.0);
+    float rim = pow(1.0 - ndv, 2.8);
+    float shimmer = 0.88 + 0.12 * sin(vPosition.y * 8.0 + uTime * 2.1) * cos(vPosition.x * 7.0 - uTime * 1.6);
+    vec3 col = mix(vec3(1.00, 0.36, 0.05), vec3(1.00, 0.78, 0.24), rim);
+    float alpha = rim * shimmer * 0.78;
+    gl_FragColor = vec4(col * 1.3, alpha);
+  }
+`;
+
+export const sunCoronaVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const sunCoronaFragmentShader = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vUv;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+
+  void main() {
+    vec2 centered = vUv * 2.0 - 1.0;
+    float r = length(centered);
+    if (r >= 1.0) discard;
+
+    float angle = atan(centered.y, centered.x);
+    // Soft radial coronal streamers gently drifting around the star
+    float raysA = noise(vec2(angle * 4.0 + uTime * 0.06, r * 2.2 - uTime * 0.08));
+    float raysB = noise(vec2(angle * 9.0 - uTime * 0.09, r * 3.4 + uTime * 0.05));
+    float rays = 0.72 + 0.48 * (raysA * 0.6 + raysB * 0.4);
+
+    // Smooth steep core halo anchored at the photosphere limb (~r=0.31), tapering gently outward
+    float inner = exp(-max(r - 0.29, 0.0) * 9.5);
+    float outer = exp(-max(r - 0.30, 0.0) * 4.2) * rays;
+    float edgeFade = smoothstep(1.0, 0.48, r);
+
+    float intensity = (inner * 0.95 + outer * 0.56) * edgeFade;
+
+    vec3 colInner = vec3(1.00, 0.90, 0.48);
+    vec3 colMid = vec3(1.00, 0.50, 0.09);
+    vec3 colOuter = vec3(0.86, 0.20, 0.02);
+
+    vec3 col = mix(colInner, colMid, smoothstep(0.28, 0.50, r));
+    col = mix(col, colOuter, smoothstep(0.46, 0.90, r));
+
+    gl_FragColor = vec4(col * intensity * 1.18, clamp(intensity, 0.0, 1.0));
   }
 `;
 
