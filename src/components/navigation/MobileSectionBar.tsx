@@ -41,7 +41,7 @@ export function MobileSectionBar() {
   const toggleSimPaused = useOrbitalStore((s) => s.toggleSimPaused);
   const scaleMode = useOrbitalStore((s) => s.scaleMode);
 
-  if (introVisible || mode === 'home' || activePanel !== 'none') return null;
+  if (introVisible || mode === 'home' || mode === 'creator' || activePanel !== 'none') return null;
 
   const selectedBody = mode === 'solar-system' ? getSolarBodyById(selectedBodyId) : undefined;
   const activeNebula = mode === 'nebulas' ? getNebulaById(activeNebulaId) : undefined;

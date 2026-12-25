@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Volume2, VolumeX, Menu, X, Search, Maximize2, Minimize2 } from 'lucide-react';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { resetHomeScrollImmediate, subscribeHomeScroll } from '@/src/utils/homeScrollState';
+import { resetCreatorScrollImmediate, subscribeCreatorScroll } from '@/src/utils/creatorScrollState';
 import { playSubtleTone } from '@/src/systems/AudioSystem';
 
 export function TopNav() {
@@ -38,11 +39,12 @@ export function TopNav() {
   }, []);
 
   useEffect(() => {
-    if (mode !== 'home') {
+    if (mode !== 'home' && mode !== 'creator') {
       setHomeScrolled(false);
       return;
     }
-    return subscribeHomeScroll((p) => {
+    const sub = mode === 'home' ? subscribeHomeScroll : subscribeCreatorScroll;
+    return sub((p) => {
       const next = p > 0.04;
       setHomeScrolled((prev) => (prev === next ? prev : next));
     });
@@ -146,6 +148,18 @@ export function TopNav() {
       },
     },
     {
+      label: 'Creator',
+      hint: 'Mind behind ORBITAL',
+      active: mode === 'creator' && activePanel === 'none',
+      action: () => {
+        playSubtleTone(540, 0.07);
+        setActivePanel('none');
+        setMode('creator');
+        resetCreatorScrollImmediate();
+        setMobileMenuOpen(false);
+      },
+    },
+    {
       label: 'Discoveries',
       hint: 'Search all objects',
       active: activePanel === 'discoveries',
@@ -169,7 +183,11 @@ export function TopNav() {
 
   const soundOn = audioEnabled && !audioMuted;
 
-  const isTransparentHero = mode === 'home' && !homeScrolled && !mobileMenuOpen && activePanel === 'none';
+  const isTransparentHero =
+    (mode === 'home' || mode === 'creator') &&
+    !homeScrolled &&
+    !mobileMenuOpen &&
+    activePanel === 'none';
 
   return (
     <header
@@ -207,7 +225,7 @@ export function TopNav() {
           ORBITAL
         </button>
 
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-6" aria-label="Primary">
+        <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5" aria-label="Primary">
           {navItems.map((item) => (
             <button
               key={item.label}
@@ -320,7 +338,7 @@ export function TopNav() {
               key={item.label}
               type="button"
               onClick={item.action}
-              className={`min-h-[54px] py-2.5 px-3 text-left rounded-md border transition-all flex items-center justify-between gap-2 ${
+              className={`${item.label === 'Creator' ? 'col-span-2' : ''} min-h-[54px] py-2.5 px-3 text-left rounded-md border transition-all flex items-center justify-between gap-2 ${
                 item.active
                   ? 'text-[#39CFFF] border-[#39CFFF]/60 bg-gradient-to-r from-[#39CFFF]/16 to-[#8057FF]/18'
                   : 'text-[#EAF2FF]/86 border-[#EAF2FF]/12 bg-[#070B1C]/72 hover:border-[#8057FF]/45 hover:text-[#C4B5FD]'

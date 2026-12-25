@@ -635,6 +635,16 @@ export function HomeLanding() {
               <button type="button" onClick={() => setActivePanel('discoveries')} className="text-[#39CFFF]/85 hover:text-[#8EE6FF] transition-colors cursor-pointer py-1">
                 Discoveries
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playSubtleTone(540, 0.07);
+                  setMode('creator');
+                }}
+                className="text-[#C084FC]/90 hover:text-[#EAF2FF] transition-colors cursor-pointer py-1"
+              >
+                Creator
+              </button>
               <button type="button" onClick={() => setActivePanel('settings')} className="text-[#C4B5FD]/85 hover:text-[#EAF2FF] transition-colors cursor-pointer py-1">
                 Settings
               </button>

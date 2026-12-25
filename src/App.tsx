@@ -17,10 +17,12 @@ import { OrbitalIntro } from '@/src/components/loading/OrbitalIntro';
 import { HoverLabel } from '@/src/components/interface/HoverLabel';
 import { CosmicCursor } from '@/src/components/interface/CosmicCursor';
 import { HomeLanding } from '@/src/components/home/HomeLanding';
+import { CreatorExperience } from '@/src/components/creator/CreatorExperience';
 import { FilmGrainOverlay } from '@/src/components/interface/FilmGrainOverlay';
 import { MAIN_PLANETS } from '@/src/data/solarSystemData';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { resetHomeScrollImmediate } from '@/src/utils/homeScrollState';
+import { resetCreatorScrollImmediate } from '@/src/utils/creatorScrollState';
 
 export default function App() {
   const selectBody = useOrbitalStore((s) => s.selectBody);
@@ -51,33 +53,35 @@ export default function App() {
         else if (state.mode === 'home' && state.homeSelectedObjectId) state.setHomeSelectedObjectId(null);
         else if (state.mode === 'solar-system' && state.selectedBodyId) selectBody(null);
       } else if (e.key === 'h' || e.key === 'H') {
-        if (!state.introVisible && state.mode !== 'home') setDockCollapsed(!state.dockCollapsed);
+        if (!state.introVisible && state.mode !== 'home' && state.mode !== 'creator') setDockCollapsed(!state.dockCollapsed);
       } else if (e.key === 'e' || e.key === 'E') {
         if (!state.introVisible) {
           playSubtleTone(540, 0.07);
           setMode(state.mode === 'earth' ? 'solar-system' : 'earth');
         }
       } else if (e.key === 'p' || e.key === 'P') {
-        if (!state.introVisible && state.mode !== 'home') toggleSimPaused();
+        if (!state.introVisible && state.mode !== 'home' && state.mode !== 'creator') toggleSimPaused();
       } else if (e.key === 'r' || e.key === 'R') {
         if (!state.introVisible) {
           playSubtleTone(440, 0.07);
           if (state.mode === 'home') {
             state.setHomeSelectedObjectId(null);
             resetHomeScrollImmediate();
+          } else if (state.mode === 'creator') {
+            resetCreatorScrollImmediate();
           } else if (state.mode === 'solar-system') selectBody(null);
           else if (state.mode === 'earth') state.triggerCamera({ type: 'reset' });
           else if (state.mode === 'nebulas') state.resetNebulaExploration();
           else if (state.mode === 'milky-way') state.triggerCamera({ type: 'focus-region', targetId: state.activeMilkyWayRegionId });
           else state.triggerCamera({ type: 'focus-region', targetId: state.activeDeepSpaceId });
         }
-      } else if (e.code === 'Space' && !(target instanceof HTMLButtonElement) && state.mode !== 'home') {
+      } else if (e.code === 'Space' && !(target instanceof HTMLButtonElement) && state.mode !== 'home' && state.mode !== 'creator') {
         if (!state.introVisible) {
           e.preventDefault();
           playSubtleTone(500, 0.06);
           toggleCinematicMode();
         }
-      } else if (/^[1-8]$/.test(e.key) && !state.introVisible && state.mode !== 'home') {
+      } else if (/^[1-8]$/.test(e.key) && !state.introVisible && state.mode !== 'home' && state.mode !== 'creator') {
         const planet = MAIN_PLANETS[Number(e.key) - 1];
         if (planet) {
           playSubtleTone(600, 0.08);
@@ -97,6 +101,7 @@ export default function App() {
       <AudioSystem />
 
       <HomeLanding />
+      <CreatorExperience />
       <TopNav />
       <MobileSectionBar />
       <TimeControlBar />

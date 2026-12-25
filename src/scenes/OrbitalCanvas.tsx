@@ -7,6 +7,7 @@ import { EarthExplorerScene } from './EarthExplorerScene';
 import { NebulaExplorerScene } from './NebulaExplorerScene';
 import { MilkyWayScene } from './MilkyWayScene';
 import { DeepSpace } from './DeepSpace';
+import { CreatorObservatoryScene } from './CreatorObservatoryScene';
 import { CameraController } from '@/src/systems/CameraController';
 import { useOrbitalStore } from '@/src/store/useOrbitalStore';
 import { DEFAULT_SOLAR_CAMERA } from '@/src/data/solarSystemData';
@@ -300,7 +301,7 @@ export function OrbitalCanvas() {
         >
           <color attach="background" args={['#03040A']} />
           <AdaptiveDprGovernor targetDpr={qualityProfile.dpr} isMobile={isMobile} />
-          {mode !== 'home' && <CameraController isSoftwareGl={isSoftwareGl} />}
+          {mode !== 'home' && mode !== 'creator' && <CameraController isSoftwareGl={isSoftwareGl} />}
 
           {/* Lazy-mount ONLY the active environment for maximum GPU/RAM efficiency */}
           {mode === 'home' && <HomeHeroScene qualityProfile={qualityProfile} />}
@@ -309,6 +310,7 @@ export function OrbitalCanvas() {
           {mode === 'nebulas' && <NebulaExplorerScene qualityProfile={qualityProfile} />}
           {mode === 'milky-way' && <MilkyWayScene qualityProfile={qualityProfile} />}
           {mode === 'deep-space' && <DeepSpace qualityProfile={qualityProfile} />}
+          {mode === 'creator' && <CreatorObservatoryScene qualityProfile={qualityProfile} />}
 
           <SceneReadySignal />
         </Canvas>
