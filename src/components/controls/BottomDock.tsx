@@ -1,10 +1,7 @@
-import { useState, useEffect } from 'react';
 import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Maximize2,
-  Minimize2,
   Play,
   Pause,
   ChevronDown,
@@ -37,14 +34,6 @@ export function BottomDock() {
   const setDockCollapsed = useOrbitalStore((s) => s.setDockCollapsed);
   const resetNebulaExploration = useOrbitalStore((s) => s.resetNebulaExploration);
 
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
-
   if (introVisible || mode === 'home') return null;
 
   const locationLabel =
@@ -65,15 +54,6 @@ export function BottomDock() {
     else if (mode === 'nebulas') resetNebulaExploration();
     else if (mode === 'milky-way') triggerCamera({ type: 'focus-region', targetId: activeMwId });
     else triggerCamera({ type: 'focus-region', targetId: activeDsId });
-  };
-
-  const handleFullscreen = () => {
-    playSubtleTone(480, 0.05);
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
   };
 
   return (
@@ -186,16 +166,6 @@ export function BottomDock() {
                 <span className="sm:hidden">Orbit</span>
                 <span className="hidden sm:inline">Cinematic</span>
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleFullscreen}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              className="inline-flex flex-col sm:flex-row h-11 sm:h-8 min-w-[40px] sm:w-8 items-center justify-center gap-0.5 text-[#EAF2FF]/80 hover:text-[#39CFFF] hover:bg-[#39CFFF]/10 transition-colors cursor-pointer shrink-0"
-            >
-              {isFullscreen ? <Minimize2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <Maximize2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
-              <span className="sm:hidden text-[9px] leading-none">Full</span>
             </button>
           </div>
         </div>
