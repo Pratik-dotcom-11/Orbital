@@ -60,7 +60,7 @@ export function BodyInfoPanel() {
 
   const [tab, setTab] = useState<InfoTab>('overview');
 
-  if (introVisible || activePanel !== 'none' || mode === 'earth' || mode === 'home' || mode === 'creator') return null;
+  if (introVisible || activePanel !== 'none' || mode === 'earth' || mode === 'home') return null;
 
   const body = mode === 'solar-system' ? getSolarBodyById(selectedBodyId) : undefined;
   const nebulaDesktop = mode === 'nebulas' && nebulaInfoVisible ? getNebulaById(activeNebulaId) : undefined;

@@ -5,7 +5,7 @@ import type { IdentifiedGeoPoint } from '@/src/data/earthGeographyData';
 import { setLiveSimTimeMs } from '@/src/utils/simClock';
 import { setLiveNebulaScrollProgress } from '@/src/utils/nebulaScrollState';
 
-export type ExplorationMode = 'home' | 'solar-system' | 'earth' | 'nebulas' | 'milky-way' | 'deep-space' | 'creator';
+export type ExplorationMode = 'home' | 'solar-system' | 'earth' | 'nebulas' | 'milky-way' | 'deep-space';
 export type QualityLevel = 'cinematic' | 'high' | 'balanced' | 'performance' | 'medium' | 'low';
 export type ActivePanel = 'none' | 'discoveries' | 'settings';
 export type MobileDrawer = 'none' | 'explorer' | 'info' | 'time' | 'layers' | 'places';
@@ -269,7 +269,7 @@ export const useOrbitalStore = create<OrbitalState>((set, get) => ({
       activePanel: 'none',
       mobileDrawer: 'none',
       cameraCommand:
-        mode === 'home' || mode === 'creator'
+        mode === 'home'
           ? null
           : {
               type:
